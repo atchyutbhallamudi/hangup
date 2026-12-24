@@ -2,8 +2,12 @@
 
 import asyncio
 
+import pytest
+from sarvamai.core.api_error import ApiError
+
 from app.sarvam import MockDetectionService
-from tests.accuracy import count_alarms, score_folder
+from tests import accuracy
+from tests.accuracy import ask_prism, count_alarms, score_folder
 
 
 class ForgetfulDetector:
@@ -30,3 +34,22 @@ def test_every_line_finds_an_alarm_partway_through(tmp_path):
     each = asyncio.run(score_folder(ForgetfulDetector(), tmp_path, every_line=True))
     assert count_alarms(whole, "normal") == (0, 1)
     assert count_alarms(each, "normal") == (1, 1)
+
+
+class FailingDetector:
+    """Fails once with the given status, then answers."""
+
+    def __init__(self, status):
+        self.errors = [ApiError(status_code=status)]
+
+    async def detect_signals(self, transcript):
+        if self.errors:
+            raise self.errors.pop()
+        return {"threat": 1.0}
+
+
+def test_waits_when_rate_limited_but_not_for_other_errors(monkeypatch):
+    monkeypatch.setattr(accuracy, "RETRY_SECONDS", 0)
+    assert asyncio.run(ask_prism(FailingDetector(429), "hi")) == {"threat": 1.0}
+    with pytest.raises(ApiError):
+        asyncio.run(ask_prism(FailingDetector(402), "hi"))

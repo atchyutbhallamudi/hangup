@@ -14,6 +14,8 @@ import asyncio
 import sys
 from pathlib import Path
 
+from sarvamai.core.api_error import ApiError
+
 from app.config import load_settings
 from app.risk import score_risk
 from app.sarvam import DetectionService, MockDetectionService
@@ -22,6 +24,19 @@ CALLS = Path(__file__).parent / "calls"
 MIN_CAUGHT = 0.8
 MAX_FALSE_ALARMS = 0.1
 REQUESTS_AT_ONCE = 5
+ATTEMPTS = 20
+RETRY_SECONDS = 2
+
+
+async def ask_prism(detector, transcript: str) -> dict[str, float]:
+    """Wait and try again when Sarvam says we are sending too many requests a minute."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return await detector.detect_signals(transcript)
+        except ApiError as error:
+            if error.status_code != 429 or attempt == ATTEMPTS:
+                raise
+            await asyncio.sleep(RETRY_SECONDS)
 
 
 async def score_call(detector, text: str, every_line: bool, limit: asyncio.Semaphore) -> dict:
@@ -31,7 +46,7 @@ async def score_call(detector, text: str, every_line: bool, limit: asyncio.Semap
 
     async def score(end: int) -> dict:
         async with limit:
-            return score_risk(await detector.detect_signals("\n".join(lines[:end])))
+            return score_risk(await ask_prism(detector, "\n".join(lines[:end])))
 
     return max(await asyncio.gather(*map(score, ends)), key=lambda risk: risk["score"])
 
