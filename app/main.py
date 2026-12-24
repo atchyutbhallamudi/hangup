@@ -13,7 +13,8 @@ from sarvamai.core.api_error import ApiError
 
 from app.config import load_settings
 from app.risk import score_risk
-from app.sarvam import WARNINGS, MockSarvamService, SarvamService
+from app.sarvam import DetectionService, MockDetectionService
+from app.warning import WARNINGS, MockWarningService, WarningService
 
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 MAX_TRANSCRIPT_CHARS = 12_000
@@ -23,11 +24,12 @@ settings = load_settings()
 app = FastAPI(title="Scam Call Shield")
 
 if settings.mock:
-    service = MockSarvamService()
+    detection, voice = MockDetectionService(), MockWarningService()
 elif settings.api_key:
-    service = SarvamService(settings.api_key, settings.tts_model)
+    detection = DetectionService(settings.api_key)
+    voice = WarningService(settings.api_key, settings.tts_model)
 else:
-    service = None
+    detection = voice = None
 
 
 class ScriptIn(BaseModel):
@@ -38,7 +40,7 @@ class WarningIn(BaseModel):
     language: Literal["hi-IN", "te-IN", "en-IN"] = "hi-IN"
 
 
-def get_service() -> SarvamService | MockSarvamService:
+def ready[T](service: T | None) -> T:
     if service is None:
         raise HTTPException(
             503, "SARVAM_API_KEY is missing. Add it to .env, or set MOCK_SARVAM=true."
@@ -78,7 +80,7 @@ async def analyze(
     history: Annotated[str, Form()] = "",
 ) -> dict:
     """Score one clip (30 seconds or less) together with everything said before it."""
-    sarvam = get_service()
+    detector = ready(detection)
     audio = await file.read(MAX_AUDIO_BYTES + 1)
     if not audio:
         raise HTTPException(400, "The audio clip is empty.")
@@ -87,10 +89,10 @@ async def analyze(
 
     # Browsers send "audio/webm;codecs=opus"; Sarvam expects plain "audio/webm".
     content_type = (file.content_type or "audio/webm").split(";")[0]
-    text, language = await sarvam.transcribe(audio, content_type, history)
+    text, language = await detector.transcribe(audio, content_type, history)
     transcript = "\n".join(part for part in (history.strip(), text) if part)
     transcript = transcript[-MAX_TRANSCRIPT_CHARS:]
-    signals = await sarvam.detect_signals(transcript) if transcript else {}
+    signals = await detector.detect_signals(transcript) if transcript else {}
     return {
         "text": text,
         "language": language,
@@ -102,13 +104,13 @@ async def analyze(
 @app.post("/api/analyze-text")
 async def analyze_text(script: ScriptIn) -> dict:
     """Score a written call script. Useful for testing without a microphone."""
-    return {"risk": score_risk(await get_service().detect_signals(script.text))}
+    return {"risk": score_risk(await ready(detection).detect_signals(script.text))}
 
 
 @app.post("/api/warning")
 async def warning(body: WarningIn) -> dict:
     """Return the warning text and its audio (base64 WAV, or null in mock mode)."""
-    audio = await get_service().speak_warning(body.language)
+    audio = await ready(voice).speak(body.language)
     return {"text": WARNINGS[body.language][1], "audio": audio}
 
 
