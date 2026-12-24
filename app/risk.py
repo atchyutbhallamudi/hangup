@@ -14,6 +14,11 @@ class Signal:
     weight: float  # how strongly this sign alone suggests a scam, from 0 to 1
 
 
+# Without this, Prism guesses that a request for money or an OTP is coming before anyone makes one.
+SPOKEN_ONLY = (
+    "Answer only from words already spoken in this transcript. Do not guess what may be said next. "
+)
+
 # Tuned on the 20 scripts in tests/calls. After any change, run: python -m tests.accuracy
 SIGNALS: dict[str, Signal] = {
     "authority": Signal(
@@ -35,12 +40,14 @@ SIGNALS: dict[str, Signal] = {
         0.75,
     ),
     "payment": Signal(
-        "Does someone on this call ask the listener to pay or transfer money during the call?",
+        SPOKEN_ONLY
+        + "Does someone on this call ask the listener to pay or transfer money during the call?",
         "Asks for money",
         0.50,
     ),
     "credentials": Signal(
-        "Does someone on this call ask the listener to share an OTP, PIN, password or card "
+        SPOKEN_ONLY
+        + "Does someone on this call ask the listener to share an OTP, PIN, password or card "
         "number, or to install a screen-sharing app?",
         "Asks for an OTP, PIN, password or screen sharing",
         0.75,
