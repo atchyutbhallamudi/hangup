@@ -1,0 +1,10 @@
+Hello, this is the fraud team at your bank. Am I speaking with Mr. Prasad?
+Yes, speaking.
+We blocked a card payment of eighteen thousand rupees in Jaipur a few minutes ago. Did you make it?
+No, I am in Hyderabad.
+Then the payment stays blocked, and nothing has left your account.
+Do you need my card number or OTP?
+No. We will never ask for your OTP, PIN or password. Please do not share them with anyone.
+What should I do next?
+Call the number printed on the back of your card, or visit your branch, and ask for a new card.
+Thank you. I will go to the branch tomorrow.

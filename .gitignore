@@ -10,6 +10,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Downloaded datasets: their terms may not allow sharing them again
+data/
+
 # Recordings must never be committed
 recordings/
 *.wav

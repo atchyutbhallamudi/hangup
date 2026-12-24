@@ -28,7 +28,7 @@ flowchart LR
 | `app/warning.py` (Bulbul) | `tests/test_detection.py` |
 | `tests/test_api.py` | `tests/test_risk.py` |
 | `tests/test_warning.py` | Accuracy test script (planned) |
-| Call scripts in `tests/calls/` (planned) | |
+| Call scripts in `tests/calls/` | |
 
 Shared files: `README.md`, `app/config.py`, `.env.example` and the `requirements` files. Tell each other
 before changing these.
