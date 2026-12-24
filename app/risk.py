@@ -14,13 +14,13 @@ class Signal:
     weight: float  # how strongly this sign alone suggests a scam, from 0 to 1
 
 
-# First guesses. Tune the weights and levels against the test calls, not by feel.
+# Tuned on the 20 scripts in tests/calls. After any change, run: python -m tests.accuracy
 SIGNALS: dict[str, Signal] = {
     "authority": Signal(
         "Does someone on this call claim to be from the police, CBI, customs, a court, "
         "a bank, a telecom company or another authority?",
         "Claims to be from an authority",
-        0.30,
+        0.40,
     ),
     "threat": Signal(
         "Does someone on this call threaten the listener with arrest, legal action, "
@@ -32,7 +32,7 @@ SIGNALS: dict[str, Signal] = {
         "Does someone on this call tell the listener to keep the call secret, not to tell "
         "family, or not to hang up?",
         "Demands secrecy or says not to hang up",
-        0.70,
+        0.75,
     ),
     "payment": Signal(
         "Does someone on this call ask the listener to pay or transfer money during the call?",
@@ -43,12 +43,12 @@ SIGNALS: dict[str, Signal] = {
         "Does someone on this call ask the listener to share an OTP, PIN, password or card "
         "number, or to install a screen-sharing app?",
         "Asks for an OTP, PIN, password or screen sharing",
-        0.60,
+        0.75,
     ),
 }
 
 MEDIUM = 0.5
-HIGH = 0.8
+HIGH = 0.82
 REASON_THRESHOLD = 0.6
 
 
