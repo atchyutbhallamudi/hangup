@@ -1,0 +1,92 @@
+# Architecture and build plan
+
+The work has two halves. **Application** records the call and shows the warnings. **Detection** turns
+each clip into a risk score. They meet in one place: the web server, `app/main.py`.
+
+```mermaid
+flowchart LR
+    subgraph Application
+        page[Call page] --> server[Web server]
+        server --> warning[Spoken warning<br/>Bulbul]
+        server -.-> family[Family alert page<br/>planned]
+    end
+    subgraph Detection
+        speech[Speech to English<br/>Saaras] --> signs[Scam signs<br/>Prism]
+        signs --> risk[Risk score]
+        risk -.-> accuracy[Accuracy tests<br/>planned]
+    end
+    server -- audio clip --> speech
+    risk -- risk result --> server
+```
+
+## Who owns which files
+
+| Application | Detection |
+|---|---|
+| `static/` (the web page) | `app/sarvam.py` (Saaras and Prism) |
+| `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
+| `app/warning.py` (Bulbul) | `tests/test_detection.py` |
+| `tests/test_api.py` | `tests/test_risk.py` |
+| `tests/test_warning.py` | Accuracy test script (planned) |
+| Call scripts in `tests/calls/` (planned) | |
+
+Shared files: `README.md`, `app/config.py`, `.env.example` and the `requirements` files. Tell each other
+before changing these.
+
+## The agreement between the two halves
+
+Detection provides three functions:
+
+| Function | Takes | Returns |
+|---|---|---|
+| `transcribe(audio, content_type, history)` | One clip of 30 seconds or less, its type, and the transcript so far | English text and the spoken language |
+| `detect_signals(transcript)` | The whole transcript so far | A probability from 0 to 1 for each scam sign |
+| `score_risk(signals)` | Those probabilities | The risk result below |
+
+```json
+{
+  "score": 0.772,
+  "level": "medium",
+  "signals": { "authority": 0.95, "threat": 0.03, "secrecy": 0.95, "payment": 0.03, "credentials": 0.03 },
+  "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up"]
+}
+```
+
+`level` is `low`, `medium` or `high`. Agree together before changing any name or meaning here. The
+weights and level limits can change freely, because they do not affect the shape of the result.
+
+The application can be built in practice mode (`MOCK_SARVAM=true`) without waiting for detection.
+
+## Build plan
+
+| Day | Application | Detection |
+|---|---|---|
+| Dec 25 | Improve the call page. Write 10 scam and 10 normal call scripts | Score one real clip |
+| Dec 26 | Real spoken warning | Run all 20 scripts and tune the score |
+| Dec 27 | Family alert page | Live audio instead of clips |
+| Dec 28 | Usage limit, then put it online | Hard cases: real-sounding bank calls, Hinglish, noise |
+| Dec 29 | Demo video | Accuracy results in the README |
+
+**Target for the end of Dec 26:** catch at least 8 of 10 scam scripts, with at most 1 false alarm in 10
+normal ones. A call counts as caught when its level reaches `high`.
+
+The application side writes the scripts, so that detection is not tested on examples written by the
+person tuning it.
+
+## Call scripts
+
+One plain text file per call, in English, with one spoken line per row: `tests/calls/scam-01.txt`,
+`tests/calls/normal-01.txt` and so on. Make them up. Never use a real person's call or details.
+
+## Known limits
+
+- Live transcription may not tell speakers apart, so detection must not depend on who is speaking.
+- Prism is less certain in Indian languages than in English, so speech is translated to English first.
+- The server does not store calls. The page sends the transcript so far with each clip.
+
+## Working together
+
+1. Work on your own branch, for example `app/family-alert` or `detection/scoring`.
+2. Run the tests and `ruff check` before merging. The commands are in the README.
+3. Merge into `main` at least once a day.
+4. Keep your own API key in your own `.env`. Never commit it or send it to anyone.

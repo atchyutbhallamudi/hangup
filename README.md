@@ -16,6 +16,8 @@ Built for the Sarvam Year-End Hackathon.
 4. `app/risk.py` combines the answers into one risk score, with reasons.
 5. When the risk is high, **Bulbul** (`bulbul:v4-flash`) speaks a warning.
 
+See [docs/architecture.md](docs/architecture.md) for the design, who owns which files, and the build plan.
+
 ## Run it on Windows
 
 You need Python 3.13 or newer.
