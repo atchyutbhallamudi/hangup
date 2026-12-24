@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scam Call Shield</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Scam Call Shield</h1>
+        <p>Put the call on speaker near this device. You will hear a warning if it sounds like a scam.</p>
+        <p id="mode" class="notice" hidden></p>
+      </header>
+
+      <section id="panel" data-level="idle" aria-live="polite">
+        <p id="headline">Not listening</p>
+        <div class="meter" aria-hidden="true"><div id="bar"></div></div>
+        <p id="score">Risk 0%</p>
+        <ul id="reasons"></ul>
+      </section>
+
+      <div class="controls">
+        <button id="toggle" type="button">Start listening</button>
+        <label>
+          Warn me in
+          <select id="language">
+            <option value="hi-IN">Hindi</option>
+            <option value="te-IN">Telugu</option>
+            <option value="en-IN">English</option>
+          </select>
+        </label>
+      </div>
+      <p id="error" role="alert"></p>
+
+      <section>
+        <h2>What was said, in English</h2>
+        <p id="transcript">Nothing yet.</p>
+      </section>
+
+      <details>
+        <summary>Test with a written call script</summary>
+        <form id="script-form">
+          <label for="script">Call script</label>
+          <textarea id="script" rows="5" maxlength="12000" required></textarea>
+          <button type="submit">Check script</button>
+        </form>
+      </details>
+
+      <footer>Audio is sent to Sarvam AI to be analysed. This app does not save recordings.</footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
