@@ -55,8 +55,11 @@ function render() {
   const percent = Math.round((risk?.score ?? 0) * 100);
   const reasons = risk?.reasons ?? [];
 
-  document.documentElement.lang = language;
-  document.body.dataset.view = view;
+  document.documentElement.lang = language.replace("od-", "or-"); // Sarvam says od for Odia, browsers say or
+  if (document.body.dataset.view !== view) {
+    document.body.dataset.view = view;
+    showChosenLanguage();
+  }
   document.querySelectorAll("[data-text]").forEach((element) => setText(element, words[element.dataset.text]));
 
   $("status").hidden = !stream;
@@ -202,10 +205,17 @@ document.addEventListener("visibilitychange", () => {
   if (stream && document.visibilityState === "visible") keepScreenOn();
 });
 
+// During a call the languages are one row that scrolls, so bring the chosen one into sight.
+function showChosenLanguage() {
+  const row = $("languages");
+  row.scrollLeft = row.querySelector(":checked").parentElement.offsetLeft - row.offsetLeft;
+}
+
 function chooseLanguage(choice) {
   language = choice;
   document.querySelector(`input[value="${choice}"]`).checked = true;
   render();
+  showChosenLanguage();
 }
 
 $("languages").addEventListener("change", ({ target }) => {
@@ -215,7 +225,8 @@ $("languages").addEventListener("change", ({ target }) => {
 
 async function load() {
   strings = await api("strings.json");
-  const wanted = [localStorage.getItem("language"), ...navigator.languages.map((code) => `${code.slice(0, 2)}-IN`)];
+  const browser = navigator.languages.map((code) => `${code.slice(0, 2)}-IN`.replace("or-", "od-"));
+  const wanted = [localStorage.getItem("language"), ...browser];
   chooseLanguage(wanted.find((code) => code in strings) ?? "en-IN");
 
   const { mode } = await api("/api/health");

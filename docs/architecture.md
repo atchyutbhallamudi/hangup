@@ -56,7 +56,7 @@ Detection provides three functions:
 `level` is `low`, `medium` or `high`. Agree together before changing any name or meaning here. The
 weights and level limits can change freely, because they do not affect the shape of the result.
 
-The page shows each reason in Hindi, Telugu and English. After changing a reason in `app/risk.py`, add its
+The page shows each reason in all 11 languages. After changing a reason in `app/risk.py`, add its
 wording to `static/strings.json`. A test fails until it is there.
 
 The application can be built in practice mode (`MOCK_SARVAM=true`) without waiting for detection.

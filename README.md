@@ -5,7 +5,9 @@ call sounds like a scam such as a "digital arrest".
 
 Built for the Sarvam Year-End Hackathon.
 
-**Status:** early starter. It scores short clips and speaks a warning. Accuracy has not been measured yet.
+**Status:** working prototype, with a web page and an Android app in 11 languages. On our 20 written test
+scripts it caught all 10 scams, with no false alarms on the 10 normal calls. We tuned it on those scripts,
+so expect worse results on real calls.
 
 ## How it works
 

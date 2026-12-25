@@ -1,16 +1,22 @@
 import json
+import re
 from pathlib import Path
 
 from app.risk import SIGNALS
 from app.warning import WARNINGS
 
-STRINGS_FILE = Path(__file__).parent.parent / "static" / "strings.json"
-STRINGS = json.loads(STRINGS_FILE.read_text(encoding="utf-8"))
+STATIC = Path(__file__).parent.parent / "static"
+STRINGS = json.loads((STATIC / "strings.json").read_text(encoding="utf-8"))
 ENGLISH = STRINGS["en-IN"]
 
 
 def test_page_has_every_warning_language():
     assert STRINGS.keys() == WARNINGS.keys()
+
+
+def test_page_has_a_button_for_every_language():
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert set(re.findall(r'name="language" value="([^"]+)"', page)) == STRINGS.keys()
 
 
 def test_every_language_has_all_the_wording():
