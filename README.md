@@ -112,12 +112,22 @@ We tuned the scoring on our own scripts in `tests/calls` and on calls from
 [ICFD-31k](https://github.com/SPELLAILab/ICFD-31k), an Indian fraud call dataset released for defensive
 research. Its data is not in this repo.
 
-## Before you put it online
+## Put it online
 
-Set the `.env` values in your host's settings, including `CODE_SECRET` and `ADMIN_PASSWORD`. Leave
-`OPEN_ACCESS` out, or anyone with the link could spend your Sarvam credits. Without a `CODE_SECRET`, the
-server refuses to check calls at all. Use HTTPS, because browsers block the microphone without it.
+[render.yaml](render.yaml) sets the server up on [Render](https://render.com)'s free plan.
 
-Run one copy of the server only, because each copy counts the daily minutes separately.
+1. Sign in to Render with GitHub, then choose **New > Blueprint** and connect this repo.
+2. Type any Blueprint name and keep the branch as `main`.
+3. Render asks for two values. Paste your Sarvam key into `SARVAM_API_KEY`, and make up an
+   `ADMIN_PASSWORD` of 12 or more characters. Render makes `CODE_SECRET` by itself.
+4. Choose **Deploy Blueprint** and wait until the service says **Live**.
+5. Open the service's `onrender.com` address, add `/admin`, and make the first access code.
 
-Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Do not set `OPEN_ACCESS` there, or anyone with the link could spend your Sarvam credits.
+- To switch a code off, add `BLOCKED_CODES` on the service's **Environment** page.
+- The free server sleeps after 15 minutes without visitors, and the next visit takes about a minute to
+  wake it. Open the page a few minutes before you show it to anyone.
+
+On another host, set the same three values and use the start command from `render.yaml`. Run one copy
+only, because each copy counts the daily minutes separately. Use HTTPS, because browsers block the
+microphone without it.
