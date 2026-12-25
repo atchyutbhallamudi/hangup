@@ -10,7 +10,11 @@ CLIP = {"file": ("clip", b"fake audio", "audio/webm;codecs=opus")}
 
 
 def test_health_reports_mock_mode():
-    assert client.get("/api/health").json() == {"status": "ok", "mode": "mock"}
+    assert client.get("/api/health").json() == {
+        "status": "ok",
+        "mode": "mock",
+        "needs_code": False,
+    }
 
 
 def test_risk_rises_during_a_scam_call():

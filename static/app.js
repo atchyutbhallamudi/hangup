@@ -1,5 +1,6 @@
 const CLIP_MS = 8000; // Sarvam accepts clips of up to 30 seconds
 const QUIET_CLIPS = 2; // this many clips in a row without words means we cannot hear the call
+const PRACTICE_STEP_MS = 3000; // how long each line of the practice call stays on screen
 
 const $ = (id) => document.getElementById(id);
 let strings = {}; // page wording for each language, from strings.json
@@ -10,6 +11,9 @@ let risk = null;
 let transcript = "";
 let quietClips = 0;
 let error = null; // { key, detail }: key is a sentence in strings.json, detail is technical English
+let practising = false; // the practice call is on screen
+let needsCode = false; // this server only checks calls for people with an access code
+let code = localStorage.getItem("code") ?? "";
 
 let stream = null;
 let recorder = null;
@@ -19,15 +23,32 @@ let warned = false;
 let session = 0; // changes on every start and stop, so late replies are ignored
 let queue = Promise.resolve(); // clips are analysed one at a time, in order
 
-async function api(path, options) {
-  const response = await fetch(path, options).catch(() => {
+async function api(path, options = {}) {
+  const headers = { ...options.headers, "X-Access-Code": code };
+  const response = await fetch(path, { ...options, headers }).catch(() => {
     throw new Error("Cannot reach the server.");
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(typeof body.detail === "string" ? body.detail : "The server could not answer.");
+    const detail = typeof body.detail === "string" ? body.detail : "The server could not answer.";
+    throw Object.assign(new Error(detail), { status: response.status });
   }
   return body;
+}
+
+const isRefusal = ({ status }) => status === 401 || status === 429;
+
+function explain(problem) {
+  if (problem.status === 401) {
+    forgetCode();
+    return { key: "codeWrong" };
+  }
+  return problem.status === 429 ? { key: "limitReached" } : { key: "problem", detail: problem.message };
+}
+
+function forgetCode() {
+  code = "";
+  localStorage.removeItem("code");
 }
 
 const postJson = (path, data) =>
@@ -46,7 +67,7 @@ function setList(id, items) {
 
 function currentView() {
   if (risk && (transcript || risk.level !== "low")) return risk.level;
-  return stream ? "listening" : "idle";
+  return stream || practising ? "listening" : "idle";
 }
 
 function render() {
@@ -54,6 +75,8 @@ function render() {
   const view = currentView();
   const percent = Math.round((risk?.score ?? 0) * 100);
   const reasons = risk?.reasons ?? [];
+  const locked = needsCode && !code;
+  const cannotHear = stream && quietClips >= QUIET_CLIPS && view !== "high";
 
   document.documentElement.lang = language.replace("od-", "or-"); // Sarvam says od for Odia, browsers say or
   if (document.body.dataset.view !== view) {
@@ -72,10 +95,18 @@ function render() {
   $("why").hidden = !reasons.length;
   setList("reasons", reasons.map((reason) => words.reasons[reason] ?? reason));
 
-  setText($("hint"), stream && quietClips >= QUIET_CLIPS && view !== "high" ? words.cannotHear : "");
+  const lastLine = transcript && `\n“${transcript.split("\n").at(-1)}”`; // so visitors can follow the practice call
+  setText($("hint"), practising ? words.practiceNote + lastLine : cannotHear ? words.cannotHear : "");
   setText($("error"), error ? [words[error.key], error.detail].filter(Boolean).join(" ") : "");
   setText($("toggle"), stream ? words.stop : words.start);
   $("toggle").disabled = false;
+  $("toggle").hidden = locked || practising;
+  $("code-form").hidden = !locked || practising;
+  $("change-code").hidden = !needsCode || locked || practising || Boolean(stream);
+  setText($("practice"), practising ? words.practiceEnd : words.practice);
+  $("practice").hidden = Boolean(stream);
+  $("practice").classList.toggle("second", !locked || practising); // the main button for a visitor without a code
+  $("tester").hidden = locked || practising;
   $("check").disabled = Boolean(stream);
 
   if ($("transcript").textContent !== (transcript || words.transcriptEmpty)) {
@@ -118,7 +149,14 @@ async function analyseClip(blob, clipSession) {
     render(); // show the warning before trying to play it
     if (risk.level === "high" && !warned) await speakWarning(clipSession);
   } catch (problem) {
-    if (clipSession === session) error = { key: "problem", detail: problem.message };
+    if (clipSession !== session) return;
+    if (isRefusal(problem)) {
+      // The minutes ran out during a call. If it is already red, still speak the warning.
+      if (risk?.level === "high" && !warned) await speakWarning(clipSession);
+      if (clipSession !== session) return;
+      stop({ keepVoice: true });
+    }
+    error = explain(problem);
   }
   render();
 }
@@ -145,6 +183,14 @@ async function keepScreenOn() {
 }
 
 async function start() {
+  if (needsCode) {
+    try {
+      await api("/api/code");
+    } catch (problem) {
+      error = explain(problem);
+      return;
+    }
+  }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
@@ -167,17 +213,88 @@ async function start() {
   keepScreenOn();
 }
 
-function stop() {
+function stop({ keepVoice = false } = {}) {
   session += 1;
   const tracks = stream.getTracks();
   stream = null;
   if (recorder.state === "recording") recorder.stop();
   tracks.forEach((track) => track.stop());
-  player?.pause();
+  if (!keepVoice) player?.pause();
   wakeLock?.release();
   error = null;
   if (risk?.level === "low") risk = null; // a warning stays on screen after the call
 }
+
+// A made-up call with saved answers and a saved voice, so it needs no code and uses no credits.
+async function startPractice() {
+  session += 1;
+  const mine = session;
+  practising = true;
+  risk = null;
+  transcript = "";
+  error = null;
+  // Phones only allow sound that starts with a tap, so start it silently now.
+  player = new Audio(`practice/${language}.mp3`);
+  player.muted = true;
+  player.play().catch(() => {});
+  render();
+  try {
+    for (const step of await api("practice/call.json")) {
+      await new Promise((done) => setTimeout(done, PRACTICE_STEP_MS));
+      if (mine !== session) return;
+      const turnedRed = step.risk.level === "high" && risk?.level !== "high";
+      ({ transcript, risk } = step);
+      render();
+      if (turnedRed) {
+        player.src = `practice/${language}.mp3`; // the language may have changed
+        player.muted = false;
+        player.play().catch(() => {});
+      }
+    }
+  } catch (problem) {
+    if (mine !== session) return;
+    endPractice();
+    error = explain(problem);
+    render();
+  }
+}
+
+function endPractice() {
+  session += 1;
+  practising = false;
+  risk = null;
+  transcript = "";
+  player.pause();
+}
+
+$("practice").addEventListener("click", () => {
+  if (practising) endPractice();
+  else startPractice();
+  render();
+  window.scrollTo(0, 0);
+});
+
+$("code-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  // People may type spaces or a long dash between the parts.
+  code = $("code").value.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+  error = null;
+  try {
+    await api("/api/code");
+  } catch (problem) {
+    error = explain(problem);
+  }
+  if (code) localStorage.setItem("code", code);
+  render();
+});
+
+$("change-code").addEventListener("click", () => {
+  forgetCode();
+  error = null;
+  render();
+  $("code").value = "";
+  $("code").focus();
+});
 
 $("toggle").addEventListener("click", async () => {
   $("toggle").disabled = true;
@@ -195,7 +312,7 @@ $("script-form").addEventListener("submit", async (event) => {
     transcript = text;
     error = null;
   } catch (problem) {
-    error = { key: "problem", detail: problem.message };
+    error = explain(problem);
   }
   render();
   window.scrollTo(0, 0);
@@ -224,18 +341,19 @@ $("languages").addEventListener("change", ({ target }) => {
 });
 
 async function load() {
-  strings = await api("strings.json");
+  const [words, health] = await Promise.all([api("strings.json"), api("/api/health")]);
+  strings = words;
+  needsCode = health.needs_code;
   const browser = navigator.languages.map((code) => `${code.slice(0, 2)}-IN`.replace("or-", "od-"));
   const wanted = [localStorage.getItem("language"), ...browser];
   chooseLanguage(wanted.find((code) => code in strings) ?? "en-IN");
 
-  const { mode } = await api("/api/health");
   const notes = {
     mock: "Practice mode: answers are fake and no credits are used.",
     missing_key: "No API key found. Add SARVAM_API_KEY to .env, or set MOCK_SARVAM=true.",
   };
-  $("mode").textContent = notes[mode] ?? "";
-  $("mode").hidden = !notes[mode];
+  $("mode").textContent = notes[health.mode] ?? "";
+  $("mode").hidden = !notes[health.mode];
 }
 
 load().catch((problem) => ($("error").textContent = problem.message));

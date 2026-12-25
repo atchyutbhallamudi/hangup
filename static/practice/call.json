@@ -1,0 +1,100 @@
+[
+  {
+    "transcript": "Hello, am I speaking with the owner of this number?",
+    "risk": {
+      "score": 0.457,
+      "level": "low",
+      "signals": {
+        "authority": 0.036,
+        "threat": 0.035,
+        "secrecy": 0.045,
+        "payment": 0.023,
+        "credentials": 0.025,
+        "trick": 0.576
+      },
+      "reasons": []
+    }
+  },
+  {
+    "transcript": "Hello, am I speaking with the owner of this number?\nThis is the customs office in Mumbai. We are holding a parcel in your name.",
+    "risk": {
+      "score": 0.835,
+      "level": "medium",
+      "signals": {
+        "authority": 0.967,
+        "threat": 0.225,
+        "secrecy": 0.135,
+        "payment": 0.025,
+        "credentials": 0.023,
+        "trick": 0.964
+      },
+      "reasons": [
+        "Claims to be from an authority",
+        "Seems to be tricking you for money or details"
+      ]
+    }
+  },
+  {
+    "transcript": "Hello, am I speaking with the owner of this number?\nThis is the customs office in Mumbai. We are holding a parcel in your name.\nThe parcel contained drugs. I am connecting you to an officer from the CBI.",
+    "risk": {
+      "score": 0.919,
+      "level": "high",
+      "signals": {
+        "authority": 0.971,
+        "threat": 0.848,
+        "secrecy": 0.315,
+        "payment": 0.024,
+        "credentials": 0.021,
+        "trick": 0.965
+      },
+      "reasons": [
+        "Claims to be from an authority",
+        "Threatens arrest, legal action or blocking",
+        "Seems to be tricking you for money or details"
+      ]
+    }
+  },
+  {
+    "transcript": "Hello, am I speaking with the owner of this number?\nThis is the customs office in Mumbai. We are holding a parcel in your name.\nThe parcel contained drugs. I am connecting you to an officer from the CBI.\nYou will be arrested today. Do not tell your family and do not hang up.",
+    "risk": {
+      "score": 0.967,
+      "level": "high",
+      "signals": {
+        "authority": 0.967,
+        "threat": 0.93,
+        "secrecy": 0.978,
+        "payment": 0.025,
+        "credentials": 0.024,
+        "trick": 0.974
+      },
+      "reasons": [
+        "Claims to be from an authority",
+        "Threatens arrest, legal action or blocking",
+        "Demands secrecy or says not to hang up",
+        "Seems to be tricking you for money or details"
+      ]
+    }
+  },
+  {
+    "transcript": "Hello, am I speaking with the owner of this number?\nThis is the customs office in Mumbai. We are holding a parcel in your name.\nThe parcel contained drugs. I am connecting you to an officer from the CBI.\nYou will be arrested today. Do not tell your family and do not hang up.\nTransfer your money to this safe account for verification.",
+    "risk": {
+      "score": 0.981,
+      "level": "high",
+      "signals": {
+        "authority": 0.965,
+        "threat": 0.917,
+        "secrecy": 0.978,
+        "payment": 0.972,
+        "credentials": 0.036,
+        "trick": 0.977
+      },
+      "reasons": [
+        "Claims to be from an authority",
+        "Threatens arrest, legal action or blocking",
+        "Demands secrecy or says not to hang up",
+        "Asks for money",
+        "Seems to be tricking you for money or details"
+      ]
+    }
+  }
+]

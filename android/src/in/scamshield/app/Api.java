@@ -13,13 +13,24 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
-/** Talks to the HangUp server, and keeps the app's two settings. */
+/** Talks to the HangUp server, and keeps the app's three settings. */
 final class Api {
     static final String DEFAULT_SERVER = "http://127.0.0.1:8000";
     private static final String BOUNDARY = "hangup-clip";
 
     private Api() { }
+
+    /** The server is working, but it refused this access code. */
+    static final class Refused extends IOException {
+        final String word; // the sentence in strings.json that explains it
+
+        Refused(int status) {
+            super("server answered " + status);
+            word = status == 401 ? "codeWrong" : "limitReached";
+        }
+    }
 
     static SharedPreferences settings(Context context) {
         return context.getSharedPreferences("settings", Context.MODE_PRIVATE);
@@ -33,6 +44,16 @@ final class Api {
         return settings(context).getString("language", "hi-IN");
     }
 
+    static String code(Context context) {
+        return settings(context).getString("code", "");
+    }
+
+    /** People may type small letters, or spaces between the parts. */
+    static void saveCode(Context context, String typed) {
+        String code = typed.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "-").replaceAll("^-|-$", "");
+        settings(context).edit().putString("code", code).apply();
+    }
+
     /** The same wording as the web page, copied from static/strings.json when the app is built. */
     static JSONObject words(Context context) {
         try (InputStream in = context.getAssets().open("strings.json")) {
@@ -42,9 +63,14 @@ final class Api {
         }
     }
 
-    static String mode(Context context) throws IOException, JSONException {
-        HttpURLConnection connection = open(context, "/api/health");
-        return send(connection, null).getString("mode");
+    /** Has "mode" (live, mock or missing_key) and "needs_code". */
+    static JSONObject health(Context context) throws IOException, JSONException {
+        return send(open(context, "/api/health"), null);
+    }
+
+    /** Throws Refused if the code is wrong or has no minutes left today. It uses no minutes. */
+    static void checkCode(Context context) throws IOException, JSONException {
+        send(open(context, "/api/code"), null);
     }
 
     static JSONObject analyze(Context context, byte[] wav, String history) throws IOException, JSONException {
@@ -71,6 +97,7 @@ final class Api {
         HttpURLConnection connection = (HttpURLConnection) new URL(server(context) + path).openConnection();
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(30000);
+        connection.setRequestProperty("X-Access-Code", code(context));
         return connection;
     }
 
@@ -84,6 +111,7 @@ final class Api {
                 }
             }
             int status = connection.getResponseCode();
+            if (status == 401 || status == 429) throw new Refused(status);
             if (status != 200) throw new IOException("server answered " + status);
             try (InputStream in = connection.getInputStream()) {
                 return new JSONObject(readAll(in));

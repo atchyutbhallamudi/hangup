@@ -22,6 +22,7 @@ h3 { margin: 0 0 0.25rem; font-size: 1.1rem; }
 p { margin: 0; }
 ul, ol { margin: 0; padding-left: 1.5rem; }
 ul:empty, ol:empty, .notice:empty { display: none; }
+[hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 #languages { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; min-width: 0; font-size: 0.95rem; }
@@ -34,11 +35,11 @@ ul:empty, ol:empty, .notice:empty { display: none; }
 body:not([data-view="idle"]) #languages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.4rem; }
 
 .notice { background: #fff4d6; color: var(--ink); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
-#hint, #error { font-size: 1.2rem; font-weight: 600; border: 2px solid #a65b00; }
+#hint { white-space: pre-line; }
+#hint, #error { overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 600; border: 2px solid #a65b00; }
 
 #panel { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word; gap: 1rem; padding: 1rem 0 0.5rem; }
 #status { display: flex; gap: 0.6rem; align-items: center; font-weight: 600; }
-#status[hidden] { display: none; }
 .dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.25; } }
 #advice, #steps { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.6; }
@@ -51,6 +52,13 @@ body[data-view="high"] #advice { font-weight: 700; }
 button { font: inherit; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 0.75rem; padding: 0.75rem 1.25rem; cursor: pointer; }
 button:disabled { opacity: 0.5; cursor: default; }
 #toggle { min-height: 4.5rem; font-size: 1.5rem; color: var(--on-button); background: var(--button); }
+.second { background: transparent; color: var(--on-stage); border: 2px solid var(--on-stage); }
+.link { justify-self: center; background: none; color: inherit; font-weight: 400; text-decoration: underline; }
+#practice { min-height: 3.5rem; font-size: 1.3rem; }
+#code-form { display: grid; gap: 0.6rem; }
+#code-form label { font-size: 1.3rem; font-weight: 700; }
+#code-form input { font: inherit; font-size: 1.3rem; min-width: 0; padding: 0.7rem 0.9rem; text-transform: uppercase; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 0.75rem; }
+#code-form button { min-height: 3.5rem; font-size: 1.3rem; }
 :focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
 body[data-view="high"] :focus-visible { outline-color: #fff; }
 
