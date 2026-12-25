@@ -14,10 +14,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
-/** Talks to the Scam Call Shield server, and keeps the app's two settings. */
+/** Talks to the HangUp server, and keeps the app's two settings. */
 final class Api {
     static final String DEFAULT_SERVER = "http://127.0.0.1:8000";
-    private static final String BOUNDARY = "scam-call-shield-clip";
+    private static final String BOUNDARY = "hangup-clip";
 
     private Api() { }
 

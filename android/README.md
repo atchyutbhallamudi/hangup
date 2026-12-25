@@ -27,7 +27,7 @@ You need Android Studio (for its SDK), a JDK and Git Bash on Windows.
 bash android/build.sh
 ```
 
-This creates `android/scam-call-shield.apk`. If your SDK is not in the usual place, set `ANDROID_HOME` to
+This creates `android/hangup.apk`. If your SDK is not in the usual place, set `ANDROID_HOME` to
 its folder first.
 
 The first build makes a signing key, `android/app.keystore`. Android only installs an update signed with
@@ -44,10 +44,10 @@ the same key, so share that file privately with anyone else who builds the app. 
 ## Try it
 
 1. Turn on USB debugging on the phone and plug it in.
-2. Run `adb install android/scam-call-shield.apk`
+2. Run `adb install android/hangup.apk`
 3. Run `adb reverse tcp:8000 tcp:8000`, so the phone can reach the server on your computer.
 4. Start the server with a real key. See the main README.
-5. Open the app, allow the microphone, turn on Scam Call Shield in Accessibility and check the server.
+5. Open the app, allow the microphone, turn on HangUp in Accessibility and check the server.
 6. Turn up the alarm volume. The spoken warning uses it.
 7. Use "Try it without a call" first, then a real call with someone who agrees to be part of the test.
 

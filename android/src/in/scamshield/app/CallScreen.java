@@ -224,7 +224,7 @@ final class CallScreen {
                 : next == Look.SCAM ? list("highAdvice") : new ArrayList<>();
         String big = next == Look.WAITING ? word("listening") : next == Look.CAREFUL ? word("medium")
                 : next == Look.SCAM ? steps.remove(0) : next == Look.OFF ? word("notProtected") : word("low");
-        status.setText(next == Look.SCAM ? word("high") : next == Look.OFF ? "Scam Call Shield" : word("status"));
+        status.setText(next == Look.SCAM ? word("high") : next == Look.OFF ? "HangUp" : word("status"));
         title.setText(big);
         hint.setText(hintText);
         hint.setVisibility(hintText.isEmpty() ? View.GONE : View.VISIBLE);

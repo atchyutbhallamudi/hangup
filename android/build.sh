@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds scam-call-shield.apk with the Android SDK tools only (no Gradle). Run it in Git Bash.
+# Builds hangup.apk with the Android SDK tools only (no Gradle). Run it in Git Bash.
 set -e
 cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}" # set ANDROID_HOME if your SDK is somewhere else
@@ -20,7 +20,7 @@ java -cp "$TOOLS/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --li
 (cd build && jar uf base.apk classes.dex)
 "$TOOLS/zipalign" -f 4 build/base.apk build/aligned.apk
 [ -f app.keystore ] || keytool -genkeypair -keystore app.keystore -storepass shieldpass -alias shield \
-    -keyalg RSA -validity 1000 -dname "CN=Scam Call Shield test" 2>/dev/null
-java -jar "$TOOLS/lib/apksigner.jar" sign --ks app.keystore --ks-pass pass:shieldpass --out scam-call-shield.apk build/aligned.apk
-java -jar "$TOOLS/lib/apksigner.jar" verify scam-call-shield.apk && echo "built $(pwd)/scam-call-shield.apk ($(stat -c %s scam-call-shield.apk) bytes)"
-"$TOOLS/aapt2" dump badging scam-call-shield.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission"
+    -keyalg RSA -validity 1000 -dname "CN=HangUp test" 2>/dev/null
+java -jar "$TOOLS/lib/apksigner.jar" sign --ks app.keystore --ks-pass pass:shieldpass --out hangup.apk build/aligned.apk
+java -jar "$TOOLS/lib/apksigner.jar" verify hangup.apk && echo "built $(pwd)/hangup.apk ($(stat -c %s hangup.apk) bytes)"
+"$TOOLS/aapt2" dump badging hangup.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission"

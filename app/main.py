@@ -21,7 +21,7 @@ MAX_TRANSCRIPT_CHARS = 12_000
 
 logger = logging.getLogger("uvicorn.error")
 settings = load_settings()
-app = FastAPI(title="Scam Call Shield")
+app = FastAPI(title="HangUp")
 
 if settings.mock:
     detection, voice = MockDetectionService(), MockWarningService()

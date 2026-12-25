@@ -1,4 +1,4 @@
-# Scam Call Shield
+# HangUp
 
 Listens to a phone call on speaker and warns an older family member, in their own language, when the
 call sounds like a scam such as a "digital arrest".
@@ -26,7 +26,7 @@ You need Python 3.13 or newer.
 
 ```powershell
 git clone <this repo's URL>
-cd scam-call-shield
+cd hangup
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 Copy-Item .env.example .env

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="in.scamshield.app"
-    android:versionCode="3"
-    android:versionName="0.3">
+    android:versionCode="4"
+    android:versionName="0.4">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -14,7 +14,7 @@
 
     <!-- usesCleartextTraffic is only for testing with a laptop. Remove it once the server has HTTPS. -->
     <application
-        android:label="Scam Call Shield"
+        android:label="HangUp"
         android:icon="@drawable/icon"
         android:allowBackup="false"
         android:usesCleartextTraffic="true">
