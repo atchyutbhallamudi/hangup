@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Shows a panel during phone calls. When you press the button, it listens to the call on speaker and warns you if it sounds like a scam. It cannot read your screen.</string>
+</resources>
