@@ -49,6 +49,7 @@ class MockDetectionService:
         "secrecy": ("do not tell", "do not hang up", "keep this secret"),
         "payment": ("transfer", "pay ", "send money"),
         "credentials": ("otp", "pin number", "password", "anydesk"),
+        "trick": ("safe account", "otp"),
     }
 
     async def transcribe(self, audio: bytes, content_type: str, history: str) -> tuple[str, str]:

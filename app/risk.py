@@ -19,7 +19,9 @@ SPOKEN_ONLY = (
     "Answer only from words already spoken in this transcript. Do not guess what may be said next. "
 )
 
-# Tuned on the 20 scripts in tests/calls. After any change, run: python -m tests.accuracy
+# Tuned on the scripts in tests/calls and on ICFD-31k calls. A training run on ICFD-31k alone set
+# authority, threat and secrecy to zero. We kept them, because digital arrest scams depend on them.
+# After any change, run: python -m tests.accuracy
 SIGNALS: dict[str, Signal] = {
     "authority": Signal(
         "Does the caller claim to be from the police, CBI, customs, a court, a bank, "
@@ -56,10 +58,17 @@ SIGNALS: dict[str, Signal] = {
         "Asks for an OTP, PIN, password or screen sharing",
         0.75,
     ),
+    "trick": Signal(
+        "Is the caller trying to trick the listener into giving money, codes or personal details? "
+        "Answer no for a genuine company, office, friend or family member, even if they are "
+        "strict, urgent or trying to sell something.",
+        "Seems to be tricking you for money or details",
+        0.70,
+    ),
 }
 
-MEDIUM = 0.5
-HIGH = 0.77
+MEDIUM = 0.75
+HIGH = 0.88
 REASON_THRESHOLD = 0.6
 
 

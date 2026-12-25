@@ -19,7 +19,8 @@
       "Threatens arrest, legal action or blocking": "Threatened arrest, legal action or blocking",
       "Demands secrecy or says not to hang up": "Demanded secrecy or said not to hang up",
       "Asks for money": "Asked for money",
-      "Asks for an OTP, PIN, password or screen sharing": "Asked for an OTP, PIN, password or screen sharing"
+      "Asks for an OTP, PIN, password or screen sharing": "Asked for an OTP, PIN, password or screen sharing",
+      "Seems to be tricking you for money or details": "Seemed to be tricking you for money or details"
     },
     "cannotHear": "I cannot hear the call. Turn on the speaker and move this device closer.",
     "micBlocked": "Please allow the microphone, then try again.",
@@ -50,7 +51,8 @@
       "Threatens arrest, legal action or blocking": "गिरफ़्तारी, कानूनी कार्रवाई या खाता बंद करने की धमकी दी",
       "Demands secrecy or says not to hang up": "बात छिपाने या फ़ोन न रखने को कहा",
       "Asks for money": "पैसे मांगे",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, पासवर्ड या स्क्रीन शेयर करने को कहा"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, पासवर्ड या स्क्रीन शेयर करने को कहा",
+      "Seems to be tricking you for money or details": "पैसे या जानकारी लेने के लिए धोखा देने की कोशिश की"
     },
     "cannotHear": "कॉल सुनाई नहीं दे रही। स्पीकर चालू करें और इस डिवाइस को फ़ोन के और पास लाएं।",
     "micBlocked": "माइक्रोफ़ोन की अनुमति दें, फिर दोबारा कोशिश करें।",
@@ -81,7 +83,8 @@
       "Threatens arrest, legal action or blocking": "అరెస్టు, కేసు లేదా ఖాతా నిలిపివేత అని బెదిరించారు",
       "Demands secrecy or says not to hang up": "ఎవరికీ చెప్పవద్దని లేదా ఫోన్ పెట్టవద్దని అన్నారు",
       "Asks for money": "డబ్బు అడిగారు",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, పాస్‌వర్డ్ లేదా స్క్రీన్ షేరింగ్ అడిగారు"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, పాస్‌వర్డ్ లేదా స్క్రీన్ షేరింగ్ అడిగారు",
+      "Seems to be tricking you for money or details": "డబ్బు లేదా వివరాల కోసం మోసం చేయడానికి ప్రయత్నించారు"
     },
     "cannotHear": "కాల్ వినబడటం లేదు. స్పీకర్ ఆన్ చేసి, ఈ పరికరాన్ని ఫోన్‌కు దగ్గరగా పెట్టండి.",
     "micBlocked": "మైక్రోఫోన్‌కు అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి.",
@@ -112,7 +115,8 @@
       "Threatens arrest, legal action or blocking": "கைது, சட்ட நடவடிக்கை அல்லது கணக்கு முடக்கம் என்று மிரட்டினார்",
       "Demands secrecy or says not to hang up": "ரகசியமாக வைக்கவோ போனை வைக்காமல் இருக்கவோ சொன்னார்",
       "Asks for money": "பணம் கேட்டார்",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, கடவுச்சொல் அல்லது திரை பகிர்வு கேட்டார்"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, கடவுச்சொல் அல்லது திரை பகிர்வு கேட்டார்",
+      "Seems to be tricking you for money or details": "பணம் அல்லது விவரங்களுக்காக ஏமாற்ற முயன்றார்"
     },
     "cannotHear": "அழைப்பு கேட்கவில்லை. ஸ்பீக்கரை ஆன் செய்து இந்த சாதனத்தை அருகில் கொண்டு வாருங்கள்.",
     "micBlocked": "மைக்ரோஃபோனை அனுமதித்து, மீண்டும் முயற்சி செய்யுங்கள்.",
@@ -143,7 +147,8 @@
       "Threatens arrest, legal action or blocking": "গ্রেপ্তার, আইনি ব্যবস্থা বা অ্যাকাউন্ট বন্ধের ভয় দেখিয়েছেন",
       "Demands secrecy or says not to hang up": "কথা গোপন রাখতে বা ফোন না কাটতে বলেছেন",
       "Asks for money": "টাকা চেয়েছেন",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, পাসওয়ার্ড বা স্ক্রিন শেয়ার চেয়েছেন"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, পাসওয়ার্ড বা স্ক্রিন শেয়ার চেয়েছেন",
+      "Seems to be tricking you for money or details": "টাকা বা তথ্যের জন্য ঠকানোর চেষ্টা করেছেন"
     },
     "cannotHear": "কল শোনা যাচ্ছে না। স্পিকার চালু করুন এবং এই ডিভাইসটি কাছে আনুন।",
     "micBlocked": "মাইক্রোফোনের অনুমতি দিন, তারপর আবার চেষ্টা করুন।",
@@ -174,7 +179,8 @@
       "Threatens arrest, legal action or blocking": "ધરપકડ, કાનૂની કાર્યવાહી કે ખાતું બંધ કરવાની ધમકી આપી",
       "Demands secrecy or says not to hang up": "વાત છુપાવવા કે ફોન ન મૂકવા કહ્યું",
       "Asks for money": "પૈસા માંગ્યા",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, પાસવર્ડ કે સ્ક્રીન શેર કરવા કહ્યું"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, પાસવર્ડ કે સ્ક્રીન શેર કરવા કહ્યું",
+      "Seems to be tricking you for money or details": "પૈસા કે માહિતી માટે છેતરવાનો પ્રયાસ કર્યો"
     },
     "cannotHear": "કોલ સંભળાતો નથી. સ્પીકર ચાલુ કરો અને આ ડિવાઇસને નજીક લાવો.",
     "micBlocked": "માઇક્રોફોનની મંજૂરી આપો, પછી ફરી પ્રયાસ કરો.",
@@ -205,7 +211,8 @@
       "Threatens arrest, legal action or blocking": "ಬಂಧನ, ಕಾನೂನು ಕ್ರಮ ಅಥವಾ ಖಾತೆ ಬಂದ್ ಮಾಡುವ ಬೆದರಿಕೆ ಹಾಕಿದರು",
       "Demands secrecy or says not to hang up": "ಗುಟ್ಟಾಗಿ ಇಡಲು ಅಥವಾ ಫೋನ್ ಇಡದಿರಲು ಹೇಳಿದರು",
       "Asks for money": "ಹಣ ಕೇಳಿದರು",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಸ್ಕ್ರೀನ್ ಹಂಚಿಕೆ ಕೇಳಿದರು"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಸ್ಕ್ರೀನ್ ಹಂಚಿಕೆ ಕೇಳಿದರು",
+      "Seems to be tricking you for money or details": "ಹಣ ಅಥವಾ ವಿವರಗಳಿಗಾಗಿ ಮೋಸ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿದರು"
     },
     "cannotHear": "ಕರೆ ಕೇಳಿಸುತ್ತಿಲ್ಲ. ಸ್ಪೀಕರ್ ಆನ್ ಮಾಡಿ ಮತ್ತು ಈ ಸಾಧನವನ್ನು ಹತ್ತಿರ ತನ್ನಿ.",
     "micBlocked": "ಮೈಕ್ರೊಫೋನ್‌ಗೆ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
@@ -236,7 +243,8 @@
       "Threatens arrest, legal action or blocking": "अटक, कायदेशीर कारवाई किंवा खाते बंद करण्याची धमकी दिली",
       "Demands secrecy or says not to hang up": "गोष्ट लपवायला किंवा फोन न ठेवायला सांगितले",
       "Asks for money": "पैसे मागितले",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, पासवर्ड किंवा स्क्रीन शेअर करायला सांगितले"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, पासवर्ड किंवा स्क्रीन शेअर करायला सांगितले",
+      "Seems to be tricking you for money or details": "पैसे किंवा माहितीसाठी फसवण्याचा प्रयत्न केला"
     },
     "cannotHear": "कॉल ऐकू येत नाही. स्पीकर चालू करा आणि हे डिव्हाइस जवळ आणा.",
     "micBlocked": "मायक्रोफोनला परवानगी द्या, मग पुन्हा प्रयत्न करा.",
@@ -267,7 +275,8 @@
       "Threatens arrest, legal action or blocking": "ਗ੍ਰਿਫ਼ਤਾਰੀ, ਕਾਨੂੰਨੀ ਕਾਰਵਾਈ ਜਾਂ ਖਾਤਾ ਬੰਦ ਕਰਨ ਦੀ ਧਮਕੀ ਦਿੱਤੀ",
       "Demands secrecy or says not to hang up": "ਗੱਲ ਲੁਕਾਉਣ ਜਾਂ ਫ਼ੋਨ ਨਾ ਰੱਖਣ ਲਈ ਕਿਹਾ",
       "Asks for money": "ਪੈਸੇ ਮੰਗੇ",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, ਪਾਸਵਰਡ ਜਾਂ ਸਕ੍ਰੀਨ ਸਾਂਝੀ ਕਰਨ ਲਈ ਕਿਹਾ"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, ਪਾਸਵਰਡ ਜਾਂ ਸਕ੍ਰੀਨ ਸਾਂਝੀ ਕਰਨ ਲਈ ਕਿਹਾ",
+      "Seems to be tricking you for money or details": "ਪੈਸੇ ਜਾਂ ਜਾਣਕਾਰੀ ਲਈ ਧੋਖਾ ਦੇਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ"
     },
     "cannotHear": "ਕਾਲ ਸੁਣਾਈ ਨਹੀਂ ਦੇ ਰਹੀ। ਸਪੀਕਰ ਚਾਲੂ ਕਰੋ ਅਤੇ ਇਸ ਡਿਵਾਈਸ ਨੂੰ ਨੇੜੇ ਲਿਆਓ।",
     "micBlocked": "ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ, ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
@@ -298,7 +307,8 @@
       "Threatens arrest, legal action or blocking": "അറസ്റ്റ്, നിയമനടപടി അല്ലെങ്കിൽ അക്കൗണ്ട് തടയൽ എന്ന് ഭീഷണിപ്പെടുത്തി",
       "Demands secrecy or says not to hang up": "രഹസ്യമായി വയ്ക്കാനോ ഫോൺ വയ്ക്കാതിരിക്കാനോ പറഞ്ഞു",
       "Asks for money": "പണം ചോദിച്ചു",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, പാസ്‌വേഡ് അല്ലെങ്കിൽ സ്ക്രീൻ പങ്കിടൽ ചോദിച്ചു"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, പാസ്‌വേഡ് അല്ലെങ്കിൽ സ്ക്രീൻ പങ്കിടൽ ചോദിച്ചു",
+      "Seems to be tricking you for money or details": "പണത്തിനോ വിവരങ്ങൾക്കോ വേണ്ടി കബളിപ്പിക്കാൻ ശ്രമിച്ചു"
     },
     "cannotHear": "കോൾ കേൾക്കാൻ കഴിയുന്നില്ല. സ്പീക്കർ ഓണാക്കി ഈ ഉപകരണം അടുത്തേക്ക് കൊണ്ടുവരിക.",
     "micBlocked": "മൈക്രോഫോൺ അനുവദിച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക.",
@@ -329,7 +339,8 @@
       "Threatens arrest, legal action or blocking": "ଗିରଫ, ଆଇନଗତ କାର୍ଯ୍ୟାନୁଷ୍ଠାନ କିମ୍ବା ଖାତା ବନ୍ଦ କରିବାର ଧମକ ଦେଲେ",
       "Demands secrecy or says not to hang up": "କଥା ଲୁଚାଇବାକୁ କିମ୍ବା ଫୋନ୍ ନ ରଖିବାକୁ କହିଲେ",
       "Asks for money": "ଟଙ୍କା ମାଗିଲେ",
-      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, ପାସୱାର୍ଡ କିମ୍ବା ସ୍କ୍ରିନ୍ ସେୟାର୍ କରିବାକୁ କହିଲେ"
+      "Asks for an OTP, PIN, password or screen sharing": "OTP, PIN, ପାସୱାର୍ଡ କିମ୍ବା ସ୍କ୍ରିନ୍ ସେୟାର୍ କରିବାକୁ କହିଲେ",
+      "Seems to be tricking you for money or details": "ଟଙ୍କା କିମ୍ବା ତଥ୍ୟ ପାଇଁ ଠକିବାକୁ ଚେଷ୍ଟା କଲେ"
     },
     "cannotHear": "କଲ୍ ଶୁଣାଯାଉ ନାହିଁ। ସ୍ପିକର ଚାଲୁ କରନ୍ତୁ ଏବଂ ଏହି ଡିଭାଇସ୍‌କୁ ପାଖକୁ ଆଣନ୍ତୁ।",
     "micBlocked": "ମାଇକ୍ରୋଫୋନ୍‌ର ଅନୁମତି ଦିଅନ୍ତୁ, ତା'ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",

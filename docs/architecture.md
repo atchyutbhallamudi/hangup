@@ -46,10 +46,10 @@ Detection provides three functions:
 
 ```json
 {
-  "score": 0.758,
-  "level": "medium",
-  "signals": { "authority": 0.95, "threat": 0.03, "secrecy": 0.95, "payment": 0.03, "credentials": 0.03 },
-  "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up"]
+  "score": 0.919,
+  "level": "high",
+  "signals": { "authority": 0.95, "threat": 0.03, "secrecy": 0.95, "payment": 0.03, "credentials": 0.03, "trick": 0.95 },
+  "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up", "Seems to be tricking you for money or details"]
 }
 ```
 

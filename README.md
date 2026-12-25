@@ -11,7 +11,7 @@ Built for the Sarvam Year-End Hackathon.
 
 1. The browser records the call in 8-second clips.
 2. **Saaras** (`saaras:v4`) turns speech in Indian languages into English text.
-3. **Prism** (`sarvam-prism`) gives a probability for five yes/no questions, such as "Does someone
+3. **Prism** (`sarvam-prism`) gives a probability for six yes/no questions, such as "Does someone
    demand secrecy?"
 4. `app/risk.py` combines the answers into one risk score, with reasons.
 5. When the risk is high, **Bulbul** (`bulbul:v4-flash`) speaks a warning.
@@ -57,10 +57,10 @@ far). It returns:
   "language": "hi-IN",
   "transcript": "I am calling from the CBI.\nDo not tell your family.",
   "risk": {
-    "score": 0.758,
-    "level": "medium",
-    "signals": { "authority": 0.95, "threat": 0.03, "secrecy": 0.95, "payment": 0.03, "credentials": 0.03 },
-    "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up"]
+    "score": 0.919,
+    "level": "high",
+    "signals": { "authority": 0.95, "threat": 0.03, "secrecy": 0.95, "payment": 0.03, "credentials": 0.03, "trick": 0.95 },
+    "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up", "Seems to be tricking you for money or details"]
   }
 }
 ```
@@ -74,6 +74,12 @@ far). It returns:
 - Test with scripted calls. Do not record real people without their consent.
 - Phones generally do not let apps listen to calls, so the call must be on speaker near the device.
 - It can miss scams and raise false alarms. It is an aid, not a guarantee.
+
+## Test data
+
+We tuned the scoring on our own scripts in `tests/calls` and on calls from
+[ICFD-31k](https://github.com/SPELLAILab/ICFD-31k), an Indian fraud call dataset released for defensive
+research. Its data is not in this repo.
 
 ## Before you put it online
 

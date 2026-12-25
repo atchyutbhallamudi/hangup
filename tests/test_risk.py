@@ -18,7 +18,8 @@ def test_authority_alone_is_not_an_alarm():
 
 
 def test_bank_caller_asking_for_an_otp_is_high():
-    assert score_risk({"authority": 0.95, "credentials": 0.95})["level"] == "high"
+    risk = score_risk({"authority": 0.95, "credentials": 0.95, "trick": 0.95})
+    assert risk["level"] == "high"
 
 
 def test_no_single_sign_reaches_high():
