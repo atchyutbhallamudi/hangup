@@ -22,40 +22,44 @@ SPOKEN_ONLY = (
 # Tuned on the 20 scripts in tests/calls. After any change, run: python -m tests.accuracy
 SIGNALS: dict[str, Signal] = {
     "authority": Signal(
-        "Does someone on this call claim to be from the police, CBI, customs, a court, "
-        "a bank, a telecom company or another authority?",
+        "Does the caller claim to be from the police, CBI, customs, a court, a bank, "
+        "a telecom company or another authority? "
+        "Answer no if they are only talking about such people.",
         "Claims to be from an authority",
-        0.40,
+        0.35,
     ),
     "threat": Signal(
-        "Does someone on this call threaten the listener with arrest, legal action, "
-        "or blocking of an account or phone number?",
+        "Does the caller frighten the listener with arrest, a criminal case, or sudden blocking "
+        "of an account or phone number? Answer no for an ordinary reminder about a late payment, "
+        "an expiry date or missing documents.",
         "Threatens arrest, legal action or blocking",
-        0.50,
+        0.60,
     ),
     "secrecy": Signal(
-        "Does someone on this call tell the listener to keep the call secret, not to tell "
-        "family, or not to hang up?",
+        "Does the caller tell the listener not to talk to family, bank staff or anyone else about "
+        "this call, or to stay on the call and not hang up while being questioned?",
         "Demands secrecy or says not to hang up",
-        0.75,
+        0.65,
     ),
     "payment": Signal(
         SPOKEN_ONLY
-        + "Does someone on this call ask the listener to pay or transfer money during the call?",
+        + "Does the caller ask the listener to pay a fee, bail or deposit, or to move savings to "
+        "another account, to solve a problem that the caller has just told them about?",
         "Asks for money",
-        0.50,
+        0.45,
     ),
     "credentials": Signal(
         SPOKEN_ONLY
-        + "Does someone on this call ask the listener to share an OTP, PIN, password or card "
-        "number, or to install a screen-sharing app?",
+        + "Does the caller ask the listener for a bank or card secret, such as an OTP for a "
+        "payment, PIN, password, card number or CVV, or to install a screen-sharing app? "
+        "Answer no if only the listener mentions these, or if the caller says not to share them.",
         "Asks for an OTP, PIN, password or screen sharing",
         0.75,
     ),
 }
 
 MEDIUM = 0.5
-HIGH = 0.82
+HIGH = 0.77
 REASON_THRESHOLD = 0.6
 
 
