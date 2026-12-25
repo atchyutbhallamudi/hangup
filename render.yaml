@@ -1,0 +1,24 @@
+# Render (render.com) reads this file and sets the server up. The README has the steps.
+services:
+  - type: web
+    name: hangup
+    runtime: python
+    plan: free
+    region: singapore # the closest one to India, and it cannot be changed later
+    branch: main # every push to main updates the live server
+    buildCommand: pip install -r requirements.txt
+    # One worker only, because the daily minutes are counted in its memory.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      # Render asks for these two when you first set it up. Never write them in this file.
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Render makes this one up and keeps it, so nobody has to see it.
+      - key: CODE_SECRET
+        generateValue: true
+      # Visitors only reach the server through Render's proxy, so trust it when it says a visit is HTTPS.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
