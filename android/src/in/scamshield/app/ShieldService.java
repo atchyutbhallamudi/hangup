@@ -182,13 +182,15 @@ public class ShieldService extends AccessibilityService {
         }
     }
 
-    /** Checks the server and gets the spoken warning before it is needed. */
+    /** Checks the server and the access code, and gets the spoken warning before it is needed. */
     private void prepare(int mine) {
         try {
-            if (Api.mode(this).equals("missing_key")) throw new IOException("the server has no key");
+            JSONObject health = Api.health(this);
+            if (health.getString("mode").equals("missing_key")) throw new IOException("the server has no key");
+            if (health.optBoolean("needs_code")) Api.checkCode(this);
         } catch (IOException | JSONException error) {
             Log.w(TAG, "server check failed: " + error.getClass().getSimpleName());
-            showNotProtected(mine);
+            showNotProtected(mine, error);
             return;
         }
         try {
@@ -226,16 +228,17 @@ public class ShieldService extends AccessibilityService {
             });
         } catch (IOException | JSONException error) {
             Log.w(TAG, "clip failed: " + error.getClass().getSimpleName() + " " + error.getMessage());
-            showNotProtected(mine);
+            showNotProtected(mine, error);
         }
         // If the spoken warning failed last time, this tries again.
         if (alarmed && !warned && mine == session) speakWarning(mine);
     }
 
     /** The big text must never suggest a call is being checked when it is not. */
-    private void showNotProtected(int mine) {
+    private void showNotProtected(int mine, Exception why) {
+        String key = why instanceof Api.Refused ? ((Api.Refused) why).word : "problem";
         ui.post(() -> {
-            if (mine == session && !alarmed) show(CallScreen.Look.OFF, word("problem"), new ArrayList<>());
+            if (mine == session && !alarmed) show(CallScreen.Look.OFF, word(key), new ArrayList<>());
         });
     }
 

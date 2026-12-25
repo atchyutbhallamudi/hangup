@@ -2,6 +2,7 @@ import json
 import re
 from pathlib import Path
 
+from app.practice import LINES
 from app.risk import SIGNALS
 from app.warning import WARNINGS
 
@@ -17,6 +18,16 @@ def test_page_has_every_warning_language():
 def test_page_has_a_button_for_every_language():
     page = (STATIC / "index.html").read_text(encoding="utf-8")
     assert set(re.findall(r'name="language" value="([^"]+)"', page)) == STRINGS.keys()
+
+
+def test_practice_call_is_up_to_date():
+    """If this fails, run: python -m app.practice"""
+    steps = json.loads((STATIC / "practice" / "call.json").read_text(encoding="utf-8"))
+    assert steps[-1]["transcript"].splitlines() == LINES
+    assert [step["risk"]["level"] for step in steps][-1] == "high"
+    reasons = {reason for step in steps for reason in step["risk"]["reasons"]}
+    assert reasons <= {signal.reason for signal in SIGNALS.values()}
+    assert {file.stem for file in (STATIC / "practice").glob("*.mp3")} == WARNINGS.keys()
 
 
 def test_every_language_has_all_the_wording():

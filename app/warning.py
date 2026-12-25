@@ -61,14 +61,18 @@ class WarningService:
     def __init__(self, api_key: str, tts_model: str):
         self._client = AsyncSarvamAI(api_subscription_key=api_key, timeout=30)
         self._tts_model = tts_model
+        self._spoken: dict[str, str] = {}
 
     async def speak(self, language: str) -> str | None:
-        """Return the spoken warning as base64 WAV."""
+        """Return the spoken warning as base64 WAV. Each language is made only once."""
+        if language in self._spoken:
+            return self._spoken[language]
         speaker, text = WARNINGS[language]
         result = await self._client.text_to_speech.convert(
             text=text, language_code=language, speaker=speaker, model=self._tts_model
         )
-        return result.audios[0]
+        self._spoken[language] = result.audios[0]
+        return self._spoken[language]
 
 
 class MockWarningService:

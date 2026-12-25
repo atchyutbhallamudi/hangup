@@ -39,7 +39,29 @@ It starts in **practice mode** with fake answers, so no API key is needed. To us
 
 1. Create a key at https://indus.sarvam.ai/key-management.
 2. In `.env`, set `SARVAM_API_KEY` to your key and `MOCK_SARVAM=false`.
-3. Restart the server.
+3. Also set `OPEN_ACCESS=true`, so that you need no access code on your own computer.
+4. Restart the server.
+
+## Access codes
+
+Checking calls costs Sarvam credits, so a server with a real key only does it for people with an access
+code. Anyone else can still open the page and watch a practice call: a made-up scam call with saved
+answers and a saved voice, which costs nothing.
+
+1. Set `CODE_SECRET` and `ADMIN_PASSWORD`. [.env.example](.env.example) explains both.
+2. Open `/admin`, enter the admin password, and type a name and how many minutes a day that person gets.
+3. Send them the code. The web page and the Android app ask for it once and remember it.
+
+- **Switch someone off:** add their name to `BLOCKED_CODES` and restart the server.
+- **Cancel every code:** change `CODE_SECRET`.
+- **Lost a code?** The same name and minutes always give the same code.
+- **The daily limit is approximate.** It starts again at midnight in India, and also whenever the server
+  restarts. On a free host that sleeps when nobody uses it, that can be several times a day.
+
+The server keeps no list of codes. Each code carries its own name, minutes and signature.
+
+To make the practice call again after changing its lines, the questions or a warning message, run
+`.venv\Scripts\python -m app.practice`. This uses a few credits.
 
 ## Check your changes
 
@@ -70,6 +92,10 @@ far). It returns:
 `level` is `low`, `medium` or `high`. `POST /api/analyze-text` takes `{"text": "..."}` and returns only
 `risk`. `POST /api/warning` takes `{"language": "hi-IN"}` and returns `text` and `audio`.
 
+When `GET /api/health` returns `"needs_code": true`, send the access code with these three requests in an
+`X-Access-Code` header. The server answers `401` if the code does not work and `429` if it has no minutes
+left today. `GET /api/code` checks a code without using any minutes.
+
 ## Privacy and limits
 
 - Audio goes to Sarvam AI for processing. This app does not save recordings or transcripts.
@@ -85,8 +111,10 @@ research. Its data is not in this repo.
 
 ## Before you put it online
 
-The API has no login or usage limit yet, so anyone with the link could spend your Sarvam credits. Add
-a limit first. Set the `.env` values in your host's settings, and use HTTPS, because browsers block the
-microphone without it.
+Set the `.env` values in your host's settings, including `CODE_SECRET` and `ADMIN_PASSWORD`. Leave
+`OPEN_ACCESS` out, or anyone with the link could spend your Sarvam credits. Without a `CODE_SECRET`, the
+server refuses to check calls at all. Use HTTPS, because browsers block the microphone without it.
+
+Run one copy of the server only, because each copy counts the daily minutes separately.
 
 Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`

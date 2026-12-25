@@ -23,6 +23,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONObject;
+
 /** One-time setup, done by a family member. During calls everything happens in ShieldService. */
 public class MainActivity extends Activity {
     private static final int PAGE = Color.rgb(244, 246, 249);
@@ -42,12 +44,15 @@ public class MainActivity extends Activity {
     private Row microphone;
     private Row service;
     private Row server;
+    private Row code;
     private Row language;
     private Button practice;
     private TextView privacy;
     private LinearLayout advanced;
     private EditText address;
     private String serverProblem = "Checking..."; // empty once the server has answered properly
+    private String codeProblem = ""; // empty if the access code works, or if none is needed
+    private boolean needsCode;
     private int check; // increases on every check, so a slow old answer is ignored
 
     @Override
@@ -70,6 +75,7 @@ public class MainActivity extends Activity {
             if (!serverProblem.isEmpty()) advanced.setVisibility(View.VISIBLE);
             checkServer();
         });
+        code = new Row(steps, "Access code", v -> enterCode());
         page.addView(steps, below(14));
 
         LinearLayout choice = card();
@@ -163,20 +169,24 @@ public class MainActivity extends Activity {
         boolean allowed = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         boolean on = ShieldService.running != null;
         boolean connected = serverProblem.isEmpty();
+        boolean coded = connected && codeProblem.isEmpty();
         microphone.show(allowed, allowed ? "Allowed" : "Allow");
         service.show(on, on ? "On" : "Turn on");
         server.show(connected, connected ? "Connected" : serverProblem);
+        code.show(coded, !connected ? "Waiting for the server" : !coded ? codeProblem
+                : needsCode ? Api.code(this).split("-")[0] : "Not needed");
         for (String[] choice : LANGUAGES) {
             if (choice[0].equals(Api.language(this))) language.value(choice[1], true);
         }
 
-        boolean all = allowed && on && connected;
+        boolean all = allowed && on && coded;
         ((GradientDrawable) ready.getBackground()).setColor(all ? Style.CALM : Style.CAREFUL);
         shield.show(all ? ShieldView.Mark.TICK : ShieldView.Mark.BANG, all ? Style.CALM_DEEP : Style.CAREFUL_INK);
         headline.setText(all ? "Ready for calls" : "Not ready yet");
         explanation.setText(all ? "During a call, tap the shield on the right."
                 : !allowed ? "Allow the microphone first."
-                : !on ? "Turn on the shield in Accessibility." : "The server is not answering yet.");
+                : !on ? "Turn on the shield in Accessibility."
+                : !connected ? "The server is not answering yet." : "Check the access code.");
         practice.setEnabled(allowed && on);
         practice.setAlpha(allowed && on ? 1 : 0.4f);
         // People should know where the sound goes before they allow the microphone.
@@ -189,19 +199,51 @@ public class MainActivity extends Activity {
         int mine = ++check;
         new Thread(() -> {
             String problem;
+            String refusal = "";
+            boolean asks = false;
             try {
-                String mode = Api.mode(this);
+                JSONObject health = Api.health(this);
+                String mode = health.getString("mode");
                 problem = mode.equals("live") ? "" : mode.equals("mock") ? "Practice mode" : "Needs a key";
+                asks = health.optBoolean("needs_code");
+                if (asks) Api.checkCode(this);
+            } catch (Api.Refused refused) {
+                problem = "";
+                refusal = Api.code(this).isEmpty() ? "Enter it"
+                        : refused.word.equals("codeWrong") ? "Does not work" : "No minutes left today";
             } catch (Exception error) {
                 problem = "Not connected";
             }
-            String found = problem;
+            String serverFound = problem;
+            String codeFound = refusal;
+            boolean needed = asks;
             runOnUiThread(() -> {
                 if (mine != check) return;
-                serverProblem = found;
+                serverProblem = serverFound;
+                codeProblem = codeFound;
+                needsCode = needed;
                 refresh();
             });
         }).start();
+    }
+
+    private void enterCode() {
+        EditText box = new EditText(this);
+        box.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        box.setSingleLine();
+        box.setTextColor(Style.INK);
+        box.setText(Api.code(this));
+        box.setContentDescription("Access code");
+        LinearLayout space = column();
+        space.setPadding(dp(20), dp(8), dp(20), 0);
+        space.addView(box, below(0));
+        new AlertDialog.Builder(this).setTitle("Access code").setView(space)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    Api.saveCode(this, box.getText().toString());
+                    checkServer();
+                }).show();
     }
 
     private void chooseLanguage() {
