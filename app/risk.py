@@ -6,7 +6,7 @@ Prism only answers the questions. The maths below is ours, so every score can be
 from dataclasses import dataclass
 from math import prod
 
-from app.radar import RED_MATCH, SHOWN_MATCH, best_match, describe
+from app.radar import fit, is_reported_scam, name_match
 from app.trap import choose, dodged
 
 
@@ -78,14 +78,13 @@ REASON_THRESHOLD = 0.6
 def score_risk(probabilities: dict[str, float]) -> dict:
     """Combine signals so that several weak signs together raise the risk."""
     score = 1 - prod(1 - s.weight * probabilities.get(name, 0.0) for name, s in SIGNALS.items())
-    match, strength = best_match(probabilities)
-    if strength >= RED_MATCH:
-        score = max(score, strength)
-    caught = dodged(probabilities)
+    if is_reported_scam(probabilities):
+        score = max(score, fit(probabilities))
+    caught = score >= MEDIUM and dodged(probabilities)
     if caught:
         score = max(score, HIGH)
     level = "high" if score >= HIGH else "medium" if score >= MEDIUM else "low"
-    shown = level != "low" and strength >= SHOWN_MATCH
+    match = name_match(probabilities, level)
     return {
         "score": round(score, 3),
         "level": level,
@@ -95,7 +94,7 @@ def score_risk(probabilities: dict[str, float]) -> dict:
             for name, s in SIGNALS.items()
             if probabilities.get(name, 0.0) >= REASON_THRESHOLD
         ],
-        "match": describe(match) if shown else None,
-        "ask": choose(probabilities, match if shown else None) if level == "medium" else None,
+        "match": match,
+        "ask": choose(probabilities, match and match["id"]) if level == "medium" else None,
         "dodged": caught,
     }

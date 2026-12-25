@@ -2,7 +2,7 @@
 
 from sarvamai import AsyncSarvamAI
 
-from app.radar import pattern_questions
+from app.radar import PICK, pattern_questions, pick_question
 from app.risk import SIGNALS
 from app.trap import trap_questions
 
@@ -32,9 +32,13 @@ class DetectionService:
             questions={
                 name: {"type": "noul", "instructions": question}
                 for name, question in questions.items()
-            },
+            }
+            | {"pick": pick_question()},
         )
-        return {name: result.answers[name].noul for name in questions}
+        picked = result.answers["pick"].probabilities
+        return {name: result.answers[name].noul for name in questions} | {
+            PICK + name: chance for name, chance in picked.items()
+        }
 
 
 class MockDetectionService:

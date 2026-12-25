@@ -4,7 +4,7 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from app.radar import pattern_questions
+from app.radar import pattern_questions, pick_question
 from app.risk import SIGNALS
 from app.sarvam import DetectionService
 from app.trap import trap_questions
@@ -25,11 +25,16 @@ def test_prism_is_asked_every_question():
     service = DetectionService("test-key")
     asked = SIGNALS.keys() | pattern_questions().keys() | trap_questions().keys()
     answers = {name: SimpleNamespace(noul=0.5) for name in asked}
+    answers["pick"] = SimpleNamespace(probabilities={"prize": 0.9, "none": 0.1})
     create = AsyncMock(return_value=SimpleNamespace(answers=answers))
     service._client = SimpleNamespace(decisions=SimpleNamespace(create=create))
 
-    assert asyncio.run(service.detect_signals("hi")) == {name: 0.5 for name in asked}
+    assert asyncio.run(service.detect_signals("hi")) == {name: 0.5 for name in asked} | {
+        "pick:prize": 0.9,
+        "pick:none": 0.1,
+    }
     sent = create.await_args.kwargs
     assert sent["model"] == "sarvam-prism"
+    assert sent["questions"].pop("pick") == pick_question()
     assert sent["questions"].keys() == asked
     assert all(question["type"] == "noul" for question in sent["questions"].values())

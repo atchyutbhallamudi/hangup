@@ -1,7 +1,8 @@
 """One safe question to ask the caller when the call is amber, and a check of how they answer.
 
-A genuine caller accepts these. A scammer usually pushes back, and that turns the call red. A good
-answer never lowers the risk, because a scammer can also be polite.
+A genuine caller usually accepts these. A scammer pushes back, and that turns an amber call red. On
+a call that is not amber it changes nothing, because genuine callers also refuse politely, for
+example for privacy. A good answer never lowers the risk, because a scammer can also be polite.
 """
 
 KEY = "dodge:"  # tells these answers apart from the scam signs
@@ -18,7 +19,8 @@ TRAPS: dict[str, tuple[str, str]] = {
     ),
     "code": (
         "The message says not to share this code. Why do you need it?",
-        "still ask for the code, or give a reason why it is safe to share it",
+        "keep asking for a bank, card or payment code, or claim the code is needed to cancel, "
+        "refund, verify, update or unblock something",
     ),
     "deduct": (
         "Take the fee out of the money you are giving me.",
@@ -45,7 +47,8 @@ def trap_questions() -> dict[str, str]:
     return {
         KEY + name: "Answer only from words already spoken in this transcript. "
         f'Did the listener say something like "{say}", and did the caller then {dodge}? '
-        "Answer no if the listener did not say this, or if the caller accepted it."
+        "Answer no if the listener did not say this, if the caller accepted it, or if it is about "
+        "the code of a delivery, taxi or gas cylinder that is being handed over."
         for name, (say, dodge) in TRAPS.items()
     }
 
