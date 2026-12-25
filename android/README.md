@@ -1,8 +1,12 @@
 # Android app
 
-Listens to a phone call on the same phone, so no second device is needed. A panel appears during a
-call. The person turns on the speaker and presses one button. The panel turns green, amber or red, and
-a spoken warning plays when the risk is high.
+Listens to a phone call on the same phone, so no second device is needed. A shield appears on the right
+edge during a call. The person turns on the speaker and taps it. A panel opens out of the shield and
+turns blue, yellow or red, and a spoken warning plays when the risk is high.
+
+The bars inside the shield show the real loudness of the call, about ten times a second, so a call the
+app cannot hear looks flat. The panel can be hidden while the app keeps listening. It opens again by
+itself when the call turns red or the app cannot check it. Red stays until the call ends.
 
 It sends 8-second clips to `POST /api/analyze` and gets the voice from `POST /api/warning`. The server
 does not need any changes. The wording comes from `static/strings.json`, in 11 languages.
@@ -23,7 +27,19 @@ You need Android Studio (for its SDK), a JDK and Git Bash on Windows.
 bash android/build.sh
 ```
 
-This creates `android/scam-call-shield.apk`.
+This creates `android/scam-call-shield.apk`. If your SDK is not in the usual place, set `ANDROID_HOME` to
+its folder first.
+
+The first build makes a signing key, `android/app.keystore`. Android only installs an update signed with
+the same key, so share that file privately with anyone else who builds the app. Never commit it.
+
+| File | What it does |
+|---|---|
+| `ShieldService.java` | Listens, asks the server, decides what to show |
+| `CallScreen.java` | Draws the shield and the panel over a call |
+| `ShieldView.java` | The shield picture and its moving bars |
+| `MainActivity.java` | The setup screen |
+| `Style.java` | Colours and shapes |
 
 ## Try it
 

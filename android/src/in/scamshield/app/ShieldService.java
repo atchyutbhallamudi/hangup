@@ -6,8 +6,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
-import android.graphics.Color;
-import android.graphics.PixelFormat;
+import android.content.res.Configuration;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -22,13 +21,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Base64;
 import android.util.Log;
-import android.view.Gravity;
-import android.view.View;
-import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -39,11 +32,14 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Shows a panel during phone calls, listens while the call is on speaker, and warns about scams.
+ * Shows a shield during phone calls, listens while the call is on speaker, and warns about scams.
+ * CallScreen draws it. This class decides what it should say.
  * Android lets an accessibility service hear a call, but only in voice recognition mode.
  */
 public class ShieldService extends AccessibilityService {
@@ -55,18 +51,15 @@ public class ShieldService extends AccessibilityService {
     private static final int QUIET_CLIPS = 2;
     private static final int CALL_ENDED_SECONDS = 3; // a short gap must not clear a red warning
     private static final long DAY = 24L * 60 * 60 * 1000;
-    private static final int GREY = Color.rgb(38, 50, 76);
-    private static final int GREEN = Color.rgb(27, 94, 32);
-    private static final int AMBER = Color.rgb(138, 84, 0);
-    private static final int RED = Color.rgb(176, 0, 32);
+    // Loudness in decibels, where 0 is the loudest possible sound. The shield's bars are flat at the
+    // first and full at the second. The scale is fixed, so a silent call always looks silent.
+    private static final double FLAT_BAR = -55;
+    private static final double FULL_BAR = -20;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService sender = Executors.newSingleThreadExecutor(); // clips stay in order
     private AudioManager audio;
-    private LinearLayout panel;
-    private TextView headline;
-    private TextView detail;
-    private Button button;
+    private CallScreen screen; // null when there is no call
     private JSONObject words;
     private boolean inCall;
     private int gone;
@@ -76,8 +69,7 @@ public class ShieldService extends AccessibilityService {
     private volatile boolean listening;
     private volatile boolean speaking;
     private String transcript = "";
-    private String level = "low";
-    private volatile boolean alarmed; // once red, the panel stays red until the call ends
+    private volatile boolean alarmed; // once red, the screen stays red until the call ends
     private volatile boolean warned; // the spoken warning has played
     private int quiet;
 
@@ -95,11 +87,11 @@ public class ShieldService extends AccessibilityService {
         gone = now ? 0 : gone + 1;
         if (inCall && gone < CALL_ENDED_SECONDS) now = true;
         if (now && !inCall) {
+            closeScreen(); // a practice may still be running
             practice = false;
-            showPanel();
-        } else if (!now && inCall && !practice) {
-            stop();
-            hidePanel();
+            showScreen();
+        } else if (!now && inCall) {
+            closeScreen();
         }
         inCall = now;
         ui.postDelayed(this::watchForCalls, 1000);
@@ -107,20 +99,42 @@ public class ShieldService extends AccessibilityService {
 
     /** Lets the family try the app without a call. */
     void startPractice() {
+        if (inCall) return; // the shield is already on the screen
+        closeScreen();
         practice = true;
-        showPanel();
-        start();
+        showScreen();
+        tapShield();
+    }
+
+    /** The first tap starts listening. Later taps only open the panel again. */
+    private void tapShield() {
+        if (screen.look() == CallScreen.Look.IDLE) start();
+        screen.open();
+    }
+
+    private void tapButton() {
+        if (!listening) { // the microphone stopped, so the button says "Start listening"
+            start();
+            return;
+        }
+        stop();
+        if (practice) {
+            closeScreen();
+            return;
+        }
+        screen.show(CallScreen.Look.IDLE, "", new ArrayList<>(), null);
+        screen.hide();
     }
 
     private void start() {
         session++;
         transcript = "";
-        level = "low";
         quiet = 0;
+        alarmed = false;
+        warned = false;
         listening = true;
         goForeground();
-        if (!alarmed) paint(GREY, word("listening"), "");
-        button.setText(word("stop"));
+        show(CallScreen.Look.WAITING, step(0), new ArrayList<>());
         int mine = session;
         sender.execute(() -> prepare(mine));
         new Thread(() -> listen(mine)).start();
@@ -130,7 +144,6 @@ public class ShieldService extends AccessibilityService {
         session++;
         listening = false;
         stopForeground(true);
-        if (button != null) button.setText(word("start"));
     }
 
     private void listen(int mine) {
@@ -147,6 +160,10 @@ public class ShieldService extends AccessibilityService {
                 while (filled < clip.length && mine == session) {
                     int read = recorder.read(clip, filled, Math.min(RATE / 5, clip.length - filled));
                     if (read <= 0) throw new IllegalStateException("microphone stopped " + read);
+                    float[] bars = bars(clip, filled, read);
+                    ui.post(() -> {
+                        if (mine == session) screen.hear(bars);
+                    });
                     filled += read;
                     ownVoice |= speaking;
                 }
@@ -158,7 +175,7 @@ public class ShieldService extends AccessibilityService {
             ui.post(() -> {
                 if (mine != session) return;
                 stop();
-                if (!alarmed) paint(AMBER, word("notProtected"), word("micLost"));
+                if (!alarmed) show(CallScreen.Look.OFF, word("micLost"), new ArrayList<>());
             });
         } finally {
             if (recorder != null) recorder.release();
@@ -191,20 +208,20 @@ public class ShieldService extends AccessibilityService {
             transcript = answer.getString("transcript");
             quiet = answer.getString("text").isEmpty() ? quiet + 1 : 0;
             JSONObject risk = answer.getJSONObject("risk");
-            level = risk.getString("level");
+            String level = risk.getString("level");
             // Never log what was said, only the result and how long it took.
             Log.i(TAG, (audio.getMode() == AudioManager.MODE_IN_COMMUNICATION ? "internet" : "other")
-                    + " clip, loudness " + loudness(sound) + ", words heard " + (quiet == 0)
+                    + " clip, loudness " + loudness(sound, 0, sound.length) + ", words heard " + (quiet == 0)
                     + ", answered in " + (SystemClock.elapsedRealtime() - began) + " ms, "
                     + level + " " + risk.getDouble("score"));
             JSONArray reasons = risk.getJSONArray("reasons");
-            String found = level;
+            boolean heard = !transcript.isEmpty();
             boolean silent = quiet >= QUIET_CLIPS;
-            boolean first = found.equals("high") && !alarmed;
+            boolean first = level.equals("high") && !alarmed;
             if (first) alarmed = true;
             ui.post(() -> {
                 if (mine != session) return;
-                showRisk(found, silent, reasons);
+                showRisk(level, heard, silent, reasons);
                 if (first) vibrate();
             });
         } catch (IOException | JSONException error) {
@@ -218,27 +235,36 @@ public class ShieldService extends AccessibilityService {
     /** The big text must never suggest a call is being checked when it is not. */
     private void showNotProtected(int mine) {
         ui.post(() -> {
-            if (mine == session && !alarmed) paint(AMBER, word("notProtected"), word("problem"));
+            if (mine == session && !alarmed) show(CallScreen.Look.OFF, word("problem"), new ArrayList<>());
         });
     }
 
-    private void showRisk(String level, boolean silent, JSONArray reasons) {
+    private void showRisk(String level, boolean heard, boolean silent, JSONArray reasons) {
         if (alarmed && !level.equals("high")) return;
-        if (level.equals("low")) {
-            paint(silent ? GREY : GREEN, word("low"), silent ? word("cannotHear") : "");
-            return;
-        }
-        StringBuilder lines = new StringBuilder();
-        JSONArray advice = words.optJSONArray(level + "Advice");
-        for (int i = 0; advice != null && i < advice.length(); i++) {
-            lines.append(i == 0 ? "" : "\n").append("• ").append(advice.optString(i));
-        }
+        List<String> found = new ArrayList<>();
         JSONObject names = words.optJSONObject("reasons");
         for (int i = 0; names != null && i < reasons.length(); i++) {
-            lines.append(i == 0 ? "\n\n" + word("reasonsTitle") + "\n" : "\n")
-                    .append(names.optString(reasons.optString(i), reasons.optString(i)));
+            found.add(names.optString(reasons.optString(i), reasons.optString(i)));
         }
-        paint(level.equals("high") ? RED : AMBER, word(level), lines.toString());
+        if (level.equals("high")) {
+            show(CallScreen.Look.SCAM, "", found);
+        } else if (level.equals("medium")) {
+            show(CallScreen.Look.CAREFUL, "", found);
+        } else if (heard) {
+            show(CallScreen.Look.CALM, silent ? word("cannotHear") : "", new ArrayList<>());
+        } else {
+            show(CallScreen.Look.WAITING, silent ? word("cannotHear") : step(0), new ArrayList<>());
+        }
+    }
+
+    /** Red and "not protected" open the panel by themselves, but only when they first appear. */
+    private void show(CallScreen.Look look, String hint, List<String> reasons) {
+        boolean urgent = look == CallScreen.Look.SCAM || look == CallScreen.Look.OFF;
+        boolean opens = urgent && look != screen.look();
+        // Red has no button, so nobody can turn the warning off by mistake. Practice still needs one.
+        boolean noButton = look == CallScreen.Look.SCAM && !practice;
+        screen.show(look, hint, reasons, noButton ? null : word(listening ? "stop" : "start"));
+        if (opens) screen.open();
     }
 
     private File warningFile() {
@@ -297,68 +323,30 @@ public class ShieldService extends AccessibilityService {
         warned = false;
     }
 
-    private void showPanel() {
-        alarmed = false;
-        warned = false;
+    private void showScreen() {
         words = Api.words(this);
-        if (panel == null) {
-            headline = new TextView(this);
-            headline.setTextColor(Color.WHITE);
-            headline.setTextSize(26);
-            detail = new TextView(this);
-            detail.setTextColor(Color.WHITE);
-            detail.setTextSize(19);
-            button = new Button(this);
-            button.setTextSize(22);
-            button.setMinHeight(160);
-            button.setOnClickListener(v -> {
-                if (!listening) {
-                    start();
-                    return;
-                }
-                stop();
-                if (practice) hidePanel();
-            });
-            panel = new LinearLayout(this);
-            panel.setOrientation(LinearLayout.VERTICAL);
-            panel.setPadding(40, 32, 40, 32);
-            panel.addView(headline);
-            panel.addView(detail);
-            panel.addView(button);
-            WindowManager.LayoutParams place = new WindowManager.LayoutParams(
-                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
-                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
-                    PixelFormat.TRANSLUCENT);
-            place.gravity = Gravity.TOP;
-            place.y = 80;
-            windows().addView(panel, place);
-        }
-        JSONArray steps = words.optJSONArray("steps");
-        paint(GREY, word("idle"), steps == null ? "" : steps.optString(0));
-        button.setText(word("start"));
+        screen = new CallScreen(this, words, this::tapShield, this::tapButton);
     }
 
-    private void hidePanel() {
-        if (panel != null) windows().removeView(panel);
-        panel = null;
+    private void closeScreen() {
+        if (listening) stop();
+        session++; // late answers must not reach a closed screen
+        if (screen != null) screen.close();
+        screen = null;
     }
 
-    private void paint(int colour, String title, String text) {
-        if (panel == null) return;
-        panel.setBackgroundColor(colour);
-        Log.i(TAG, "panel shows: " + title); // our own wording, never the call
-        headline.setText(title);
-        detail.setText(text);
-        detail.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    @Override
+    public void onConfigurationChanged(Configuration changed) {
+        if (screen != null) screen.fit(); // the phone was turned, or its text size changed
     }
 
     private String word(String key) {
         return words.optString(key, key);
     }
 
-    private WindowManager windows() {
-        return (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+    private String step(int number) {
+        JSONArray steps = words.optJSONArray("steps");
+        return steps == null ? "" : steps.optString(number);
     }
 
     private void vibrate() {
@@ -382,14 +370,25 @@ public class ShieldService extends AccessibilityService {
         }
     }
 
-    private static int loudness(byte[] sound) {
-        ByteBuffer samples = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN);
+    /** One loudness from 0 to 1 for each bar in the shield, taken from equal parts of this sound. */
+    static float[] bars(byte[] sound, int from, int length) {
+        float[] bars = new float[ShieldView.BAR_COUNT];
+        int part = length / bars.length / 2 * 2; // whole samples only
+        for (int i = 0; i < bars.length && part > 0; i++) {
+            double decibels = 20 * Math.log10(Math.max(1, loudness(sound, from + i * part, part)) / 32768.0);
+            bars[i] = (float) Math.max(0, Math.min(1, (decibels - FLAT_BAR) / (FULL_BAR - FLAT_BAR)));
+        }
+        return bars;
+    }
+
+    private static int loudness(byte[] sound, int from, int length) {
+        ByteBuffer samples = ByteBuffer.wrap(sound, from, length).order(ByteOrder.LITTLE_ENDIAN);
         double sum = 0;
         while (samples.remaining() > 1) {
             double value = samples.getShort();
             sum += value * value;
         }
-        return (int) Math.sqrt(sum / (sound.length / 2.0));
+        return (int) Math.sqrt(sum / (length / 2.0));
     }
 
     private static byte[] wav(byte[] sound) {
@@ -411,9 +410,7 @@ public class ShieldService extends AccessibilityService {
     public void onDestroy() {
         running = null;
         ui.removeCallbacksAndMessages(null);
-        session++;
-        listening = false;
-        hidePanel();
+        closeScreen();
         sender.shutdownNow();
         super.onDestroy();
     }
