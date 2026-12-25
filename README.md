@@ -52,11 +52,14 @@ answers and a saved voice, which costs nothing.
 2. Open `/admin`, enter the admin password, and type a name and how many minutes a day that person gets.
 3. Send them the code. The web page and the Android app ask for it once and remember it.
 
-- **Switch someone off:** add their name to `BLOCKED_CODES` and restart the server.
+- **Switch someone off:** add their name to `BLOCKED_CODES`, with commas between names, and restart the
+  server. The admin page lists the names that are switched off.
 - **Cancel every code:** change `CODE_SECRET`.
 - **Lost a code?** The same name and minutes always give the same code.
 - **The daily limit is approximate.** It starts again at midnight in India, and also whenever the server
-  restarts. On a free host that sleeps when nobody uses it, that can be several times a day.
+  restarts. On a free host that sleeps when nobody uses it, that can be several times a day. Every clip
+  counts as 8 seconds, but Sarvam accepts up to 30. Someone with a code who writes their own program could
+  get almost 4 times their minutes.
 
 The server keeps no list of codes. Each code carries its own name, minutes and signature.
 

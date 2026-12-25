@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from app.access import short_name
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -36,5 +38,5 @@ def load_settings() -> Settings:
         open_access=os.getenv("OPEN_ACCESS", "false").strip().lower() == "true",
         code_secret=long_enough("CODE_SECRET", 32),
         admin_password=long_enough("ADMIN_PASSWORD", 12),
-        blocked=frozenset(os.getenv("BLOCKED_CODES", "").upper().replace(",", " ").split()),
+        blocked=frozenset(map(short_name, os.getenv("BLOCKED_CODES", "").split(","))) - {""},
     )

@@ -91,6 +91,7 @@ One plain text file per call, in English, with one spoken line per row: `tests/c
 - Prism is less certain in Indian languages than in English, so speech is translated to English first.
 - The server does not store calls. The page sends the transcript so far with each clip.
 - The minutes used today are kept in memory, so they start again from zero when the server restarts.
+- Every clip counts as 8 seconds of the daily limit, even if someone sends a longer one (30 at most).
 
 ## Working together
 

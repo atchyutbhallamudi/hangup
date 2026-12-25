@@ -22,6 +22,7 @@ from app.warning import WARNINGS, MockWarningService, WarningService
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 MAX_TRANSCRIPT_CHARS = 12_000
 WRONG_PASSWORD_SECONDS = 1
+NO_MINUTES = "This access code has no minutes left today."
 
 logger = logging.getLogger("uvicorn.error")
 settings = load_settings()
@@ -70,15 +71,13 @@ def visitor(x_access_code: Annotated[str, Header()] = "") -> Visitor | None:
     return person
 
 
-def visitor_with_time(person: Annotated[Visitor | None, Depends(visitor)]) -> Visitor | None:
-    if person and not usage.has_time(person):
-        raise HTTPException(429, "This access code has no minutes left today.")
-    return person
-
-
-# A valid code is enough for the spoken warning. A call can turn red on the day's last minute.
 AnyVisitor = Annotated[Visitor | None, Depends(visitor)]
-VisitorWithTime = Annotated[Visitor | None, Depends(visitor_with_time)]
+
+
+def count_clip(person: Visitor | None) -> None:
+    """Call this just before using Sarvam."""
+    if person and not usage.take_clip(person):
+        raise HTTPException(429, NO_MINUTES)
 
 
 async def check_admin(password: str) -> None:
@@ -127,8 +126,10 @@ async def health() -> dict:
 
 
 @app.get("/api/code")
-async def code(person: VisitorWithTime) -> dict:
+async def code(person: AnyVisitor) -> dict:
     """Check an access code before a call. It uses no minutes and no credits."""
+    if person and not usage.has_time(person):
+        raise HTTPException(429, NO_MINUTES)
     return {"name": person.name if person else ""}
 
 
@@ -153,7 +154,7 @@ async def usage_today(body: AdminIn) -> dict:
 
 @app.post("/api/analyze")
 async def analyze(
-    person: VisitorWithTime,
+    person: AnyVisitor,
     file: Annotated[UploadFile, File()],
     history: Annotated[str, Form()] = "",
 ) -> dict:
@@ -164,8 +165,7 @@ async def analyze(
         raise HTTPException(400, "The audio clip is empty.")
     if len(audio) > MAX_AUDIO_BYTES:
         raise HTTPException(413, "The audio clip is too large.")
-    if person:
-        usage.add_clip(person)
+    count_clip(person)
 
     # Browsers send "audio/webm;codecs=opus"; Sarvam expects plain "audio/webm".
     content_type = (file.content_type or "audio/webm").split(";")[0]
@@ -182,17 +182,19 @@ async def analyze(
 
 
 @app.post("/api/analyze-text")
-async def analyze_text(person: VisitorWithTime, script: ScriptIn) -> dict:
+async def analyze_text(person: AnyVisitor, script: ScriptIn) -> dict:
     """Score a written call script. Useful for testing without a microphone."""
     detector = ready(detection)
-    if person:
-        usage.add_clip(person)
+    count_clip(person)
     return {"risk": score_risk(await detector.detect_signals(script.text))}
 
 
 @app.post("/api/warning")
 async def warning(_: AnyVisitor, body: WarningIn) -> dict:
-    """Return the warning text and its audio (base64 WAV, or null in mock mode)."""
+    """Return the warning text and its audio (base64 WAV, or null in mock mode).
+
+    A valid code is enough here, because a call can turn red on the day's last minute.
+    """
     audio = await ready(voice).speak(body.language)
     return {"text": WARNINGS[body.language][1], "audio": audio}
 
