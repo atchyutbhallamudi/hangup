@@ -19,7 +19,9 @@ import android.widget.TextView;
 /** One-time setup, done by a family member. During calls everything happens in ShieldService. */
 public class MainActivity extends Activity {
     private static final String[][] LANGUAGES = {
-        {"hi-IN", "हिन्दी"}, {"te-IN", "తెలుగు"}, {"en-IN", "English"},
+        {"hi-IN", "हिन्दी"}, {"en-IN", "English"}, {"bn-IN", "বাংলা"}, {"gu-IN", "ગુજરાતી"},
+        {"kn-IN", "ಕನ್ನಡ"}, {"ml-IN", "മലയാളം"}, {"mr-IN", "मराठी"}, {"od-IN", "ଓଡ଼ିଆ"},
+        {"pa-IN", "ਪੰਜਾਬੀ"}, {"ta-IN", "தமிழ்"}, {"te-IN", "తెలుగు"},
     };
     private Button microphone;
     private Button service;

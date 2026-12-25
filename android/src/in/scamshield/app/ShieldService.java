@@ -53,6 +53,8 @@ public class ShieldService extends AccessibilityService {
     private static final int RATE = 16000;
     private static final int CLIP_BYTES = RATE * 2 * 8; // 8 seconds
     private static final int QUIET_CLIPS = 2;
+    private static final int CALL_ENDED_SECONDS = 3; // a short gap must not clear a red warning
+    private static final long DAY = 24L * 60 * 60 * 1000;
     private static final int GREY = Color.rgb(38, 50, 76);
     private static final int GREEN = Color.rgb(27, 94, 32);
     private static final int AMBER = Color.rgb(138, 84, 0);
@@ -67,6 +69,7 @@ public class ShieldService extends AccessibilityService {
     private Button button;
     private JSONObject words;
     private boolean inCall;
+    private int gone;
     private boolean practice;
 
     private volatile int session; // increases on every start and stop, so late answers are ignored
@@ -74,7 +77,8 @@ public class ShieldService extends AccessibilityService {
     private volatile boolean speaking;
     private String transcript = "";
     private String level = "low";
-    private boolean warned;
+    private volatile boolean alarmed; // once red, the panel stays red until the call ends
+    private volatile boolean warned; // the spoken warning has played
     private int quiet;
 
     @Override
@@ -85,7 +89,11 @@ public class ShieldService extends AccessibilityService {
     }
 
     private void watchForCalls() {
-        boolean now = audio.getMode() == AudioManager.MODE_IN_CALL;
+        int mode = audio.getMode();
+        // The second mode covers internet calls such as WhatsApp.
+        boolean now = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
+        gone = now ? 0 : gone + 1;
+        if (inCall && gone < CALL_ENDED_SECONDS) now = true;
         if (now && !inCall) {
             practice = false;
             showPanel();
@@ -108,13 +116,13 @@ public class ShieldService extends AccessibilityService {
         session++;
         transcript = "";
         level = "low";
-        warned = false;
         quiet = 0;
         listening = true;
         goForeground();
-        paint(GREY, word("listening"), "");
+        if (!alarmed) paint(GREY, word("listening"), "");
         button.setText(word("stop"));
         int mine = session;
+        sender.execute(() -> prepare(mine));
         new Thread(() -> listen(mine)).start();
     }
 
@@ -150,10 +158,27 @@ public class ShieldService extends AccessibilityService {
             ui.post(() -> {
                 if (mine != session) return;
                 stop();
-                paint(AMBER, word("medium"), word("micLost"));
+                if (!alarmed) paint(AMBER, word("notProtected"), word("micLost"));
             });
         } finally {
             if (recorder != null) recorder.release();
+        }
+    }
+
+    /** Checks the server and gets the spoken warning before it is needed. */
+    private void prepare(int mine) {
+        try {
+            if (Api.mode(this).equals("missing_key")) throw new IOException("the server has no key");
+        } catch (IOException | JSONException error) {
+            Log.w(TAG, "server check failed: " + error.getClass().getSimpleName());
+            showNotProtected(mine);
+            return;
+        }
+        try {
+            File file = warningFile();
+            if (file.lastModified() < System.currentTimeMillis() - DAY) fetchWarning(file);
+        } catch (IOException | JSONException error) {
+            Log.w(TAG, "spoken warning not ready yet: " + error.getClass().getSimpleName());
         }
     }
 
@@ -168,32 +193,42 @@ public class ShieldService extends AccessibilityService {
             JSONObject risk = answer.getJSONObject("risk");
             level = risk.getString("level");
             // Never log what was said, only the result and how long it took.
-            Log.i(TAG, "clip answered in " + (SystemClock.elapsedRealtime() - began) + " ms, "
+            Log.i(TAG, (audio.getMode() == AudioManager.MODE_IN_COMMUNICATION ? "internet" : "other")
+                    + " clip, loudness " + loudness(sound) + ", words heard " + (quiet == 0)
+                    + ", answered in " + (SystemClock.elapsedRealtime() - began) + " ms, "
                     + level + " " + risk.getDouble("score"));
             JSONArray reasons = risk.getJSONArray("reasons");
+            String found = level;
+            boolean silent = quiet >= QUIET_CLIPS;
+            boolean first = found.equals("high") && !alarmed;
+            if (first) alarmed = true;
             ui.post(() -> {
-                if (mine == session) showRisk(reasons);
+                if (mine != session) return;
+                showRisk(found, silent, reasons);
+                if (first) vibrate();
             });
-            if (level.equals("high") && !warned) {
-                warned = true;
-                ui.post(() -> vibrate());
-                speakWarning(mine);
-            }
         } catch (IOException | JSONException error) {
             Log.w(TAG, "clip failed: " + error.getClass().getSimpleName() + " " + error.getMessage());
-            ui.post(() -> {
-                if (mine == session) detail.setText(word("problem"));
-            });
+            showNotProtected(mine);
         }
+        // If the spoken warning failed last time, this tries again.
+        if (alarmed && !warned && mine == session) speakWarning(mine);
     }
 
-    private void showRisk(JSONArray reasons) {
-        StringBuilder lines = new StringBuilder();
+    /** The big text must never suggest a call is being checked when it is not. */
+    private void showNotProtected(int mine) {
+        ui.post(() -> {
+            if (mine == session && !alarmed) paint(AMBER, word("notProtected"), word("problem"));
+        });
+    }
+
+    private void showRisk(String level, boolean silent, JSONArray reasons) {
+        if (alarmed && !level.equals("high")) return;
         if (level.equals("low")) {
-            if (quiet >= QUIET_CLIPS) lines.append(word("cannotHear"));
-            paint(quiet >= QUIET_CLIPS ? GREY : GREEN, word("low"), lines.toString());
+            paint(silent ? GREY : GREEN, word("low"), silent ? word("cannotHear") : "");
             return;
         }
+        StringBuilder lines = new StringBuilder();
         JSONArray advice = words.optJSONArray(level + "Advice");
         for (int i = 0; advice != null && i < advice.length(); i++) {
             lines.append(i == 0 ? "" : "\n").append("• ").append(advice.optString(i));
@@ -206,34 +241,65 @@ public class ShieldService extends AccessibilityService {
         paint(level.equals("high") ? RED : AMBER, word(level), lines.toString());
     }
 
-    private void speakWarning(int mine) throws IOException, JSONException {
+    private File warningFile() {
+        return new File(getCacheDir(), "warning-" + Api.language(this) + ".wav");
+    }
+
+    /** Returns false if the server has no voice, which is normal in practice mode. */
+    private boolean fetchWarning(File file) throws IOException, JSONException {
         String sound = Api.warning(this).optString("audio", "");
-        if (sound.isEmpty() || sound.equals("null") || mine != session) return; // practice server has no voice
-        File file = new File(getCacheDir(), "warning.wav");
-        try (FileOutputStream out = new FileOutputStream(file)) {
+        if (sound.isEmpty() || sound.equals("null")) return false;
+        File part = new File(file.getPath() + ".part");
+        try (FileOutputStream out = new FileOutputStream(part)) {
             out.write(Base64.decode(sound, Base64.DEFAULT));
         }
-        MediaPlayer player = new MediaPlayer();
-        player.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-        player.setOnCompletionListener(done -> {
-            speaking = false;
-            done.release();
-        });
-        player.setOnErrorListener((failed, what, extra) -> {
-            speaking = false;
-            failed.release();
-            return true;
-        });
-        player.setDataSource(file.getPath());
-        player.prepare();
-        speaking = true;
-        player.start();
-        Log.i(TAG, "spoken warning started");
+        if (!part.renameTo(file)) throw new IOException("could not save the warning");
+        return true;
+    }
+
+    private void speakWarning(int mine) {
+        File file = warningFile();
+        MediaPlayer player = null;
+        try {
+            if (!file.exists() && !fetchWarning(file)) {
+                warned = true;
+                return;
+            }
+            if (mine != session) return;
+            player = new MediaPlayer();
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            player.setOnCompletionListener(done -> {
+                speaking = false;
+                done.release();
+            });
+            player.setOnErrorListener((failed, what, extra) -> {
+                warningFailed(failed, file, "player error " + what);
+                return true;
+            });
+            player.setDataSource(file.getPath());
+            player.prepare();
+            speaking = true;
+            warned = true;
+            player.start();
+            Log.i(TAG, "spoken warning started");
+        } catch (IOException | JSONException | RuntimeException error) {
+            warningFailed(player, file, error.getClass().getSimpleName());
+        }
+    }
+
+    private void warningFailed(MediaPlayer player, File file, String why) {
+        Log.w(TAG, "spoken warning failed (" + why + "), trying again on the next clip");
+        if (player != null) player.release();
+        file.delete(); // it may be damaged, so get a new copy
+        speaking = false;
+        warned = false;
     }
 
     private void showPanel() {
+        alarmed = false;
+        warned = false;
         words = Api.words(this);
         if (panel == null) {
             headline = new TextView(this);
@@ -281,6 +347,7 @@ public class ShieldService extends AccessibilityService {
     private void paint(int colour, String title, String text) {
         if (panel == null) return;
         panel.setBackgroundColor(colour);
+        Log.i(TAG, "panel shows: " + title); // our own wording, never the call
         headline.setText(title);
         detail.setText(text);
         detail.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
@@ -313,6 +380,16 @@ public class ShieldService extends AccessibilityService {
         } catch (RuntimeException error) {
             Log.w(TAG, "no foreground service: " + error.getClass().getSimpleName());
         }
+    }
+
+    private static int loudness(byte[] sound) {
+        ByteBuffer samples = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN);
+        double sum = 0;
+        while (samples.remaining() > 1) {
+            double value = samples.getShort();
+            sum += value * value;
+        }
+        return (int) Math.sqrt(sum / (sound.length / 2.0));
     }
 
     private static byte[] wav(byte[] sound) {

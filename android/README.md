@@ -5,9 +5,10 @@ call. The person turns on the speaker and presses one button. The panel turns gr
 a spoken warning plays when the risk is high.
 
 It sends 8-second clips to `POST /api/analyze` and gets the voice from `POST /api/warning`. The server
-does not need any changes. The wording comes from `static/strings.json`.
+does not need any changes. The wording comes from `static/strings.json`, in 11 languages.
 
-**Status:** first version, tested on one phone (Xiaomi, Android 14).
+**Status:** early version. It caught scripted scams on real calls on two phones (Xiaomi with
+Android 14, Oppo with Android 16).
 
 ## Why it is an accessibility service
 
@@ -37,8 +38,9 @@ This creates `android/scam-call-shield.apk`.
 ## Known limits
 
 - The call must be on speaker.
-- Only one real scam call has been tested. An ordinary call has not been tested yet.
-- WhatsApp calls are not supported. The sound was very quiet in our first test.
+- Ordinary calls have not been tested yet, so we do not know how often it raises a false alarm.
+- WhatsApp calls have been tested on one phone only.
+- A native speaker has not checked the wording in most languages yet.
 - In India, Google Play Protect may block this app if the APK is opened from a chat or a browser,
   because scammers misuse accessibility services.
 - It allows plain HTTP for testing. Remove `usesCleartextTraffic` once the server has HTTPS.
