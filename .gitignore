@@ -19,6 +19,8 @@ recordings/
 *.mp3
 *.webm
 *.m4a
+# The practice call's computer-made voice is not a recording of a person
+!static/practice/*.mp3
 
 # Editor / OS
 .vscode/

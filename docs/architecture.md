@@ -26,8 +26,10 @@ flowchart LR
 | `static/` (the web page) | `app/sarvam.py` (Saaras and Prism) |
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
 | `app/warning.py` (Bulbul) | `tests/test_detection.py` |
-| `tests/test_api.py` | `tests/test_risk.py` |
-| `tests/test_warning.py` | Accuracy test script (planned) |
+| `app/access.py` (access codes and daily limit) | `tests/test_risk.py` |
+| `app/practice.py` (makes the practice call) | Accuracy test script (planned) |
+| `tests/test_api.py`, `tests/test_access.py` | |
+| `tests/test_warning.py` | |
 | `tests/test_page.py` | |
 | Call scripts in `tests/calls/` | |
 
@@ -57,7 +59,8 @@ Detection provides three functions:
 weights and level limits can change freely, because they do not affect the shape of the result.
 
 The page shows each reason in all 11 languages. After changing a reason in `app/risk.py`, add its
-wording to `static/strings.json`. A test fails until it is there.
+wording to `static/strings.json`. A test fails until it is there. The practice call holds saved results,
+so also run `python -m app.practice` after changing the questions, weights or limits.
 
 The application can be built in practice mode (`MOCK_SARVAM=true`) without waiting for detection.
 
@@ -87,6 +90,8 @@ One plain text file per call, in English, with one spoken line per row: `tests/c
 - Live transcription may not tell speakers apart, so detection must not depend on who is speaking.
 - Prism is less certain in Indian languages than in English, so speech is translated to English first.
 - The server does not store calls. The page sends the transcript so far with each clip.
+- The minutes used today are kept in memory, so they start again from zero when the server restarts.
+- Every clip counts as 8 seconds of the daily limit, even if someone sends a longer one (30 at most).
 
 ## Working together
 

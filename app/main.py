@@ -1,16 +1,19 @@
 """Web server: receives short audio clips and returns a running scam risk."""
 
+import asyncio
+import hmac
 import logging
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from httpx import HTTPError
 from pydantic import BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
+from app.access import Usage, Visitor, make_code, read_code
 from app.config import load_settings
 from app.risk import score_risk
 from app.sarvam import DetectionService, MockDetectionService
@@ -18,10 +21,14 @@ from app.warning import WARNINGS, MockWarningService, WarningService
 
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 MAX_TRANSCRIPT_CHARS = 12_000
+WRONG_PASSWORD_SECONDS = 1
+NO_MINUTES = "This access code has no minutes left today."
 
 logger = logging.getLogger("uvicorn.error")
 settings = load_settings()
 app = FastAPI(title="HangUp")
+usage = Usage()
+password_check = asyncio.Lock()  # one password at a time, so guessing is slow
 
 if settings.mock:
     detection, voice = MockDetectionService(), MockWarningService()
@@ -38,6 +45,50 @@ class ScriptIn(BaseModel):
 
 class WarningIn(BaseModel):
     language: Literal[*WARNINGS] = "hi-IN"
+
+
+class AdminIn(BaseModel):
+    password: str = Field(max_length=200)
+
+
+class CodeIn(AdminIn):
+    name: str = Field(min_length=1, max_length=40)
+    minutes: int = Field(60, ge=1, le=1440)
+
+
+def visitor(x_access_code: Annotated[str, Header()] = "") -> Visitor | None:
+    """Who is asking. None means this server does not ask for codes."""
+    if not settings.needs_code:
+        return None
+    if not settings.code_secret:
+        raise HTTPException(
+            503,
+            "CODE_SECRET is missing. On your own computer, you can set OPEN_ACCESS=true instead.",
+        )
+    person = read_code(settings.code_secret, x_access_code)
+    if person is None or person.name in settings.blocked:
+        raise HTTPException(401, "This access code does not work.")
+    return person
+
+
+AnyVisitor = Annotated[Visitor | None, Depends(visitor)]
+
+
+def count_clip(person: Visitor | None) -> None:
+    """Call this just before using Sarvam."""
+    if person and not usage.take_clip(person):
+        raise HTTPException(429, NO_MINUTES)
+
+
+async def check_admin(password: str) -> None:
+    if not (settings.admin_password and settings.code_secret):
+        raise HTTPException(
+            503, "Set ADMIN_PASSWORD (12 or more characters) and CODE_SECRET (32 or more) first."
+        )
+    async with password_check:
+        if not hmac.compare_digest(password.encode(), settings.admin_password.encode()):
+            await asyncio.sleep(WRONG_PASSWORD_SECONDS)
+            raise HTTPException(401, "Wrong admin password.")
 
 
 def ready[T](service: T | None) -> T:
@@ -71,11 +122,39 @@ async def network_error(_: Request, error: HTTPError) -> JSONResponse:
 @app.get("/api/health")
 async def health() -> dict:
     mode = "mock" if settings.mock else "live" if settings.api_key else "missing_key"
-    return {"status": "ok", "mode": mode}
+    return {"status": "ok", "mode": mode, "needs_code": settings.needs_code}
+
+
+@app.get("/api/code")
+async def code(person: AnyVisitor) -> dict:
+    """Check an access code before a call. It uses no minutes and no credits."""
+    if person and not usage.has_time(person):
+        raise HTTPException(429, NO_MINUTES)
+    return {"name": person.name if person else ""}
+
+
+@app.post("/api/admin/code")
+async def new_code(body: CodeIn) -> dict:
+    await check_admin(body.password)
+    try:
+        return {"code": make_code(settings.code_secret, body.name, body.minutes)}
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+
+
+@app.post("/api/admin/usage")
+async def usage_today(body: AdminIn) -> dict:
+    await check_admin(body.password)
+    people = [
+        {"name": person.name, "minutes": person.minutes, "used": round(seconds / 60, 1)}
+        for person, seconds in usage.today().most_common()
+    ]
+    return {"people": people, "blocked": sorted(settings.blocked)}
 
 
 @app.post("/api/analyze")
 async def analyze(
+    person: AnyVisitor,
     file: Annotated[UploadFile, File()],
     history: Annotated[str, Form()] = "",
 ) -> dict:
@@ -86,6 +165,7 @@ async def analyze(
         raise HTTPException(400, "The audio clip is empty.")
     if len(audio) > MAX_AUDIO_BYTES:
         raise HTTPException(413, "The audio clip is too large.")
+    count_clip(person)
 
     # Browsers send "audio/webm;codecs=opus"; Sarvam expects plain "audio/webm".
     content_type = (file.content_type or "audio/webm").split(";")[0]
@@ -102,14 +182,19 @@ async def analyze(
 
 
 @app.post("/api/analyze-text")
-async def analyze_text(script: ScriptIn) -> dict:
+async def analyze_text(person: AnyVisitor, script: ScriptIn) -> dict:
     """Score a written call script. Useful for testing without a microphone."""
-    return {"risk": score_risk(await ready(detection).detect_signals(script.text))}
+    detector = ready(detection)
+    count_clip(person)
+    return {"risk": score_risk(await detector.detect_signals(script.text))}
 
 
 @app.post("/api/warning")
-async def warning(body: WarningIn) -> dict:
-    """Return the warning text and its audio (base64 WAV, or null in mock mode)."""
+async def warning(_: AnyVisitor, body: WarningIn) -> dict:
+    """Return the warning text and its audio (base64 WAV, or null in mock mode).
+
+    A valid code is enough here, because a call can turn red on the day's last minute.
+    """
     audio = await ready(voice).speak(body.language)
     return {"text": WARNINGS[body.language][1], "audio": audio}
 

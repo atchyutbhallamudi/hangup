@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>HangUp admin</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body data-view="idle">
+    <main>
+      <h1>HangUp admin</h1>
+      <p id="error" class="notice" role="alert"></p>
+
+      <form id="form">
+        <label>Admin password <input id="password" type="password" autocomplete="current-password" required /></label>
+        <label>Who is it for? <input id="name" type="text" maxlength="40" autocomplete="off" placeholder="Judge 1" required /></label>
+        <label>Minutes a day <input id="minutes" type="number" min="1" max="1440" value="60" required /></label>
+        <button type="submit">Make a code</button>
+      </form>
+
+      <section id="result" class="paper" hidden>
+        <p>Code for <strong id="who"></strong></p>
+        <output id="code"></output>
+        <button id="copy" type="button">Copy the code</button>
+        <p>You can make the same code again by typing the same name and minutes.</p>
+      </section>
+
+      <section class="paper">
+        <h2>Used today</h2>
+        <table hidden>
+          <thead><tr><th>Name</th><th>Used</th><th>Limit</th></tr></thead>
+          <tbody id="people"></tbody>
+        </table>
+        <p id="nobody" hidden>Nobody has checked a call since the server last started today.</p>
+        <button id="refresh" class="second" type="button">Show today's use</button>
+        <p>Names that are switched off: <span id="blocked">press the button to see them</span></p>
+        <p>To switch someone off, add their name to <code>BLOCKED_CODES</code> in the server's settings, with commas between names, and restart it. Then check that the name appears above.</p>
+      </section>
+    </main>
+    <script src="admin.js"></script>
+  </body>
+</html>
