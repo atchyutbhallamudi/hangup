@@ -7,49 +7,57 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <!-- data-view is idle, listening, low, medium or high. Page wording comes from strings.json. -->
+  <body data-view="idle">
     <main>
       <header>
-        <h1>Scam Call Shield</h1>
-        <p>Put the call on speaker near this device. You will hear a warning if it sounds like a scam.</p>
-        <p id="mode" class="notice" hidden></p>
+        <h1 lang="en">Scam Call Shield</h1>
+        <fieldset id="languages">
+          <legend class="sr-only">Language</legend>
+          <label lang="hi"><input type="radio" name="language" value="hi-IN" /><span>हिन्दी</span></label>
+          <label lang="te"><input type="radio" name="language" value="te-IN" /><span>తెలుగు</span></label>
+          <label lang="en"><input type="radio" name="language" value="en-IN" /><span>English</span></label>
+        </fieldset>
       </header>
+      <p id="mode" class="notice" lang="en" hidden></p>
 
-      <section id="panel" data-level="idle" aria-live="polite">
-        <p id="headline">Not listening</p>
-        <div class="meter" aria-hidden="true"><div id="bar"></div></div>
-        <p id="score">Risk 0%</p>
+      <section id="panel">
+        <p id="status" hidden><span class="dot"></span><span data-text="status"></span></p>
+        <div aria-live="assertive">
+          <h2 id="headline"></h2>
+          <ul id="advice"></ul>
+        </div>
+        <ol id="steps"></ol>
+        <div id="risk" hidden>
+          <div class="meter" aria-hidden="true"><div id="bar"></div></div>
+          <p id="score"></p>
+        </div>
+      </section>
+
+      <p id="hint" class="notice" role="status"></p>
+      <p id="error" class="notice" role="alert"></p>
+      <button id="toggle" type="button" disabled></button>
+
+      <section id="why" hidden>
+        <h3 data-text="reasonsTitle"></h3>
         <ul id="reasons"></ul>
       </section>
 
-      <div class="controls">
-        <button id="toggle" type="button">Start listening</button>
-        <label>
-          Warn me in
-          <select id="language">
-            <option value="hi-IN">Hindi</option>
-            <option value="te-IN">Telugu</option>
-            <option value="en-IN">English</option>
-          </select>
-        </label>
+      <div class="paper">
+        <section>
+          <h3 data-text="transcriptTitle"></h3>
+          <p id="transcript" tabindex="0"></p>
+        </section>
+        <details lang="en">
+          <summary>Test with a written call script</summary>
+          <form id="script-form">
+            <label for="script">Call script</label>
+            <textarea id="script" rows="5" maxlength="12000" required></textarea>
+            <button id="check" type="submit">Check script</button>
+          </form>
+        </details>
+        <footer data-text="privacy"></footer>
       </div>
-      <p id="error" role="alert"></p>
-
-      <section>
-        <h2>What was said, in English</h2>
-        <p id="transcript">Nothing yet.</p>
-      </section>
-
-      <details>
-        <summary>Test with a written call script</summary>
-        <form id="script-form">
-          <label for="script">Call script</label>
-          <textarea id="script" rows="5" maxlength="12000" required></textarea>
-          <button type="submit">Check script</button>
-        </form>
-      </details>
-
-      <footer>Audio is sent to Sarvam AI to be analysed. This app does not save recordings.</footer>
     </main>
     <script src="app.js"></script>
   </body>

@@ -1,36 +1,64 @@
 :root {
   --ink: #1c2430;
   --muted: #5a6472;
-  --line: #d5dae1;
-  --level: #5a6472;
+  --paper: #fff;
   color: var(--ink);
-  background: #f6f7f9;
-  font: 18px/1.5 system-ui, "Noto Sans Devanagari", "Noto Sans Telugu", sans-serif;
+  font: 18px/1.5 system-ui, "Nirmala UI", "Noto Sans Devanagari", "Noto Sans Telugu", sans-serif;
 }
-body { margin: 0; }
-main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; display: grid; gap: 1.5rem; }
-h1 { margin: 0; font-size: 2rem; }
-h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
-p { margin: 0.25rem 0; }
-.notice { background: #fff4d6; border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
 
-#panel { background: #fff; border: 3px solid var(--level); border-radius: 1rem; padding: 1.25rem; }
-#panel[data-level="low"] { --level: #1f7a4d; }
-#panel[data-level="medium"] { --level: #a65b00; }
-#panel[data-level="high"] { --level: #b3261e; }
-#headline { color: var(--level); font-size: 1.75rem; font-weight: 700; }
-#reasons { margin: 0.5rem 0 0; padding-left: 1.25rem; }
-.meter { height: 0.75rem; background: var(--line); border-radius: 1rem; overflow: hidden; }
-#bar { height: 100%; width: 0; background: var(--level); transition: width 0.3s; }
+/* The whole screen carries the risk level, so it can be read from across a table.
+   A calm call is never green, because the app cannot promise that a call is safe. */
+body { margin: 0; min-height: 100vh; background: var(--stage); color: var(--on-stage); }
+body { --stage: #f6f7f9; --on-stage: var(--ink); --button: var(--ink); --on-button: #fff; }
+body[data-view="listening"], body[data-view="low"] { --stage: #dfeaf7; }
+body[data-view="medium"] { --stage: #ffd166; }
+body[data-view="high"] { --stage: #b3261e; --on-stage: #fff; --button: #fff; --on-button: #8c1d18; }
 
-.controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
-button { font: inherit; font-weight: 600; color: #fff; background: var(--ink); border: 0; border-radius: 0.5rem; padding: 0.75rem 1.25rem; cursor: pointer; }
-select, textarea { font: inherit; padding: 0.5rem; border: 1px solid var(--muted); border-radius: 0.5rem; background: #fff; color: inherit; }
-textarea { display: block; width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; }
-:focus-visible { outline: 3px solid #2f6fed; outline-offset: 2px; }
-#transcript { white-space: pre-line; overflow-wrap: anywhere; }
-#error { color: #b3261e; margin: 0; }
-#error:empty { display: none; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+header { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+h1 { margin: 0; font-size: 1.1rem; }
+h2 { margin: 0; font-size: clamp(2rem, 9vw, 3.25rem); line-height: 1.25; text-wrap: balance; }
+h3 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+p { margin: 0; }
+ul, ol { margin: 0; padding-left: 1.5rem; }
+ul:empty, ol:empty, .notice:empty { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+#languages { display: flex; margin: 0; padding: 0; border: 2px solid var(--on-stage); border-radius: 0.5rem; overflow: hidden; }
+#languages input { position: absolute; opacity: 0; }
+#languages span { display: block; padding: 0.5rem 0.75rem; cursor: pointer; }
+#languages input:checked + span { background: var(--on-stage); color: var(--stage); font-weight: 700; }
+#languages input:focus-visible + span { outline: 3px solid #2f6fed; outline-offset: -3px; }
+
+.notice { background: #fff4d6; color: var(--ink); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+#hint, #error { font-size: 1.2rem; font-weight: 600; border: 2px solid #a65b00; }
+
+#panel { display: grid; gap: 1rem; padding: 1rem 0 0.5rem; }
+#status { display: flex; gap: 0.6rem; align-items: center; font-weight: 600; }
+#status[hidden] { display: none; }
+.dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.25; } }
+#advice, #steps { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.6; }
+#steps { font-size: 1.3rem; }
+body[data-view="idle"] h2 { font-size: 1.6rem; }
+body[data-view="high"] #advice { font-weight: 700; }
+.meter { height: 0.75rem; border: 2px solid var(--on-stage); border-radius: 1rem; overflow: hidden; }
+#bar { height: 100%; width: 0; background: var(--on-stage); transition: width 0.3s; }
+
+button { font: inherit; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 0.75rem; padding: 0.75rem 1.25rem; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+#toggle { min-height: 4.5rem; font-size: 1.5rem; color: var(--on-button); background: var(--button); }
+:focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
+body[data-view="high"] :focus-visible { outline-color: #fff; }
+
+.paper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; background: var(--paper); color: var(--ink); border-radius: 1rem; padding: 1.25rem; }
+body[data-view="high"] .paper :focus-visible { outline-color: #2f6fed; }
+#transcript { white-space: pre-line; overflow-wrap: anywhere; max-height: 16rem; overflow-y: auto; }
+textarea { display: block; width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; font: inherit; padding: 0.5rem; border: 1px solid var(--muted); border-radius: 0.5rem; }
 summary { cursor: pointer; padding: 0.5rem 0; }
 footer { color: var(--muted); font-size: 0.9rem; }
-@media (prefers-reduced-motion: reduce) { #bar { transition: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #bar { transition: none; }
+  .dot { animation: none; }
+}
