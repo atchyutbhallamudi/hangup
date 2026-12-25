@@ -2,7 +2,7 @@
 # Builds scam-call-shield.apk with the Android SDK tools only (no Gradle). Run it in Git Bash.
 set -e
 cd "$(dirname "$0")"
-SDK="$LOCALAPPDATA/Android/Sdk"
+SDK="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}" # set ANDROID_HOME if your SDK is somewhere else
 TOOLS="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
 JAR="$(ls "$SDK"/platforms/*/android.jar | sort -V | tail -1)"
 export JAVA_HOME="$(ls -d "/c/Program Files/Java/"jdk* | tail -1)"
@@ -13,7 +13,8 @@ rm -rf build && mkdir -p build/classes build/gen assets
 cp ../static/strings.json assets/strings.json
 "$TOOLS/aapt2" compile --dir res -o build/res.zip
 "$TOOLS/aapt2" link -I "$JAR" -A assets --java build/gen --manifest AndroidManifest.xml -o build/base.apk build/res.zip
-javac -nowarn --release 11 -classpath "$JAR" -d build/classes src/in/scamshield/app/*.java build/gen/in/scamshield/app/R.java
+# -parameters: without it, d8 from build-tools 34 crashes on classes made by Java 21 or newer.
+javac -nowarn -parameters --release 11 -classpath "$JAR" -d build/classes src/in/scamshield/app/*.java build/gen/in/scamshield/app/R.java
 java -cp "$TOOLS/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$JAR" \
     --output build build/classes/in/scamshield/app/*.class
 (cd build && jar uf base.apk classes.dex)
