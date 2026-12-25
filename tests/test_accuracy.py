@@ -14,7 +14,8 @@ class ForgetfulDetector:
     """Sees a scam only in the first two lines, like a call that turns ordinary later."""
 
     async def detect_signals(self, transcript):
-        return {"threat": 1.0, "secrecy": 1.0} if len(transcript.splitlines()) <= 2 else {}
+        signs = {"threat": 1.0, "secrecy": 1.0, "trick": 1.0}
+        return signs if len(transcript.splitlines()) <= 2 else {}
 
 
 def test_counts_caught_scams_and_false_alarms(tmp_path):
