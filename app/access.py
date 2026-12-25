@@ -23,9 +23,14 @@ class Visitor:
     minutes: int  # allowed each day
 
 
+def short_name(name: str) -> str:
+    """The name as it is written in a code. "Judge 1" becomes JUDGE1."""
+    return re.sub(r"[^A-Z0-9]", "", name.upper())[:MAX_NAME_LENGTH]
+
+
 def make_code(secret: str, name: str, minutes: int) -> str:
     """The same name and minutes always give the same code."""
-    name = re.sub(r"[^A-Z0-9]", "", name.upper())[:MAX_NAME_LENGTH]
+    name = short_name(name)
     if not name:
         raise ValueError("Use English letters or numbers in the name.")
     start = f"{name}-{minutes}"
@@ -65,5 +70,9 @@ class Usage:
     def has_time(self, visitor: Visitor) -> bool:
         return self.today()[visitor] + CLIP_SECONDS <= visitor.minutes * 60
 
-    def add_clip(self, visitor: Visitor) -> None:
+    def take_clip(self, visitor: Visitor) -> bool:
+        """Check and count in one step, so clips sent together cannot all use the last minute."""
+        if not self.has_time(visitor):
+            return False
         self.today()[visitor] += CLIP_SECONDS
+        return True

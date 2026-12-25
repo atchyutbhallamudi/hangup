@@ -23,7 +23,7 @@ $("form").addEventListener("submit", async (event) => {
   $("result").hidden = true;
   const made = await ask("code", { name: $("name").value, minutes: Number($("minutes").value) });
   if (!made) return;
-  $("who").textContent = $("name").value;
+  $("who").textContent = made.code.split("-")[0]; // the name to use in BLOCKED_CODES
   $("code").textContent = made.code;
   $("copy").textContent = "Copy the code";
   $("result").hidden = false;

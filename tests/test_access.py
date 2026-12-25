@@ -6,6 +6,7 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -105,6 +106,14 @@ def test_a_blocked_name_stops_working(locked):
     assert client.get("/api/code", headers=header("Judge 1")).status_code == 200
 
 
+@pytest.mark.parametrize("name", ["Judge 1", "judge1", "Judge-1", "Grandmother Lakshmi"])
+def test_blocking_works_however_the_name_is_typed(locked, monkeypatch, name):
+    monkeypatch.setenv("BLOCKED_CODES", f"Someone Else, {name},")
+    locked(blocked=main.load_settings().blocked)
+    assert client.get("/api/code", headers=header(name)).status_code == 401
+    assert client.get("/api/code", headers=header("Judge")).status_code == 200
+
+
 def test_minutes_run_out_but_the_warning_still_speaks(locked):
     amma = header(minutes=1)
     for _ in range(CLIPS_IN_A_MINUTE):
@@ -115,15 +124,36 @@ def test_minutes_run_out_but_the_warning_still_speaks(locked):
     assert client.post("/api/analyze", files=CLIP, headers=header("Judge 1")).status_code == 200
 
 
+@pytest.mark.parametrize(
+    "request_", [("/api/analyze", {"files": CLIP}), ("/api/analyze-text", {"json": {"text": "hi"}})]
+)
+def test_clips_sent_together_cannot_pass_the_limit(locked, monkeypatch, request_):
+    async def slow_answer(*_):
+        await asyncio.sleep(0.05)  # long enough for every request to arrive
+        return {}
+
+    monkeypatch.setattr(main.detection, "detect_signals", slow_answer)
+    path, body = request_
+
+    async def send_together():
+        app = httpx.ASGITransport(main.app)
+        async with httpx.AsyncClient(transport=app, base_url="http://test") as visitor:
+            send = [visitor.post(path, headers=header(minutes=1), **body) for _ in range(30)]
+            return [answer.status_code for answer in await asyncio.gather(*send)]
+
+    codes = asyncio.run(send_together())
+    assert codes.count(200) == CLIPS_IN_A_MINUTE
+    assert codes.count(429) == 30 - CLIPS_IN_A_MINUTE
+
+
 def test_minutes_come_back_at_midnight_in_india(monkeypatch):
     now = SimpleNamespace(value=datetime(2026, 12, 26, 23, 59, tzinfo=INDIA))
     monkeypatch.setattr(access, "datetime", SimpleNamespace(now=lambda zone: now.value))
     usage, amma = Usage(), Visitor("AMMA", 1)
-    for _ in range(CLIPS_IN_A_MINUTE):
-        usage.add_clip(amma)
-    assert not usage.has_time(amma)
+    assert all(usage.take_clip(amma) for _ in range(CLIPS_IN_A_MINUTE))
+    assert not usage.take_clip(amma)
     now.value = datetime(2026, 12, 27, 0, 0, tzinfo=INDIA)
-    assert usage.has_time(amma)
+    assert usage.take_clip(amma)
 
 
 def test_admin_makes_codes_and_sees_use(locked):
