@@ -37,7 +37,7 @@ class ScriptIn(BaseModel):
 
 
 class WarningIn(BaseModel):
-    language: Literal["hi-IN", "te-IN", "en-IN"] = "hi-IN"
+    language: Literal[*WARNINGS] = "hi-IN"
 
 
 def ready[T](service: T | None) -> T:
