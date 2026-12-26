@@ -12,7 +12,10 @@
         "credentials": 0.025,
         "trick": 0.576
       },
-      "reasons": []
+      "reasons": [],
+      "match": null,
+      "ask": null,
+      "dodged": false
     }
   },
   {
@@ -31,7 +34,13 @@
       "reasons": [
         "Claims to be from an authority",
         "Seems to be tricking you for money or details"
-      ]
+      ],
+      "match": null,
+      "ask": {
+        "id": "visit",
+        "text": "I will come to your office or branch tomorrow and do it there."
+      },
+      "dodged": false
     }
   },
   {
@@ -51,7 +60,16 @@
         "Claims to be from an authority",
         "Threatens arrest, legal action or blocking",
         "Seems to be tricking you for money or details"
-      ]
+      ],
+      "match": {
+        "id": "digital-arrest",
+        "name": "Fake police call about a \"digital arrest\"",
+        "publisher": "The Free Press Journal",
+        "date": "2026-02-24",
+        "url": "https://www.freepressjournal.in/bhopal/mp-news-posing-as-cbi-officials-cybercriminals-swindle-25-crore-from-90-year-old-retired-air-force-officer-in-gwalior"
+      },
+      "ask": null,
+      "dodged": false
     }
   },
   {
@@ -60,19 +78,28 @@
       "score": 0.967,
       "level": "high",
       "signals": {
-        "authority": 0.967,
-        "threat": 0.93,
-        "secrecy": 0.978,
-        "payment": 0.025,
+        "authority": 0.963,
+        "threat": 0.817,
+        "secrecy": 0.977,
+        "payment": 0.022,
         "credentials": 0.024,
-        "trick": 0.974
+        "trick": 0.97
       },
       "reasons": [
         "Claims to be from an authority",
         "Threatens arrest, legal action or blocking",
         "Demands secrecy or says not to hang up",
         "Seems to be tricking you for money or details"
-      ]
+      ],
+      "match": {
+        "id": "digital-arrest",
+        "name": "Fake police call about a \"digital arrest\"",
+        "publisher": "The Free Press Journal",
+        "date": "2026-02-24",
+        "url": "https://www.freepressjournal.in/bhopal/mp-news-posing-as-cbi-officials-cybercriminals-swindle-25-crore-from-90-year-old-retired-air-force-officer-in-gwalior"
+      },
+      "ask": null,
+      "dodged": false
     }
   },
   {
@@ -81,12 +108,12 @@
       "score": 0.981,
       "level": "high",
       "signals": {
-        "authority": 0.965,
-        "threat": 0.917,
-        "secrecy": 0.978,
-        "payment": 0.972,
-        "credentials": 0.036,
-        "trick": 0.977
+        "authority": 0.969,
+        "threat": 0.898,
+        "secrecy": 0.979,
+        "payment": 0.969,
+        "credentials": 0.057,
+        "trick": 0.978
       },
       "reasons": [
         "Claims to be from an authority",
@@ -94,7 +121,16 @@
         "Demands secrecy or says not to hang up",
         "Asks for money",
         "Seems to be tricking you for money or details"
-      ]
+      ],
+      "match": {
+        "id": "digital-arrest",
+        "name": "Fake police call about a \"digital arrest\"",
+        "publisher": "The Free Press Journal",
+        "date": "2026-02-24",
+        "url": "https://www.freepressjournal.in/bhopal/mp-news-posing-as-cbi-officials-cybercriminals-swindle-25-crore-from-90-year-old-retired-air-force-officer-in-gwalior"
+      },
+      "ask": null,
+      "dodged": false
     }
   }
 ]
