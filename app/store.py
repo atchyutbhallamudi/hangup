@@ -55,8 +55,13 @@ class MemoryStore:
         return [person for person in self._people.values() if person.family == family]
 
     async def set_alerts(self, guardian: Guardian, push: str, language: str) -> None:
-        if guardian.id in self._people:
-            self._people[guardian.id] = replace(guardian, push=push, language=language)
+        if (now := self._people.get(guardian.id)) and now.key == guardian.key:
+            self._people[guardian.id] = replace(now, push=push, language=language)
+
+    async def stop_alerts(self, guardian: Guardian) -> None:
+        """This address stopped working. Keep a newer one, if there is one by now."""
+        if (now := self._people.get(guardian.id)) and now.push == guardian.push:
+            self._people[guardian.id] = replace(now, push="")
 
     async def remove(self, family: str, guardian_id: str) -> None:
         """Forget the person, but not their invitation, or the same link would let them back in."""
@@ -120,10 +125,18 @@ class PostgresStore:
 
     async def set_alerts(self, guardian: Guardian, push: str, language: str) -> None:
         await self._run(
-            "UPDATE guardians SET push = %s, language = %s WHERE id = %s",
+            "UPDATE guardians SET push = %s, language = %s WHERE id = %s AND key = %s",
             push,
             language,
             guardian.id,
+            guardian.key,  # it changes when a guardian is removed
+        )
+
+    async def stop_alerts(self, guardian: Guardian) -> None:
+        await self._run(
+            "UPDATE guardians SET push = '' WHERE id = %s AND push = %s",
+            guardian.id,
+            guardian.push,
         )
 
     async def remove(self, family: str, guardian_id: str) -> None:

@@ -24,7 +24,7 @@ from app.briefing import MockBriefingService
 from app.guardian_api import make_router
 from app.guardians import Guardians, Refused, fingerprint
 from app.push import Push, is_push_service
-from app.store import Guardian, MemoryStore, PostgresStore
+from app.store import COLUMNS, Guardian, MemoryStore, PostgresStore
 
 SECRET = "a-test-secret-that-is-long-enough-0001"
 PHONE = {"X-Phone-Key": "p" * 64}
@@ -274,6 +274,36 @@ def test_nobody_answers(server, say, monkeypatch):
     assert say("Hello?", MEDIUM) == {"answer": "nobody", "name": ""}
 
 
+def remove(server, name):
+    people = server.client.get("/api/guardians", headers=PHONE).json()["guardians"]
+    [person] = [person["id"] for person in people if person["name"] == name]
+    server.client.delete(f"/api/guardians/{person}", headers=PHONE)
+    return person
+
+
+def test_removing_a_guardian_also_counts_during_a_call(server, say):
+    ravi, priya = join(server.client, "Ravi"), join(server.client, "Priya")
+    stale = asyncio.run(server.service.store.by_key(fingerprint(ravi["X-Guardian-Key"])))
+    say("Your account has a problem.", MEDIUM)
+    decide(server.client, ravi, True)
+    remove(server, "Ravi")
+    assert say("Hello?", MEDIUM)["answer"] == "asked"  # Ravi's answer no longer counts
+    with pytest.raises(Refused):  # nor does one that was already on its way
+        server.service.decide(stale, CALL, True)
+    server.push.sent.clear()
+    say("Send the money now.", HIGH)
+    assert len(server.push.sent) == 1  # only Priya
+    assert look(server.client, priya)["choices"] == []
+
+
+def test_a_guardian_removed_before_the_first_alert_is_not_asked(server, say):
+    join(server.client)
+    say("Hello.", LOW)
+    remove(server, "Ravi")
+    assert say("Your account has a problem.", MEDIUM) is None
+    assert server.push.sent == []
+
+
 def test_other_families_see_nothing(server, say):
     join(server.client)
     stranger = join(server.client, "Eve", OTHER_PHONE)
@@ -333,6 +363,22 @@ def test_a_phone_that_stopped_accepting_alerts(server, say):
     assert server.client.get("/api/guardian", headers=key).json()["alerts"] is False
 
 
+def test_old_news_about_a_guardian_changes_nothing():
+    async def use():
+        store = MemoryStore()
+        old = Guardian("1", "family", "Amma", "Ravi", "en-IN", "key", "invite", push="old phone")
+        await store.add(old)
+        await store.set_alerts(old, "new phone", "te-IN")
+        await store.stop_alerts(old)  # the old phone failed, but alerts now go to the new one
+        assert await store.by_key("key") == replace(old, push="new phone", language="te-IN")
+        await store.remove("family", "1")
+        await store.set_alerts(old, "new phone", "te-IN")  # was already on its way
+        assert await store.by_key("key") is None and await store.family("family") == []
+        assert "phone" not in repr(store._people)
+
+    asyncio.run(use())
+
+
 def test_a_broken_database_does_not_stop_the_warning(server, say, monkeypatch):
     async def broken(_):
         raise OSError("no database")
@@ -362,6 +408,56 @@ def test_guardians_still_get_the_words_if_sarvam_fails(server, say, monkeypatch)
     say("Your account has a problem.", MEDIUM)
     call = look(server.client, key, "te-IN")
     assert call["lines"] == ["Your account has a problem."] and call["summary"] == ""
+
+
+def test_failed_help_is_not_asked_for_again_at_once(server, say, monkeypatch):
+    asked = []
+
+    async def broken(text, _):
+        asked.append(text)
+        raise OSError("no Sarvam")
+
+    monkeypatch.setattr(server.service._briefing, "translate", broken)
+    key = join(server.client)
+    say("One.", MEDIUM)
+    for _ in range(3):
+        assert look(server.client, key, "te-IN")["lines"] == ["One."]
+    assert asked == ["One."]
+    [call] = server.service._calls.values()
+    call.failed = dict.fromkeys(call.failed, 0)  # as if RETRY_SECONDS had passed
+    look(server.client, key, "te-IN")
+    assert asked == ["One.", "One."]
+
+
+def test_help_that_fails_after_the_call_leaves_no_words_behind(server, say, monkeypatch):
+    async def broken(*_):
+        server.service.end(fingerprint(PHONE["X-Phone-Key"]), CALL)
+        raise OSError("no Sarvam")
+
+    monkeypatch.setattr(server.service._briefing, "translate", broken)
+    key = join(server.client)
+    say("My mango tree.", MEDIUM)
+    look(server.client, key, "te-IN")
+    assert "mango" not in repr(server.service._calls)
+
+
+def test_only_a_few_translations_run_at_the_same_time(server, say, monkeypatch):
+    running, most = 0, 0
+
+    async def translate(line, _):
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        await asyncio.sleep(0.01)
+        running -= 1
+        return line
+
+    monkeypatch.setattr(server.service._briefing, "translate", translate)
+    key = join(server.client)
+    for number in range(12):
+        say(f"Line {number}.", MEDIUM)
+    assert len(look(server.client, key, "te-IN")["lines"]) == 12
+    assert most == rules.MOST_HELPERS
 
 
 def test_each_text_is_only_translated_once(server, say, monkeypatch):
@@ -498,11 +594,18 @@ def test_the_database_keeps_guardians():
         assert saved == replace(ravi, push="{}", language="hi-IN")
         assert await again.by_key("nobody") is None
         assert await again.family(mark) == [saved, priya]
+        await again.stop_alerts(ravi)  # old news: alerts now go somewhere else
+        assert await again.by_key(ravi.key) == saved
+        await again.stop_alerts(saved)
+        assert (await again.by_key(ravi.key)).push == ""
         await again.remove("another family", ravi.id)
         assert len(await again.family(mark)) == 2
         await again.remove(mark, ravi.id)
         await again.remove(mark, priya.id)
         assert await again.family(mark) == [] and await again.by_key(ravi.key) is None
+        await again.set_alerts(ravi, "{}", "hi-IN")  # was already on its way
+        [emptied] = await again._run(f"SELECT {COLUMNS} FROM guardians WHERE id = %s", ravi.id)
+        assert (emptied.push, emptied.language) == ("", "")
         assert not await again.add(replace(ravi, id="4" + mark))  # the link stays used
 
     asyncio.run(use())
