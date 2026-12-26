@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -22,8 +23,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.io.IOException;
+import java.util.function.Consumer;
 
 /** One-time setup, done by a family member. During calls everything happens in ShieldService. */
 public class MainActivity extends Activity {
@@ -31,6 +38,8 @@ public class MainActivity extends Activity {
     private static final int LINE = Color.rgb(227, 231, 238);
     private static final int SOFT = Color.rgb(90, 100, 114);
     private static final int SOFTER = Color.rgb(70, 80, 95);
+    private static final int MOST_GUARDIANS = 2;
+    private static final int GUARDIAN_MS = 3000; // how often to look if somebody used the invitation
     private static final String[][] LANGUAGES = {
         {"en-IN", "English"}, {"hi-IN", "हिन्दी"}, {"te-IN", "తెలుగు"}, {"ta-IN", "தமிழ்"},
         {"bn-IN", "বাংলা"}, {"gu-IN", "ગુજરાતી"}, {"kn-IN", "ಕನ್ನಡ"}, {"mr-IN", "मराठी"},
@@ -46,6 +55,7 @@ public class MainActivity extends Activity {
     private Row server;
     private Row code;
     private Row language;
+    private Row guardians;
     private Button practice;
     private TextView privacy;
     private LinearLayout advanced;
@@ -53,6 +63,8 @@ public class MainActivity extends Activity {
     private String serverProblem = "Checking..."; // empty once the server has answered properly
     private String codeProblem = ""; // empty if the access code works, or if none is needed
     private boolean needsCode;
+    private JSONArray linked; // the guardians of this phone, or null if we do not know them
+    private AlertDialog invitation; // while the QR code is on the screen
     private int check; // increases on every check, so a slow old answer is ignored
 
     @Override
@@ -81,6 +93,8 @@ public class MainActivity extends Activity {
         LinearLayout choice = card();
         language = new Row(choice, "Warn in", v -> chooseLanguage());
         language.showChoice();
+        guardians = new Row(choice, "Guardians", v -> openGuardians());
+        guardians.showChoice();
         page.addView(choice, below(14));
 
         practice = Style.wideButton(this, v -> {
@@ -90,7 +104,8 @@ public class MainActivity extends Activity {
         page.addView(practice, below(14));
 
         privacy = text("While it is listening, the sound is sent to our server and Sarvam AI to be checked. "
-                + "This app does not save it. It cannot read your screen.", 16, SOFTER);
+                + "This app does not save it. It cannot read your screen. If the app is not sure about a call, "
+                + "your guardians can read what is said from then on.", 16, SOFTER);
         page.addView(privacy, below(14));
 
         TextView more = text("Advanced settings", 16, SOFTER);
@@ -130,7 +145,7 @@ public class MainActivity extends Activity {
     private View advancedSettings() {
         advanced = column();
         advanced.setVisibility(View.GONE);
-        advanced.addView(text("Server address", 16, Style.INK), below(0));
+        advanced.addView(text("Server address. Leave it empty to use the usual one.", 16, Style.INK), below(0));
         address = new EditText(this);
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         address.setSingleLine();
@@ -139,8 +154,8 @@ public class MainActivity extends Activity {
         address.setContentDescription("Server address");
         advanced.addView(address, below(0));
         Button save = Style.wideButton(this, v -> {
-            String typed = address.getText().toString().trim().replaceAll("/+$", "");
-            Api.settings(this).edit().putString("server", typed).apply();
+            Api.saveServer(this, address.getText().toString());
+            address.setText(Api.server(this));
             checkServer();
         });
         save.setText("Save and check the server");
@@ -179,6 +194,9 @@ public class MainActivity extends Activity {
             if (choice[0].equals(Api.language(this))) language.value(choice[1], true);
         }
 
+        guardians.value(linked == null ? "Not available" : linked.length() == 0 ? "Add" : names(), true);
+        guardians.view.setAlpha(linked == null ? 0.4f : 1);
+
         boolean all = allowed && on && coded;
         ((GradientDrawable) ready.getBackground()).setColor(all ? Style.CALM : Style.CAREFUL);
         shield.show(all ? ShieldView.Mark.TICK : ShieldView.Mark.BANG, all ? Style.CALM_DEEP : Style.CAREFUL_INK);
@@ -201,11 +219,13 @@ public class MainActivity extends Activity {
             String problem;
             String refusal = "";
             boolean asks = false;
+            boolean hasGuardians = false;
             try {
                 JSONObject health = Api.health(this);
                 String mode = health.getString("mode");
                 problem = mode.equals("live") ? "" : mode.equals("mock") ? "Practice mode" : "Needs a key";
                 asks = health.optBoolean("needs_code");
+                hasGuardians = health.optBoolean("guardians");
                 if (asks) Api.checkCode(this);
             } catch (Api.Refused refused) {
                 problem = "";
@@ -217,33 +237,182 @@ public class MainActivity extends Activity {
             String serverFound = problem;
             String codeFound = refusal;
             boolean needed = asks;
+            JSONArray found = hasGuardians && refusal.isEmpty() ? findGuardians() : null;
             runOnUiThread(() -> {
                 if (mine != check) return;
                 serverProblem = serverFound;
                 codeProblem = codeFound;
                 needsCode = needed;
+                linked = found;
                 refresh();
             });
         }).start();
     }
 
     private void enterCode() {
+        ask("Access code", Api.code(this), InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "Save", typed -> {
+            Api.saveCode(this, typed);
+            checkServer();
+        });
+    }
+
+    private void ask(String title, String now, int keyboard, String button, Consumer<String> use) {
         EditText box = new EditText(this);
-        box.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        box.setInputType(InputType.TYPE_CLASS_TEXT | keyboard);
         box.setSingleLine();
         box.setTextColor(Style.INK);
-        box.setText(Api.code(this));
-        box.setContentDescription("Access code");
+        box.setText(now);
+        box.setContentDescription(title);
         LinearLayout space = column();
         space.setPadding(dp(20), dp(8), dp(20), 0);
         space.addView(box, below(0));
-        new AlertDialog.Builder(this).setTitle("Access code").setView(space)
+        new AlertDialog.Builder(this).setTitle(title).setView(space).setNegativeButton("Cancel", null)
+                .setPositiveButton(button, (dialog, which) -> use.accept(box.getText().toString().trim())).show();
+    }
+
+    // Guardians: one or two family members who help when the app is not sure about a call.
+
+    private String names() {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < linked.length(); i++) {
+            text.append(i == 0 ? "" : ", ").append(linked.optJSONObject(i).optString("name"));
+        }
+        return text.toString();
+    }
+
+    /** Null if the server did not answer. The rest of the app works without guardians. */
+    private JSONArray findGuardians() {
+        try {
+            return Api.guardians(this);
+        } catch (Exception error) {
+            return null;
+        }
+    }
+
+    private void openGuardians() {
+        if (linked == null) return;
+        if (linked.length() == 0) {
+            addGuardian();
+            return;
+        }
+        String[] items = new String[linked.length()];
+        for (int i = 0; i < items.length; i++) {
+            JSONObject person = linked.optJSONObject(i);
+            items[i] = person.optString("name") + (person.optBoolean("alerts") ? "" : " (alerts are off)");
+        }
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Guardians. Tap one to remove.")
+                .setItems(items, (list, which) -> removeGuardian(linked.optJSONObject(which)))
+                .setNegativeButton("Close", null);
+        if (items.length < MOST_GUARDIANS) dialog.setPositiveButton("Add another", (view, which) -> addGuardian());
+        dialog.show();
+    }
+
+    private void removeGuardian(JSONObject person) {
+        new AlertDialog.Builder(this).setTitle("Remove " + person.optString("name") + "?")
+                .setMessage("They will no longer get alerts or read calls.")
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    Api.saveCode(this, box.getText().toString());
-                    checkServer();
-                }).show();
+                .setPositiveButton("Remove", (dialog, which) -> inBackground(() -> {
+                    Api.removeGuardian(this, person.optString("id"));
+                    JSONArray found = Api.guardians(this);
+                    return () -> linked = found;
+                })).show();
+    }
+
+    private void addGuardian() {
+        String before = Api.settings(this).getString("ward", "");
+        ask("What does your family call you?", before, InputType.TYPE_TEXT_FLAG_CAP_WORDS, "Invite", name -> {
+            if (name.isEmpty()) return;
+            Api.settings(this).edit().putString("ward", name).apply();
+            inBackground(() -> {
+                JSONObject invite = Api.invite(this, name);
+                return () -> showInvitation(invite);
+            });
+        });
+    }
+
+    private void showInvitation(JSONObject invite) {
+        String link = invite.optString("link");
+        ImageView code = new ImageView(this);
+        code.setImageBitmap(qr(invite.optJSONArray("qr")));
+        code.setContentDescription("QR code");
+        LinearLayout view = column();
+        view.setPadding(dp(24), dp(8), dp(24), 0);
+        view.addView(text("Ask your guardian to scan this with their phone's camera, or send them the link. "
+                + "It works once, for " + invite.optInt("minutes") + " minutes.", 16, Style.INK), below(0));
+        LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(dp(240), dp(240));
+        square.gravity = Gravity.CENTER_HORIZONTAL;
+        square.topMargin = dp(8);
+        view.addView(code, square);
+        ScrollView scroll = new ScrollView(this); // a phone on its side is too low for all of it
+        scroll.addView(view);
+        invitation = new AlertDialog.Builder(this).setTitle("Add a guardian").setView(scroll)
+                .setNegativeButton("Close", null).setPositiveButton("Send the link", null).create();
+        invitation.show();
+        // Set here, so that sending the link does not close the dialog.
+        invitation.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> startActivity(
+                Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, link), null)));
+        waitForGuardian(invitation, linked == null ? 0 : linked.length());
+    }
+
+    /** Closes the invitation as soon as somebody has used it. */
+    private void waitForGuardian(AlertDialog mine, int before) {
+        guardians.view.postDelayed(() -> {
+            if (isDestroyed() || !mine.isShowing()) return;
+            new Thread(() -> {
+                JSONArray found = findGuardians();
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    if (found != null) linked = found;
+                    refresh();
+                    if (found != null && found.length() > before) mine.dismiss();
+                    else waitForGuardian(mine, before);
+                });
+            }).start();
+        }, GUARDIAN_MS);
+    }
+
+    /** Cameras need an empty border of 4 squares around the code. */
+    private static Bitmap qr(JSONArray rows) {
+        int size = rows.length() + 8;
+        Bitmap small = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        small.eraseColor(Color.WHITE);
+        for (int y = 0; y < rows.length(); y++) {
+            String row = rows.optString(y);
+            for (int x = 0; x < row.length(); x++) {
+                if (row.charAt(x) == '1') small.setPixel(x + 4, y + 4, Color.BLACK);
+            }
+        }
+        return Bitmap.createScaledBitmap(small, size * 16, size * 16, false);
+    }
+
+    private interface Work {
+        Runnable run() throws IOException, JSONException;
+    }
+
+    /** Asks the server something, then shows the result on the main thread. */
+    private void inBackground(Work work) {
+        new Thread(() -> {
+            Runnable show;
+            try {
+                show = work.run();
+            } catch (IOException | JSONException error) {
+                show = () -> Toast.makeText(this, "The server did not answer. Try again.", Toast.LENGTH_LONG).show();
+            }
+            Runnable last = show;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                last.run();
+                refresh();
+            });
+        }).start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (invitation != null) invitation.dismiss();
+        super.onDestroy();
     }
 
     private void chooseLanguage() {

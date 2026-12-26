@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1c2430" />
+    <title>HangUp Guardian</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="guardian.css" />
+  </head>
+  <!-- data-view is idle, medium or high, like on the call page. Page wording comes from strings.json. -->
+  <body data-view="idle">
+    <main>
+      <header>
+        <h1 lang="en">HangUp</h1>
+        <select id="language" aria-label="Language"></select>
+      </header>
+      <p id="error" class="notice" role="alert"></p>
+
+      <section id="invited" hidden>
+        <h2 id="join-title"></h2>
+        <p data-text="joinAbout"></p>
+        <form id="join-form">
+          <label for="name" data-text="yourName"></label>
+          <input id="name" type="text" maxlength="30" autocomplete="given-name" required />
+          <button type="submit" data-text="joinButton"></button>
+        </form>
+      </section>
+
+      <section id="paste" hidden>
+        <h2 data-text="pasteTitle"></h2>
+        <p data-text="pasteAbout"></p>
+        <form id="paste-form">
+          <label for="link" data-text="pasteLabel"></label>
+          <input id="link" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+          <button type="submit" data-text="pasteButton"></button>
+        </form>
+      </section>
+
+      <section id="ready" hidden>
+        <h2 id="ready-title"></h2>
+        <p data-text="readyAbout"></p>
+      </section>
+
+      <section id="call" hidden>
+        <h2 id="call-title" role="alert"></h2>
+        <p id="call-about"></p>
+        <div id="call-words" class="paper">
+          <div id="summary-box">
+            <h3 data-text="summary"></h3>
+            <p id="summary"></p>
+          </div>
+          <div>
+            <h3 data-text="script"></h3>
+            <ol id="lines" tabindex="0" aria-live="polite"></ol>
+          </div>
+          <div id="signs-box">
+            <h3 data-text="signs"></h3>
+            <ul id="signs"></ul>
+          </div>
+        </div>
+        <div id="decide">
+          <p id="others"></p>
+          <p id="said" role="status"></p>
+          <h3 id="question" data-text="decide"></h3>
+          <div id="choices">
+            <button id="scam" type="button" data-text="scam"></button>
+            <button id="fine" type="button" class="second" data-text="fine"></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="alerts" hidden>
+        <p id="alerts-about"></p>
+        <button id="alerts-on" type="button" data-text="alertsButton"></button>
+        <button id="alerts-test" type="button" class="second" data-text="testButton"></button>
+        <p id="alerts-note" role="status"></p>
+      </section>
+      <button id="leave" class="link" type="button" data-text="leave" hidden></button>
+    </main>
+    <script src="guardian.js"></script>
+  </body>
+</html>

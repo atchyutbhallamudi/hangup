@@ -50,6 +50,7 @@ public class ShieldService extends AccessibilityService {
     private static final int CLIP_BYTES = RATE * 2 * 8; // 8 seconds
     private static final int QUIET_CLIPS = 2;
     private static final int CALL_ENDED_SECONDS = 3; // a short gap must not clear a red warning
+    private static final int GUARDIAN_MS = 2500; // how often to ask what the guardians said
     private static final long DAY = 24L * 60 * 60 * 1000;
     // Loudness in decibels, where 0 is the loudest possible sound. The shield's bars are flat at the
     // first and full at the second. The scale is fixed, so a silent call always looks silent.
@@ -72,6 +73,15 @@ public class ShieldService extends AccessibilityService {
     private volatile boolean alarmed; // once red, the screen stays red until the call ends
     private volatile boolean warned; // the spoken warning has played
     private int quiet;
+    private volatile String call = ""; // tells the guardians' phones which call this is
+
+    // The latest result. Only used on the main thread.
+    private String level = "low";
+    private boolean heard;
+    private boolean silent;
+    private List<String> reasons = new ArrayList<>();
+    private String guardiansSay = ""; // asked, fine, scam or nobody. Empty if nobody was asked.
+    private String guardianName = "";
 
     @Override
     protected void onServiceConnected() {
@@ -90,11 +100,21 @@ public class ShieldService extends AccessibilityService {
             closeScreen(); // a practice may still be running
             practice = false;
             showScreen();
+            new Thread(this::wakeServer).start();
         } else if (!now && inCall) {
             closeScreen();
         }
         inCall = now;
         ui.postDelayed(this::watchForCalls, 1000);
+    }
+
+    /** The free server sleeps when nobody uses it, so wake it before the person taps the shield. No sound is sent. */
+    private void wakeServer() {
+        try {
+            Api.health(this);
+        } catch (IOException | JSONException error) {
+            Log.w(TAG, "server did not wake up: " + error.getClass().getSimpleName());
+        }
     }
 
     /** Lets the family try the app without a call. */
@@ -132,6 +152,13 @@ public class ShieldService extends AccessibilityService {
         quiet = 0;
         alarmed = false;
         warned = false;
+        call = Api.randomId(16);
+        level = "low";
+        heard = false;
+        silent = false;
+        reasons = new ArrayList<>();
+        guardiansSay = "";
+        guardianName = "";
         listening = true;
         goForeground();
         show(CallScreen.Look.WAITING, step(0), new ArrayList<>());
@@ -144,6 +171,16 @@ public class ShieldService extends AccessibilityService {
         session++;
         listening = false;
         stopForeground(true);
+        if (!guardiansSay.isEmpty()) new Thread(this::endCall).start();
+    }
+
+    /** If this does not get through, the server ends the call by itself after a while. */
+    private void endCall() {
+        try {
+            Api.endCall(this, call);
+        } catch (IOException | JSONException error) {
+            Log.w(TAG, "could not end the call for the guardians: " + error.getClass().getSimpleName());
+        }
     }
 
     private void listen(int mine) {
@@ -205,33 +242,85 @@ public class ShieldService extends AccessibilityService {
         if (mine != session) return;
         long began = SystemClock.elapsedRealtime();
         try {
-            JSONObject answer = Api.analyze(this, wav(sound), transcript);
+            JSONObject answer = Api.analyze(this, wav(sound), transcript, call);
             if (mine != session) return;
             transcript = answer.getString("transcript");
             quiet = answer.getString("text").isEmpty() ? quiet + 1 : 0;
             JSONObject risk = answer.getJSONObject("risk");
-            String level = risk.getString("level");
+            String found = risk.getString("level");
             // Never log what was said, only the result and how long it took.
             Log.i(TAG, (audio.getMode() == AudioManager.MODE_IN_COMMUNICATION ? "internet" : "other")
                     + " clip, loudness " + loudness(sound, 0, sound.length) + ", words heard " + (quiet == 0)
                     + ", answered in " + (SystemClock.elapsedRealtime() - began) + " ms, "
-                    + level + " " + risk.getDouble("score"));
-            JSONArray reasons = risk.getJSONArray("reasons");
-            boolean heard = !transcript.isEmpty();
-            boolean silent = quiet >= QUIET_CLIPS;
-            boolean first = level.equals("high") && !alarmed;
-            if (first) alarmed = true;
+                    + found + " " + risk.getDouble("score"));
+            List<String> signs = signs(risk.getJSONArray("reasons"));
+            boolean anyWords = !transcript.isEmpty();
+            boolean noSound = quiet >= QUIET_CLIPS;
+            boolean first = found.equals("high") && alarm();
             ui.post(() -> {
                 if (mine != session) return;
-                showRisk(level, heard, silent, reasons);
+                level = found;
+                heard = anyWords;
+                silent = noSound;
+                if (!alarmed || found.equals("high")) reasons = signs; // red keeps the reasons it came with
+                showRisk();
                 if (first) vibrate();
             });
+            hearGuardians(answer.optJSONObject("guardians"), mine);
         } catch (IOException | JSONException error) {
             Log.w(TAG, "clip failed: " + error.getClass().getSimpleName() + " " + error.getMessage());
             showNotProtected(mine, error);
         }
         // If the spoken warning failed last time, this tries again.
         if (alarmed && !warned && mine == session) speakWarning(mine);
+    }
+
+    /** Returns true only the first time, so the phone vibrates once. */
+    private synchronized boolean alarm() {
+        if (alarmed) return false;
+        alarmed = true;
+        return true;
+    }
+
+    /** Guardians read the calls that the app is not sure about. If one says it is a scam, the screen turns red. */
+    private void hearGuardians(JSONObject said, int mine) {
+        if (said == null || mine != session) return;
+        String answer = said.optString("answer");
+        boolean first = answer.equals("scam") && alarm();
+        ui.post(() -> {
+            // "Scam" stays until the call ends, even if a guardian changes their mind.
+            if (mine != session || answer.equals(guardiansSay) || guardiansSay.equals("scam")) return;
+            boolean asked = guardiansSay.isEmpty();
+            guardiansSay = answer;
+            guardianName = said.optString("name");
+            showRisk();
+            if (first) vibrate();
+            if (!answer.equals("fine")) screen.open(); // the person should see that others can read the call
+            if (asked) new Thread(() -> watchGuardians(mine)).start();
+        });
+        if (first) sender.execute(() -> {
+            if (!warned && mine == session) speakWarning(mine);
+        });
+    }
+
+    /** A guardian's answer must not wait for the next clip. */
+    private void watchGuardians(int mine) {
+        while (mine == session) {
+            SystemClock.sleep(GUARDIAN_MS);
+            if (mine != session) return;
+            try {
+                hearGuardians(Api.guardianAnswer(this, call), mine);
+            } catch (IOException | JSONException error) {
+                Log.w(TAG, "no guardian answer: " + error.getClass().getSimpleName());
+            }
+        }
+    }
+
+    private String guardianWords() {
+        String key = guardiansSay.equals("asked") ? "guardianAsked" : guardiansSay.equals("scam") ? "guardianScam"
+                : guardiansSay.equals("nobody") ? "guardianNobody"
+                : guardiansSay.equals("fine") && !alarmed ? "guardianFine" : ""; // red comes before "fine"
+        return key.isEmpty() ? "" : word(key).replace("{name}", guardianName);
     }
 
     /** The big text must never suggest a call is being checked when it is not. */
@@ -242,19 +331,23 @@ public class ShieldService extends AccessibilityService {
         });
     }
 
-    private void showRisk(String level, boolean heard, boolean silent, JSONArray reasons) {
-        if (alarmed && !level.equals("high")) return;
+    /** The reasons in the person's own language. */
+    private List<String> signs(JSONArray english) {
         List<String> found = new ArrayList<>();
         JSONObject names = words.optJSONObject("reasons");
-        for (int i = 0; names != null && i < reasons.length(); i++) {
-            found.add(names.optString(reasons.optString(i), reasons.optString(i)));
+        for (int i = 0; names != null && i < english.length(); i++) {
+            found.add(names.optString(english.optString(i), english.optString(i)));
         }
-        if (level.equals("high")) {
-            show(CallScreen.Look.SCAM, "", found);
+        return found;
+    }
+
+    private void showRisk() {
+        if (alarmed) {
+            show(CallScreen.Look.SCAM, guardianWords(), reasons);
         } else if (level.equals("medium")) {
-            show(CallScreen.Look.CAREFUL, "", found);
+            show(CallScreen.Look.CAREFUL, guardianWords(), reasons);
         } else if (heard) {
-            show(CallScreen.Look.CALM, silent ? word("cannotHear") : "", new ArrayList<>());
+            show(CallScreen.Look.CALM, silent ? word("cannotHear") : guardianWords(), new ArrayList<>());
         } else {
             show(CallScreen.Look.WAITING, silent ? word("cannotHear") : step(0), new ArrayList<>());
         }

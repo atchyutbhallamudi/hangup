@@ -17,6 +17,7 @@ class Settings:
     code_secret: str = ""
     admin_password: str = ""
     blocked: frozenset[str] = frozenset()  # names whose codes no longer work
+    database_url: str = ""  # Postgres, for the guardians
 
     @property
     def needs_code(self) -> bool:
@@ -39,4 +40,5 @@ def load_settings() -> Settings:
         code_secret=long_enough("CODE_SECRET", 32),
         admin_password=long_enough("ADMIN_PASSWORD", 12),
         blocked=frozenset(map(short_name, os.getenv("BLOCKED_CODES", "").split(","))) - {""},
+        database_url=os.getenv("DATABASE_URL", "").strip(),
     )

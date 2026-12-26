@@ -40,6 +40,7 @@
           <div class="meter" aria-hidden="true"><div id="bar"></div></div>
           <p id="score"></p>
         </div>
+        <p id="guardian-says" class="notice" role="status"></p>
       </section>
 
       <p id="hint" class="notice" role="status"></p>
@@ -52,6 +53,25 @@
         <button type="submit" data-text="codeSave"></button>
       </form>
       <button id="change-code" class="link" type="button" data-text="codeChange" hidden></button>
+
+      <section id="guardians" class="paper" hidden>
+        <div>
+          <h3 data-text="guardianTitle"></h3>
+          <p data-text="guardianAbout"></p>
+        </div>
+        <ul id="guardian-list"></ul>
+        <form id="guardian-form">
+          <label for="ward" data-text="guardianWard"></label>
+          <input id="ward" type="text" maxlength="30" autocomplete="off" required />
+          <button type="submit" data-text="guardianInvite"></button>
+        </form>
+        <div id="invitation" hidden>
+          <p data-text="guardianScan"></p>
+          <svg id="qr" role="img" aria-label="QR code" shape-rendering="crispEdges"><path /></svg>
+          <button id="guardian-copy" class="second" type="button" data-text="guardianCopy"></button>
+          <p id="guardian-copied" role="status"></p>
+        </div>
+      </section>
 
       <section id="why" hidden>
         <h3 data-text="reasonsTitle"></h3>

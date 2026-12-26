@@ -1,6 +1,8 @@
 const CLIP_MS = 8000; // Sarvam accepts clips of up to 30 seconds
 const QUIET_CLIPS = 2; // this many clips in a row without words means we cannot hear the call
 const PRACTICE_STEP_MS = 3000; // how long each line of the practice call stays on screen
+const GUARDIAN_MS = 2500; // how often to ask what the guardians said
+const MOST_GUARDIANS = 2;
 
 const $ = (id) => document.getElementById(id);
 let strings = {}; // page wording for each language, from strings.json
@@ -14,17 +16,32 @@ let error = null; // { key, detail }: key is a sentence in strings.json, detail 
 let practising = false; // the practice call is on screen
 let needsCode = false; // this server only checks calls for people with an access code
 let code = localStorage.getItem("code") ?? "";
+let guardians = null; // the people linked to this phone, or null if this server has no guardians
+let invitation = null; // { link, qr } while the QR code is on screen
+let copied = false;
+let guardianSays = null; // { answer, name }: asked, fine, scam or nobody
 
 let stream = null;
 let recorder = null;
 let player = null;
 let wakeLock = null;
 let warned = false;
+let speaking = false; // a warning is on its way, so do not ask for a second one
+let callId = ""; // tells the guardians' phones which call this is
 let session = 0; // changes on every start and stop, so late replies are ignored
 let queue = Promise.resolve(); // clips are analysed one at a time, in order
 
+// A secret that only this phone knows. Whoever has it can add and remove its guardians.
+function phoneKey() {
+  if (!localStorage.getItem("phoneKey")) localStorage.setItem("phoneKey", randomId(32));
+  return localStorage.getItem("phoneKey");
+}
+
+const randomId = (bytes) =>
+  Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
 async function api(path, options = {}) {
-  const headers = { ...options.headers, "X-Access-Code": code };
+  const headers = { ...options.headers, "X-Access-Code": code, "X-Phone-Key": phoneKey() };
   const response = await fetch(path, { ...options, headers }).catch(() => {
     throw new Error("Cannot reach the server.");
   });
@@ -66,6 +83,7 @@ function setList(id, items) {
 }
 
 function currentView() {
+  if (guardianSays?.answer === "scam") return "high";
   if (risk && (transcript || risk.level !== "low")) return risk.level;
   return stream || practising ? "listening" : "idle";
 }
@@ -92,6 +110,7 @@ function render() {
   $("risk").hidden = view === "idle" || view === "listening";
   $("bar").style.width = `${percent}%`;
   setText($("score"), `${words.risk} ${percent}%`);
+  setText($("guardian-says"), guardianWords(view));
   $("why").hidden = !reasons.length;
   setList("reasons", reasons.map((reason) => words.reasons[reason] ?? reason));
 
@@ -107,6 +126,8 @@ function render() {
   $("practice").hidden = Boolean(stream);
   $("practice").classList.toggle("second", !locked || practising); // the main button for a visitor without a code
   $("tester").hidden = locked || practising;
+  $("guardians").hidden = !guardians || locked || practising || Boolean(stream);
+  if (guardians) renderGuardians(words);
   $("check").disabled = Boolean(stream);
 
   if ($("transcript").textContent !== (transcript || words.transcriptEmpty)) {
@@ -115,8 +136,99 @@ function render() {
   }
 }
 
+function guardianWords(view) {
+  if (!guardianSays) return "";
+  const { answer, name } = guardianSays;
+  if (answer === "fine" && view === "high") return ""; // the app's own red warning comes first
+  const key = { asked: "guardianAsked", fine: "guardianFine", scam: "guardianScam", nobody: "guardianNobody" }[answer];
+  return strings[language][key].replace("{name}", name);
+}
+
+function renderGuardians(words) {
+  const shown = JSON.stringify([language, guardians]);
+  if ($("guardian-list").dataset.shown !== shown) {
+    $("guardian-list").dataset.shown = shown;
+    $("guardian-list").replaceChildren(
+      ...guardians.map(({ id, name, alerts }) => {
+        const item = Object.assign(document.createElement("li"), { textContent: name });
+        const note = Object.assign(document.createElement("small"), { textContent: alerts ? "" : words.guardianNoAlerts });
+        const remove = Object.assign(document.createElement("button"), { textContent: words.guardianRemove });
+        remove.className = "second";
+        remove.setAttribute("aria-label", `${words.guardianRemove}: ${name}`);
+        remove.addEventListener("click", () => removeGuardian(id));
+        item.append(note, remove);
+        return item;
+      }),
+    );
+  }
+  $("guardian-form").hidden = guardians.length >= MOST_GUARDIANS || Boolean(invitation);
+  $("invitation").hidden = !invitation;
+  setText($("guardian-copied"), copied ? words.guardianCopied : "");
+}
+
+async function loadGuardians() {
+  if (!guardians || (needsCode && !code)) return;
+  const before = guardians.length;
+  ({ guardians } = await api("/api/guardians"));
+  if (guardians.length > before) invitation = null; // they scanned it
+}
+
+async function refreshGuardians() {
+  await loadGuardians().catch(() => {}); // the list is not worth an error message
+  render();
+}
+
+/** Shows a new guardian as soon as they have used the invitation. */
+async function waitForGuardian() {
+  const mine = invitation;
+  while (invitation === mine) {
+    await new Promise((done) => setTimeout(done, GUARDIAN_MS));
+    if (invitation === mine && !document.hidden) await refreshGuardians();
+  }
+}
+
+async function removeGuardian(id) {
+  try {
+    await api(`/api/guardians/${id}`, { method: "DELETE" });
+    await loadGuardians();
+    error = null;
+  } catch (problem) {
+    error = explain(problem);
+  }
+  render();
+}
+
+function drawQr(rows) {
+  const squares = rows.flatMap((row, y) => [...row].map((dark, x) => (dark === "1" ? `M${x} ${y}h1v1h-1z` : "")));
+  const size = rows.length + 8; // cameras need an empty border of 4 squares
+  $("qr").setAttribute("viewBox", `-4 -4 ${size} ${size}`);
+  $("qr").firstElementChild.setAttribute("d", squares.join(""));
+}
+
+/** Takes in what the guardians said. If one of them says it is a scam, that stays until the next call. */
+async function hearGuardians(answer, clipSession) {
+  if (guardianSays?.answer !== "scam") guardianSays = answer ?? guardianSays;
+  render();
+  if (guardianSays?.answer === "scam" && !warned) await speakWarning(clipSession);
+}
+
+async function watchGuardians(clipSession) {
+  while (clipSession === session) {
+    await new Promise((done) => setTimeout(done, GUARDIAN_MS));
+    if (clipSession !== session || !guardianSays || guardianSays.answer === "scam") continue;
+    try {
+      const answer = (await api(`/api/calls/${callId}`)).guardians;
+      if (clipSession === session) await hearGuardians(answer, clipSession);
+    } catch {
+      // The next clip brings the answer too.
+    }
+  }
+}
+
 async function speakWarning(clipSession) {
   const mute = (muted) => stream?.getAudioTracks().forEach((track) => (track.enabled = !muted));
+  if (speaking) return;
+  speaking = true;
   try {
     const { audio } = await postJson("/api/warning", { language }); // if this fails, the next clip tries again
     if (clipSession !== session) return;
@@ -130,6 +242,8 @@ async function speakWarning(clipSession) {
     if (clipSession !== session) return;
     mute(false);
     error = { key: "voiceFailed" };
+  } finally {
+    speaking = false;
   }
 }
 
@@ -139,6 +253,7 @@ async function analyseClip(blob, clipSession) {
     const form = new FormData();
     form.append("file", blob, "clip");
     form.append("history", transcript);
+    form.append("call", callId);
     const result = await api("/api/analyze", { method: "POST", body: form });
     if (clipSession !== session) return;
     transcript = result.transcript;
@@ -148,6 +263,8 @@ async function analyseClip(blob, clipSession) {
     if (risk?.level !== "high" || result.risk.level === "high") risk = result.risk;
     render(); // show the warning before trying to play it
     if (risk.level === "high" && !warned) await speakWarning(clipSession);
+    if (clipSession !== session) return;
+    await hearGuardians(result.guardians, clipSession);
   } catch (problem) {
     if (clipSession !== session) return;
     if (isRefusal(problem)) {
@@ -204,12 +321,16 @@ async function start() {
     render();
   };
   session += 1;
+  callId = randomId(16);
+  guardianSays = null;
+  invitation = null;
   risk = null;
   transcript = "";
   quietClips = 0;
   error = null;
   warned = false;
   recordClip();
+  watchGuardians(session);
   keepScreenOn();
 }
 
@@ -223,6 +344,9 @@ function stop({ keepVoice = false } = {}) {
   wakeLock?.release();
   error = null;
   if (risk?.level === "low") risk = null; // a warning stays on screen after the call
+  if (guardianSays) api(`/api/calls/${callId}/end`, { method: "POST" }).catch(() => {}); // wipes the script
+  if (guardianSays?.answer !== "scam") guardianSays = null;
+  refreshGuardians();
 }
 
 // A made-up call with saved answers and a saved voice, so it needs no code and uses no credits.
@@ -230,6 +354,7 @@ async function startPractice() {
   session += 1;
   const mine = session;
   practising = true;
+  guardianSays = null;
   risk = null;
   transcript = "";
   error = null;
@@ -285,6 +410,30 @@ $("code-form").addEventListener("submit", async (event) => {
     error = explain(problem);
   }
   if (code) localStorage.setItem("code", code);
+  refreshGuardians();
+});
+
+$("guardian-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    invitation = await postJson("/api/guardians/invite", { name: $("ward").value.trim() });
+    drawQr(invitation.qr);
+    copied = false;
+    error = null;
+    waitForGuardian();
+  } catch (problem) {
+    error = explain(problem);
+  }
+  render();
+});
+
+$("guardian-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(invitation.link);
+    copied = true;
+  } catch {
+    prompt("", invitation.link); // the browser blocks copying, so let them copy it by hand
+  }
   render();
 });
 
@@ -309,6 +458,7 @@ $("script-form").addEventListener("submit", async (event) => {
   const text = $("script").value;
   try {
     ({ risk } = await postJson("/api/analyze-text", { text }));
+    guardianSays = null;
     transcript = text;
     error = null;
   } catch (problem) {
@@ -319,7 +469,9 @@ $("script-form").addEventListener("submit", async (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (stream && document.visibilityState === "visible") keepScreenOn();
+  if (document.hidden) return;
+  if (stream) keepScreenOn();
+  else if (guardians) refreshGuardians();
 });
 
 // During a call the languages are one row that scrolls, so bring the chosen one into sight.
@@ -344,6 +496,7 @@ async function load() {
   const [words, health] = await Promise.all([api("strings.json"), api("/api/health")]);
   strings = words;
   needsCode = health.needs_code;
+  guardians = health.guardians ? [] : null;
   const browser = navigator.languages.map((code) => `${code.slice(0, 2)}-IN`.replace("or-", "od-"));
   const wanted = [localStorage.getItem("language"), ...browser];
   chooseLanguage(wanted.find((code) => code in strings) ?? "en-IN");
@@ -354,6 +507,7 @@ async function load() {
   };
   $("mode").textContent = notes[health.mode] ?? "";
   $("mode").hidden = !notes[health.mode];
+  refreshGuardians();
 }
 
 load().catch((problem) => ($("error").textContent = problem.message));

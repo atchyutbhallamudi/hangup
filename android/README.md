@@ -8,8 +8,16 @@ The bars inside the shield show the real loudness of the call, about ten times a
 app cannot hear looks flat. The panel can be hidden while the app keeps listening. It opens again by
 itself when the call turns red or the app cannot check it. Red stays until the call ends.
 
-It sends 8-second clips to `POST /api/analyze` and gets the voice from `POST /api/warning`. The server
-does not need any changes. The wording comes from `static/strings.json`, in 11 languages.
+It uses the live server at https://hangup.onrender.com unless another address is saved under "Advanced
+settings". When a call starts it wakes the server, because a free server sleeps when nobody uses it. No
+sound is sent before the person taps the shield.
+
+Under "Guardians" on the setup screen, one or two family members can be linked with a QR code or a link.
+When a call turns yellow, the panel opens and says that they can read it. Their answer shows up within a
+few seconds, and "scam" turns the panel red. "Try it without a call" also alerts them if it turns yellow
+or red, so tell them first. The main README explains the rules.
+
+It sends 8-second clips to `POST /api/analyze` and gets the voice from `POST /api/warning`. The wording comes from `static/strings.json`, in 11 languages.
 
 **Status:** early version. It caught scripted scams on real calls on two phones (Xiaomi with
 Android 14, Oppo with Android 16).
@@ -47,16 +55,18 @@ the same key, so share that file privately with anyone else who builds the app. 
 2. Run `adb install android/hangup.apk`
 3. Run `adb reverse tcp:8000 tcp:8000`, so the phone can reach the server on your computer.
 4. Start the server with a real key. See the main README.
-5. Open the app, allow the microphone, turn on HangUp in Accessibility and check the server.
+5. Open the app, allow the microphone and turn on HangUp in Accessibility. Under "Advanced settings", save
+   `http://127.0.0.1:8000` as the server address. Clear the box later to go back to the live server.
 6. Turn up the alarm volume. The spoken warning uses it.
 7. Use "Try it without a call" first, then a real call with someone who agrees to be part of the test.
 
 ## Known limits
 
 - The call must be on speaker.
+- Guardians have not been tried on a real phone call yet.
 - Ordinary calls have not been tested yet, so we do not know how often it raises a false alarm.
 - WhatsApp calls have been tested on one phone only.
 - A native speaker has not checked the wording in most languages yet.
 - In India, Google Play Protect may block this app if the APK is opened from a chat or a browser,
   because scammers misuse accessibility services.
-- It allows plain HTTP for testing. Remove `usesCleartextTraffic` once the server has HTTPS.
+- Plain HTTP only works for a test server on `127.0.0.1`. Any other address needs HTTPS.

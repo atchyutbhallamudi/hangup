@@ -1,0 +1,262 @@
+"""Guardians: one or two family members who help when the app is not sure about a call.
+
+They get an alert, a short summary and the script from then on, and they can turn the call red.
+A call lives only in memory, and its words are wiped when it ends.
+"""
+
+import asyncio
+import hmac
+import logging
+import secrets
+import time
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+from collections.abc import Coroutine
+from dataclasses import dataclass, field
+from hashlib import sha256
+
+from app.store import Guardian
+
+MOST_GUARDIANS = 2
+INVITE_SECONDS = 60 * 60
+ANSWER_SECONDS = 60  # after this, the protected person is told to hang up and call back
+CALL_OVER_SECONDS = 45  # no new clip for this long means that the call is over
+FORGET_SECONDS = 10 * 60  # how long guardians can still see how a finished call ended
+FIND_SECONDS = 1  # a slow database must not hold up a warning
+HELP_SECONDS = 5  # after this, guardians get the English words instead of a translation
+
+logger = logging.getLogger("uvicorn.error")
+
+
+class Refused(Exception):
+    """The message is shown to the person."""
+
+
+def fingerprint(key: str) -> str:
+    """Saved instead of the key itself, so a leaked database opens nothing."""
+    return sha256(key.encode()).hexdigest()[:32]
+
+
+@dataclass
+class Call:
+    id: str
+    people: asyncio.Task[list[Guardian]]
+    asked: float | None = None  # when the guardians were first alerted
+    level: str = "low"  # the highest so far
+    reasons: list[str] = field(default_factory=list)
+    before: str = ""  # everything up to the first alert, for the summary
+    lines: list[str] = field(default_factory=list)  # what was said from then on
+    choices: dict[str, tuple[str, bool]] = field(default_factory=dict)  # id: (name, is it a scam)
+    helped: dict[tuple[str, str], str] = field(default_factory=dict)  # summaries and translations
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    timer: asyncio.TimerHandle | None = None
+    over: bool = False
+    hung_up: bool = False  # the phone said so. A call that only went quiet may still go on.
+
+    def answer(self) -> dict | None:
+        """What the protected person's phone should know. None means nobody was asked."""
+        if self.asked is None:
+            return None
+        for wanted, word in ((True, "scam"), (False, "fine")):  # if they disagree, scam wins
+            for name, scam in self.choices.values():
+                if scam is wanted:
+                    return {"answer": word, "name": name}
+        waited = time.monotonic() - self.asked
+        return {"answer": "asked" if waited < ANSWER_SECONDS else "nobody", "name": ""}
+
+    def wipe(self) -> None:
+        self.before = ""
+        self.lines.clear()
+        self.helped.clear()
+
+
+class Guardians:
+    def __init__(self, store, push, briefing, secret: str, wording: dict[str, dict]):
+        self.store = store
+        self.push = push
+        self._briefing = briefing
+        self._secret = secret.encode()
+        self._wording = wording
+        self._calls: dict[str, Call] = {}  # the latest call of each family
+        self._joining = asyncio.Lock()
+        self._background: set[asyncio.Task] = set()
+
+    # Linking
+
+    def _sign(self, text: str) -> str:
+        digest = hmac.digest(self._secret, b"invite:" + text.encode(), "sha256")
+        return urlsafe_b64encode(digest[:18]).decode()
+
+    def invite(self, family: str, ward: str) -> str:
+        """A signed invitation. It works once, for an hour, and even if the server restarts."""
+        name = urlsafe_b64encode(ward.encode()).decode().rstrip("=")
+        text = f"{family}.{int(time.time()) + INVITE_SECONDS}.{secrets.token_urlsafe(9)}.{name}"
+        return f"{text}.{self._sign(text)}"
+
+    async def join(self, invite: str, name: str, language: str) -> tuple[str, str]:
+        """Return the new guardian's secret key and the name of the person they guard."""
+        text, _, signature = invite.rpartition(".")
+        if not hmac.compare_digest(self._sign(text).encode(), signature.encode()):
+            raise Refused("inviteWrong")
+        family, ends, _, ward = text.split(".")
+        if int(ends) < time.time():
+            raise Refused("inviteOld")
+        key = secrets.token_urlsafe(32)
+        guardian = Guardian(
+            id=secrets.token_hex(8),
+            family=family,
+            ward=urlsafe_b64decode(ward + "=" * (-len(ward) % 4)).decode(),
+            name=name,
+            language=language,
+            key=fingerprint(key),
+            invite=fingerprint(text),
+        )
+        async with self._joining:  # one at a time, so two people cannot take the last place
+            if len(await self.store.family(family)) >= MOST_GUARDIANS:
+                raise Refused("inviteFull")
+            if not await self.store.add(guardian):
+                raise Refused("inviteUsed")
+        return key, guardian.ward
+
+    # During a call
+
+    async def hear(self, family: str, call_id: str, heard: str, transcript: str, risk: dict):
+        """Take in one scored clip. Return the guardians' answer so far, or None."""
+        call = self._calls.get(family)
+        if call is None or call.id != call_id:
+            if call:
+                self._forget(family, call)
+            call = self._calls[family] = Call(call_id, self._find(family))
+        if call.hung_up:  # this clip was still on its way
+            return call.answer()
+        if call.timer:
+            call.timer.cancel()
+        call.timer = asyncio.get_running_loop().call_later(
+            CALL_OVER_SECONDS, self._finish, family, call
+        )
+        if call.asked is None:
+            if risk["level"] == "low":
+                return None
+            if call.people.done() and call.people.exception():
+                call.people = self._find(family)
+            if not await asyncio.wait_for(asyncio.shield(call.people), FIND_SECONDS):
+                return None
+            call.asked = time.monotonic()
+        if not call.before:  # the first alert, or the call went on after a long silence
+            call.over = False
+            call.before = transcript
+        if heard:
+            call.lines.append(heard)
+        call.reasons = risk["reasons"] or call.reasons
+        if risk["level"] != "low" and call.level != "high" and risk["level"] != call.level:
+            call.level = risk["level"]
+            self._alert(call)
+        return call.answer()
+
+    def _find(self, family: str) -> asyncio.Task[list[Guardian]]:
+        """Look them up at the start of a call, so that they are known before they are needed."""
+        return self._start(self.store.family(family))
+
+    def _start(self, work: Coroutine) -> asyncio.Task:
+        def done(task: asyncio.Task) -> None:
+            self._background.discard(task)
+            if not task.cancelled() and task.exception():
+                logger.error("Guardians: %s", type(task.exception()).__name__)
+
+        task = asyncio.create_task(work)
+        self._background.add(task)
+        task.add_done_callback(done)
+        return task
+
+    def _alert(self, call: Call) -> None:
+        for person in call.people.result():
+            self._start(self._send(person, "alertRed" if call.level == "high" else "alertAsk"))
+
+    async def _send(self, person: Guardian, kind: str) -> bool:
+        if not person.push:
+            return False
+        words = self._wording[person.language]
+        message = {
+            "title": words[f"{kind}Title"].replace("{ward}", person.ward),
+            "body": words[f"{kind}Body"].replace("{ward}", person.ward),
+        }
+        if await self.push.send(person.push, message):
+            return True
+        # This phone stopped accepting alerts.
+        await self.store.set_alerts(person, "", person.language)
+        return False
+
+    async def send_test(self, person: Guardian) -> bool:
+        return await self._send(person, "alertTest")
+
+    def answer(self, family: str, call_id: str) -> dict | None:
+        call = self._calls.get(family)
+        return call.answer() if call and call.id == call_id else None
+
+    def end(self, family: str, call_id: str) -> None:
+        call = self._calls.get(family)
+        if call and call.id == call_id:
+            call.hung_up = True
+            self._finish(family, call)
+
+    def _finish(self, family: str, call: Call) -> None:
+        call.over = True
+        call.wipe()
+        if call.timer:
+            call.timer.cancel()
+        call.timer = asyncio.get_running_loop().call_later(
+            FORGET_SECONDS, self._forget, family, call
+        )
+
+    def _forget(self, family: str, call: Call) -> None:
+        call.wipe()
+        if call.timer:
+            call.timer.cancel()
+        if self._calls.get(family) is call:
+            del self._calls[family]
+
+    # What a guardian sees and does
+
+    async def read(self, person: Guardian, language: str) -> dict | None:
+        call = self._calls.get(person.family)
+        if call is None or call.asked is None:
+            return None
+        async with call.lock:  # two guardians must not pay for the same translation twice
+            summary, *lines = await asyncio.gather(
+                self._help(call, "summarise", call.before, language),
+                *(self._help(call, "translate", line, language) for line in call.lines),
+            )
+        return {
+            "id": call.id,
+            "level": call.level,
+            "reasons": call.reasons,
+            "summary": summary,
+            "lines": lines,
+            "over": call.over,
+            "choices": [
+                {"name": name, "scam": scam, "you": guardian_id == person.id}
+                for guardian_id, (name, scam) in call.choices.items()
+            ],
+        }
+
+    async def _help(self, call: Call, job: str, text: str, language: str) -> str:
+        """Ask Sarvam once for each text. If that fails, guardians still get the English words."""
+        if not text or (job == "translate" and language == "en-IN"):
+            return text
+        known = (language, f"{job}:{text}")
+        if known not in call.helped:
+            try:
+                work = getattr(self._briefing, job)(text, language)
+                answer = await asyncio.wait_for(work, HELP_SECONDS)
+            except Exception as error:  # a guardian must be able to decide without this
+                logger.error("Guardians could not %s: %s", job, type(error).__name__)
+                return "" if job == "summarise" else text
+            if call.over:
+                return ""
+            call.helped[known] = answer
+        return call.helped[known]
+
+    def decide(self, person: Guardian, call_id: str, scam: bool) -> None:
+        call = self._calls.get(person.family)
+        if call is None or call.id != call_id or call.asked is None or call.over:
+            raise Refused("callOver")
+        call.choices[person.id] = (person.name, scam)

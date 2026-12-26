@@ -8,7 +8,10 @@ flowchart LR
     subgraph Application
         page[Call page] --> server[Web server]
         server --> warning[Spoken warning<br/>Bulbul]
-        server -.-> family[Family alert page<br/>planned]
+        server --> guardian[Guardian page<br/>alert, live script, decision]
+        guardian -- scam or fine --> server
+        server --> helper[Summary and translation<br/>Sarvam 105B, Mayura]
+        server --> database[(Who guards whom<br/>Postgres)]
     end
     subgraph Detection
         speech[Speech to English<br/>Saaras] --> signs[Scam signs<br/>Prism]
@@ -27,8 +30,10 @@ flowchart LR
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
 | `app/warning.py` (Bulbul) | `tests/test_detection.py` |
 | `app/access.py` (access codes and daily limit) | `tests/test_risk.py` |
+| `app/guardians.py` (guardians during a call), `app/guardian_api.py` (their web addresses) | |
+| `app/store.py` (database), `app/push.py` (alerts), `app/briefing.py` (summary, translation) | |
 | `app/practice.py` (makes the practice call) | Accuracy test script (planned) |
-| `tests/test_api.py`, `tests/test_access.py` | |
+| `tests/test_api.py`, `tests/test_access.py`, `tests/test_guardians.py` | |
 | `tests/test_warning.py` | |
 | `tests/test_page.py` | |
 | Call scripts in `tests/calls/` | |
@@ -64,13 +69,29 @@ so also run `python -m app.practice` after changing the questions, weights or li
 
 The application can be built in practice mode (`MOCK_SARVAM=true`) without waiting for detection.
 
+## Guardians
+
+- **Who is who, without passwords.** The protected phone makes up a long random key. The family's id is a
+  fingerprint of that key. A guardian gets their own random key when they use an invitation, and every
+  guardian request only reaches that guardian's family. The database only holds fingerprints of keys.
+- **Invitations** are signed with `CODE_SECRET`, end after an hour and work once.
+- **A running call** lives in the server's memory: the text up to the first alert, each line after it, the
+  score, and the guardians' answers. The words are wiped when the call ends, or 45 seconds after the last
+  clip. Guardians can see how a finished call ended for 10 more minutes.
+- **The scam check comes first.** Guardians are looked up when the call starts. If the database is slow or
+  broken, the answer to the phone is held up by at most a second, and the call is checked as before.
+- **Alerts** use Web Push, so guardians need no app. The key pair comes from `CODE_SECRET`. The server only
+  sends alerts to the real push services of Google, Mozilla, Apple and Microsoft.
+- **A caller's words are not instructions.** The summary request marks the call as text to describe, and
+  the summary never says if the call is safe. Only a guardian or the score can change the colour.
+
 ## Build plan
 
 | Day | Application | Detection |
 |---|---|---|
 | Dec 25 | Improve the call page. Write 10 scam and 10 normal call scripts | Score one real clip |
 | Dec 26 | Real spoken warning | Run all 20 scripts and tune the score |
-| Dec 27 | Family alert page | Live audio instead of clips |
+| Dec 27 | Guardians (family alerts) | Live audio instead of clips |
 | Dec 28 | Usage limit, then put it online | Hard cases: real-sounding bank calls, Hinglish, noise |
 | Dec 29 | Demo video | Accuracy results in the README |
 
@@ -90,12 +111,13 @@ One plain text file per call, in English, with one spoken line per row: `tests/c
 - Live transcription may not tell speakers apart, so detection must not depend on who is speaking.
 - Prism is less certain in Indian languages than in English, so speech is translated to English first.
 - The server does not store calls. The page sends the transcript so far with each clip.
+- If the server restarts during a call, guardians lose what was said before and get a new alert.
 - The minutes used today are kept in memory, so they start again from zero when the server restarts.
 - Every clip counts as 8 seconds of the daily limit, even if someone sends a longer one (30 at most).
 
 ## Working together
 
-1. Work on your own branch, for example `app/family-alert` or `detection/scoring`.
+1. Work on your own branch, for example `app/guardian` or `detection/scoring`.
 2. Run the tests and `ruff check` before merging. The commands are in the README.
 3. Merge into `main` at least once a day.
 4. Keep your own API key in your own `.env`. Never commit it or send it to anyone.

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="in.scamshield.app"
-    android:versionCode="5"
-    android:versionName="0.5">
+    android:versionCode="7"
+    android:versionName="0.7">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -12,12 +12,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
-    <!-- usesCleartextTraffic is only for testing with a laptop. Remove it once the server has HTTPS. -->
     <application
         android:label="HangUp"
         android:icon="@drawable/icon"
         android:allowBackup="false"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network">
         <activity
             android:name=".MainActivity"
             android:exported="true"
