@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -51,6 +52,8 @@ public class ShieldService extends AccessibilityService {
     private static final int QUIET_CLIPS = 2;
     private static final int CALL_ENDED_SECONDS = 3; // a short gap must not clear a red warning
     private static final int GUARDIAN_MS = 2500; // how often to ask what the guardians said
+    private static final int WAKE_AGAIN_MS = 3000;
+    private static final int QUESTION_MS = 30_000; // time to read a question to the caller before it may change
     private static final long DAY = 24L * 60 * 60 * 1000;
     // Loudness in decibels, where 0 is the loudest possible sound. The shield's bars are flat at the
     // first and full at the second. The scale is fixed, so a silent call always looks silent.
@@ -62,7 +65,7 @@ public class ShieldService extends AccessibilityService {
     private AudioManager audio;
     private CallScreen screen; // null when there is no call
     private JSONObject words;
-    private boolean inCall;
+    private volatile boolean inCall;
     private int gone;
     private boolean practice;
 
@@ -74,12 +77,18 @@ public class ShieldService extends AccessibilityService {
     private volatile boolean warned; // the spoken warning has played
     private int quiet;
     private volatile String call = ""; // tells the guardians' phones which call this is
+    private volatile JSONObject scams = new JSONObject(); // names and questions, from the server
 
     // The latest result. Only used on the main thread.
     private String level = "low";
     private boolean heard;
     private boolean silent;
     private List<String> reasons = new ArrayList<>();
+    private JSONObject match; // the reported scam that this call looks like, or null
+    private boolean sure; // false while the match is only a guess
+    private boolean dodged; // the caller avoided the question
+    private JSONObject question; // a safe question for the caller, or null
+    private long questionSince;
     private String guardiansSay = ""; // asked, fine, scam or nobody. Empty if nobody was asked.
     private String guardianName = "";
 
@@ -110,11 +119,16 @@ public class ShieldService extends AccessibilityService {
 
     /** The free server sleeps when nobody uses it, so wake it before the person taps the shield. No sound is sent. */
     private void wakeServer() {
-        try {
-            Api.health(this);
-        } catch (IOException | JSONException error) {
-            Log.w(TAG, "server did not wake up: " + error.getClass().getSimpleName());
-        }
+        long giveUp = SystemClock.elapsedRealtime() + Api.WAKE_MS;
+        do {
+            try {
+                Api.health(this);
+                return;
+            } catch (IOException | JSONException error) { // while it wakes, the host can answer with an error
+                Log.w(TAG, "server is not awake yet: " + error.getClass().getSimpleName());
+            }
+            SystemClock.sleep(WAKE_AGAIN_MS);
+        } while (inCall && SystemClock.elapsedRealtime() < giveUp);
     }
 
     /** Lets the family try the app without a call. */
@@ -142,7 +156,7 @@ public class ShieldService extends AccessibilityService {
             closeScreen();
             return;
         }
-        screen.show(CallScreen.Look.IDLE, "", new ArrayList<>(), null);
+        screen.show(CallScreen.Look.IDLE, "", CallScreen.NO_SCAM, new ArrayList<>(), null);
         screen.hide();
     }
 
@@ -153,10 +167,15 @@ public class ShieldService extends AccessibilityService {
         alarmed = false;
         warned = false;
         call = Api.randomId(16);
+        scams = new JSONObject();
         level = "low";
         heard = false;
         silent = false;
         reasons = new ArrayList<>();
+        match = null;
+        sure = false;
+        dodged = false;
+        question = null;
         guardiansSay = "";
         guardianName = "";
         listening = true;
@@ -238,8 +257,17 @@ public class ShieldService extends AccessibilityService {
         }
     }
 
+    private void fetchScams() {
+        try {
+            scams = Api.scams(this);
+        } catch (IOException | JSONException error) { // until the next clip, scams have their English names
+            Log.w(TAG, "no scam names: " + error.getClass().getSimpleName());
+        }
+    }
+
     private void analyse(byte[] sound, int mine) {
         if (mine != session) return;
+        if (scams.length() == 0) new Thread(this::fetchScams).start(); // the clip does not wait for this
         long began = SystemClock.elapsedRealtime();
         try {
             JSONObject answer = Api.analyze(this, wav(sound), transcript, call);
@@ -262,7 +290,10 @@ public class ShieldService extends AccessibilityService {
                 level = found;
                 heard = anyWords;
                 silent = noSound;
+                dodged |= risk.optBoolean("dodged");
+                if (dodged) signs.add(0, word("avoided"));
                 if (!alarmed || found.equals("high")) reasons = signs; // red keeps the reasons it came with
+                hearScam(risk, found.equals("high"));
                 showRisk();
                 if (first) vibrate();
             });
@@ -273,6 +304,41 @@ public class ShieldService extends AccessibilityService {
         }
         // If the spoken warning failed last time, this tries again.
         if (alarmed && !warned && mine == session) speakWarning(mine);
+    }
+
+    private void hearScam(JSONObject risk, boolean certain) {
+        JSONObject found = risk.optJSONObject("match");
+        if (found != null && (certain || !sure)) {
+            match = found;
+            sure = certain;
+        }
+        JSONObject ask = risk.optJSONObject("ask");
+        long now = SystemClock.elapsedRealtime();
+        if (ask == null || question != null && (now - questionSince < QUESTION_MS
+                || ask.optString("id").equals(question.optString("id")))) return;
+        question = ask;
+        questionSince = now;
+    }
+
+    /** For the panel: a label, the scam's name, its news source, and the question to ask. Empty if unknown. */
+    private List<String> aboutScam(CallScreen.Look look) {
+        String label = "";
+        String name = "";
+        String source = "";
+        if (match != null) {
+            label = word(sure ? "knownScam" : "couldBe");
+            name = inLanguage("names", match.optString("id"), match.optString("name"));
+            if (!match.isNull("publisher")) source = word("inTheNews") + ": " + match.optString("publisher");
+        }
+        boolean asking = look == CallScreen.Look.CAREFUL && question != null;
+        return Arrays.asList(label, name, source, asking
+                ? inLanguage("questions", question.optString("id"), question.optString("text")) : "");
+    }
+
+    private String inLanguage(String group, String id, String english) {
+        JSONObject all = scams.optJSONObject(group);
+        JSONObject one = all == null ? null : all.optJSONObject(id);
+        return one == null ? english : one.optString(Api.language(this), english);
     }
 
     /** Returns true only the first time, so the phone vibrates once. */
@@ -359,7 +425,9 @@ public class ShieldService extends AccessibilityService {
         boolean opens = urgent && look != screen.look();
         // Red has no button, so nobody can turn the warning off by mistake. Practice still needs one.
         boolean noButton = look == CallScreen.Look.SCAM && !practice;
-        screen.show(look, hint, reasons, noButton ? null : word(listening ? "stop" : "start"));
+        boolean warns = look == CallScreen.Look.SCAM || look == CallScreen.Look.CAREFUL;
+        screen.show(look, hint, warns ? aboutScam(look) : CallScreen.NO_SCAM, reasons,
+                noButton ? null : word(listening ? "stop" : "start"));
         if (opens) screen.open();
     }
 

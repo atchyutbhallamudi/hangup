@@ -4,7 +4,8 @@ const QUIET_MS = 5000; // and when there is no call
 const $ = (id) => document.getElementById(id);
 const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
 let strings = {};
-let reasons = {}; // the warning signs in every language, from the call page's wording
+let page = {}; // the call page's wording, for the warning signs
+let scams = {}; // the names of reported scams, from scams.json
 let language = "en-IN";
 
 // What the page shows. Change these values, then call render().
@@ -84,8 +85,11 @@ function render() {
     $("call-words").hidden = call.over;
     $("summary-box").hidden = !call.summary;
     setText($("summary"), call.summary);
-    $("signs-box").hidden = !call.reasons.length;
-    setList($("signs"), call.reasons.map((reason) => reasons[language]?.[reason] ?? reason));
+    const signs = call.reasons.map((reason) => page[language].reasons[reason] ?? reason);
+    if (call.dodged) signs.unshift(page[language].avoided);
+    $("signs-box").hidden = !signs.length;
+    setList($("signs"), signs);
+    renderMatch(call.match);
     setList($("lines"), call.lines);
 
     const mine = call.choices.find((choice) => choice.you);
@@ -106,6 +110,22 @@ function render() {
   $("alerts-on").hidden = on || !canAlert || isIphone;
   $("alerts-test").hidden = !on || isIphone;
   setText($("alerts-note"), note && words(note));
+}
+
+/** The reported scam that the call looks like, with the news story about it. */
+function renderMatch(match) {
+  $("match").hidden = !match;
+  if (!match) return;
+  setText($("match-label"), match.sure ? page[language].knownScam : page[language].couldBe);
+  // A scam that is newer than this page only has its English name.
+  setText($("match-name"), scams.names?.[match.id]?.[language] ?? match.name);
+  $("match-source").hidden = !match.url;
+  if (!match.url) return;
+  setText($("in-the-news"), page[language].inTheNews);
+  const link = $("match-source").querySelector("a");
+  const day = new Date(match.date).toLocaleDateString(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" });
+  setText(link, `${match.publisher}, ${day}`);
+  link.href = match.url;
 }
 
 async function look() {
@@ -239,9 +259,11 @@ $("language").addEventListener("change", async ({ target }) => {
 
 async function load() {
   const read = async (path) => (await fetch(path)).json();
-  const [mine, page] = await Promise.all([read("strings.json"), read("../strings.json")]);
-  strings = mine;
-  reasons = Object.fromEntries(Object.entries(page).map(([code, { reasons }]) => [code, reasons]));
+  [strings, page, scams] = await Promise.all([
+    read("strings.json"),
+    read("../strings.json"),
+    read("../scams.json").catch(() => ({})), // without it, scams have their English names
+  ]);
   for (const code of Object.keys(strings)) {
     const plain = code.slice(0, 2).replace("od", "or");
     const name = new Intl.DisplayNames(plain, { type: "language" }).of(plain);

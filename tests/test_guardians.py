@@ -5,6 +5,7 @@ import json
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
@@ -35,9 +36,12 @@ SUBSCRIPTION = {
     "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
     "keys": {"p256dh": "key", "auth": "auth"},
 }
-LOW = {"level": "low", "reasons": []}
-MEDIUM = {"level": "medium", "reasons": ["Claims to be from an authority"]}
-HIGH = {"level": "high", "reasons": ["Asks for money"]}
+NOTHING = {"reasons": [], "match": None, "dodged": False}
+LOW = {**NOTHING, "level": "low"}
+MEDIUM = {**NOTHING, "level": "medium", "reasons": ["Claims to be from an authority"]}
+HIGH = {**NOTHING, "level": "high", "reasons": ["Asks for money"]}
+SCAM = {"id": "sim-block", "name": "Fake call saying your phone number will be blocked"}
+OTHER_SCAM = {"id": "kyc-update", "name": "Fake bank call asking you to update KYC"}
 
 
 class FakePush:
@@ -259,6 +263,20 @@ def test_a_guardian_decides(server, say):
     assert look(server.client, key)["choices"] == [{"name": "Ravi", "scam": True, "you": True}]
 
 
+def test_guardians_see_the_name_of_the_scam(server, say):
+    key = join(server.client)
+    say("Your number has a problem.", MEDIUM)
+    call = look(server.client, key)
+    assert call["match"] is None and call["dodged"] is False
+    say("It will be blocked.", {**MEDIUM, "match": OTHER_SCAM})
+    assert look(server.client, key)["match"] == {**OTHER_SCAM, "sure": False}
+    say("Pay now.", {**HIGH, "match": SCAM, "dodged": True})
+    say("Hello?", {**MEDIUM, "match": OTHER_SCAM})  # a guess does not replace a sure answer
+    say("Hello?", HIGH)
+    call = look(server.client, key)
+    assert call["match"] == {**SCAM, "sure": True} and call["dodged"] is True
+
+
 def test_if_guardians_disagree_scam_wins(server, say):
     first, second = join(server.client, "Ravi"), join(server.client, "Priya")
     say("Your account has a problem.", MEDIUM)
@@ -314,6 +332,29 @@ def test_other_families_see_nothing(server, say):
     assert told == {"guardians": None}
     server.client.post(f"/api/calls/{CALL}/end", headers=OTHER_PHONE)
     assert say("Hello?", MEDIUM)["answer"] == "asked"
+
+
+def test_a_slow_call_does_not_hold_up_another_family(server, say, monkeypatch):
+    async def translate(line, _):
+        if "slow" in line:
+            await asyncio.sleep(30)
+        return f"translated {line}"
+
+    monkeypatch.setattr(server.service._briefing, "translate", translate)
+    monkeypatch.setattr(rules, "HELP_SECONDS", 0.5)
+    slow, quick = join(server.client), join(server.client, phone=OTHER_PHONE)
+    for number in range(8):
+        say(f"slow {number}", MEDIUM)
+    say("Hello.", MEDIUM, phone=OTHER_PHONE)
+    with ThreadPoolExecutor() as both:
+        first = both.submit(look, server.client, slow, "te-IN")
+        time.sleep(0.1)
+        assert look(server.client, quick, "te-IN")["lines"] == ["translated Hello."]
+        assert not first.done()
+        assert first.result()["lines"][0] == "slow 0"
+    call = server.service._calls[fingerprint(PHONE["X-Phone-Key"])]
+    tried = [text for _, text in call.failed if text.startswith("translate")]
+    assert rules.MOST_HELPERS <= len(tried) < 8  # the lines that only waited can try again at once
 
 
 def test_the_words_are_wiped_when_the_call_ends(server, say):

@@ -67,6 +67,9 @@ final class CallScreen {
         }
     }
 
+    /** No reported scam and no question. See show(). */
+    static final List<String> NO_SCAM = Arrays.asList("", "", "", "");
+
     private static final int SIDE = 10;
     private static final int PANEL_TOP = 40;
     private static final int TAB_TOP = 196;
@@ -82,6 +85,7 @@ final class CallScreen {
     private static final float SMALLEST_TITLE = 26;
     private static final float SMALLEST_TAB_TEXT = 10;
     private static final float SMALLEST_SHRINK = 0.6f;
+    private static final float EASY_SHRINK = 0.85f; // below this, a guessed name is not worth smaller text
     private static final int OPEN_MS = 500;
     private static final int CLOSE_MS = 380;
     private static final int FADE_MS = 250;
@@ -105,6 +109,13 @@ final class CallScreen {
     private final ImageView chevron;
     private final TextView title;
     private final TextView hint;
+    private final LinearLayout about;
+    private final TextView scamLabel;
+    private final TextView scamName;
+    private final TextView scamSource;
+    private final LinearLayout ask;
+    private final TextView askLabel;
+    private final TextView question;
     private final LinearLayout advice;
     private final LinearLayout signs;
     private final Button act;
@@ -158,6 +169,26 @@ final class CallScreen {
         title.setBreakStrategy(LineBreaker.BREAK_STRATEGY_BALANCED);
         title.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         hint = text(18, 1.4f, Typeface.DEFAULT);
+        about = column();
+        scamLabel = text(16, 1.35f, Typeface.DEFAULT);
+        scamName = text(20, 1.3f, Typeface.DEFAULT_BOLD);
+        scamSource = text(15, 1.35f, Typeface.DEFAULT);
+        about.addView(scamLabel, below(0));
+        about.addView(scamName, below(0));
+        about.addView(scamSource, below(2));
+        ask = column();
+        askLabel = text(16, 1.35f, Typeface.DEFAULT);
+        askLabel.setText(word("sayThis"));
+        question = text(20, 1.3f, Typeface.DEFAULT_BOLD);
+        question.setPadding(dp(14), dp(10), dp(14), dp(10));
+        // A speech bubble, because these are words for the person to say.
+        GradientDrawable bubble = Style.round(context, Color.WHITE, 0);
+        float corner = dp(16);
+        float sharp = dp(3);
+        bubble.setCornerRadii(new float[] {corner, corner, corner, corner, corner, corner, sharp, sharp});
+        question.setBackground(bubble);
+        ask.addView(askLabel, below(0));
+        ask.addView(question, below(4));
         advice = column();
         signs = column();
         signs.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -176,6 +207,8 @@ final class CallScreen {
         panel.addView(top, wide);
         panel.addView(title, below(6));
         panel.addView(hint, below(10));
+        panel.addView(about, below(12));
+        panel.addView(ask, below(12));
         panel.addView(advice, below(12));
         panel.addView(signs, below(14));
         panel.addView(act, below(16));
@@ -187,7 +220,7 @@ final class CallScreen {
         WindowManager.LayoutParams tabPlace = place(ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.RIGHT);
         tabPlace.y = dp(TAB_TOP);
         panelPlace = place(ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        show(Look.IDLE, "", new ArrayList<>(), null);
+        show(Look.IDLE, "", NO_SCAM, new ArrayList<>(), null);
         windows.addView(tabWindow, tabPlace);
         windows.addView(panelWindow, panelPlace);
     }
@@ -202,10 +235,13 @@ final class CallScreen {
         return look;
     }
 
-    /** Changes the words and colours. It never opens or closes the panel. A null button hides it. */
-    void show(Look next, String hintText, List<String> found, String button) {
+    /**
+     * Changes the words and colours. It never opens or closes the panel. A null button hides it.
+     * The scam has a label, a name, a news source and a question for the caller. Empty ones are left out.
+     */
+    void show(Look next, String hintText, List<String> scam, List<String> found, String button) {
         // Every clip brings an answer, mostly the same one. Redrawing it would make a screen reader repeat it.
-        List<Object> content = Arrays.asList(next, hintText, found, button);
+        List<Object> content = Arrays.asList(next, hintText, scam, found, button);
         if (content.equals(shown)) return;
         shown = content;
         Look before = look;
@@ -224,11 +260,26 @@ final class CallScreen {
                 : next == Look.SCAM ? list("highAdvice") : new ArrayList<>();
         String big = next == Look.WAITING ? word("listening") : next == Look.CAREFUL ? word("medium")
                 : next == Look.SCAM ? steps.remove(0) : next == Look.OFF ? word("notProtected") : word("low");
-        status.setText(next == Look.SCAM ? word("high") : next == Look.OFF ? "HangUp" : word("status"));
+        // A yellow call can have a lot to say, so its title then moves up next to the shield.
+        boolean busy = next == Look.CAREFUL && !(scam.get(1).isEmpty() && scam.get(3).isEmpty());
+        status.setText(busy ? big : next == Look.SCAM ? word("high") : next == Look.OFF ? "HangUp" : word("status"));
+        status.setTypeface(busy ? Typeface.DEFAULT_BOLD : Style.MEDIUM);
+        status.setTag(new float[] {busy ? 22 : 16, 1.25f});
         title.setText(big);
+        title.setVisibility(busy ? View.GONE : View.VISIBLE);
+        act.setMinHeight(dp(busy ? 48 : 60));
         hint.setText(hintText);
         hint.setVisibility(hintText.isEmpty() ? View.GONE : View.VISIBLE);
-        for (TextView view : new TextView[] {status, title, hint}) view.setTextColor(next.ink);
+        scamLabel.setText(scam.get(0));
+        scamLabel.setVisibility(busy ? View.GONE : View.VISIBLE);
+        scamName.setText(busy && !scam.get(1).isEmpty() ? scam.get(0) + ": " + scam.get(1) : scam.get(1));
+        scamName.setTag(new float[] {busy ? 17 : 20, 1.3f});
+        scamSource.setText(scam.get(2));
+        question.setText(scam.get(3));
+        if (question.length() > 0) steps.add(0, word("ifTheyRefuse"));
+        for (TextView view : new TextView[] {status, title, hint, scamLabel, scamName, scamSource, askLabel}) {
+            view.setTextColor(next.ink);
+        }
         chevron.setImageTintList(ColorStateList.valueOf(next.ink));
         panelShield.show(next.mark, next.ink);
 
@@ -311,9 +362,10 @@ final class CallScreen {
     }
 
     /**
-     * Long languages: shrink the title to two lines, then drop the last reasons, so the panel never
-     * reaches the phone's own call buttons. If the person uses very large text and it still does not
-     * fit, all the text shrinks a little.
+     * Long languages: shrink the title to two lines, then leave out what matters least, so the panel
+     * never reaches the phone's own call buttons. The reasons go first, then the news source, then "ask
+     * your family" while there is a question to ask. If it still does not fit, all the text shrinks a
+     * little, and a guessed name goes before the text gets hard to read.
      */
     void fit() {
         Point screen = new Point();
@@ -324,11 +376,18 @@ final class CallScreen {
         int lowest = sideways ? screen.y : Math.min(dp(LOWEST), screen.y - dp(CALL_BUTTONS));
         int room = lowest - top;
 
+        about.setVisibility(scamName.length() == 0 ? View.GONE : View.VISIBLE);
+        scamSource.setVisibility(scamSource.length() == 0 ? View.GONE : View.VISIBLE);
+        boolean asking = question.length() > 0;
+        ask.setVisibility(asking ? View.VISIBLE : View.GONE);
+        View last = advice.getChildAt(advice.getChildCount() - 1);
+        if (last != null) last.setVisibility(View.VISIBLE);
+
         shrink = 1;
         resize(panel);
         titleSize = look == Look.SCAM ? 44 : 28;
         sizeTitle();
-        while (titleSize > SMALLEST_TITLE && titleTooBig(width)) {
+        while (title.getVisibility() == View.VISIBLE && titleSize > SMALLEST_TITLE && titleTooBig(width)) {
             titleSize -= 2;
             sizeTitle();
         }
@@ -337,8 +396,14 @@ final class CallScreen {
             if (signs.getChildCount() == 1) signs.removeAllViews(); // only the heading is left
             signs.setVisibility(signs.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         }
+        if (height(width) > room) scamSource.setVisibility(View.GONE);
+        if (asking && height(width) > room) last.setVisibility(View.GONE);
         while (height(width) > room && shrink > SMALLEST_SHRINK) {
             shrink -= 0.05f;
+            if (shrink < EASY_SHRINK && look == Look.CAREFUL && about.getVisibility() == View.VISIBLE) {
+                about.setVisibility(View.GONE);
+                shrink = 1;
+            }
             resize(panel);
             sizeTitle();
         }
@@ -350,9 +415,9 @@ final class CallScreen {
         if (panelWindow.getParent() != null) windows.updateViewLayout(panelWindow, panelPlace);
         float unit = context.getResources().getDisplayMetrics().density;
         Log.i(ShieldService.TAG, String.format(java.util.Locale.ROOT,
-                "panel %.0f to %.0f dp, limit %.0f, screen %.0f, title %.0f, reasons %d, shrink %.2f",
+                "panel %.0f to %.0f dp, limit %.0f, screen %.0f, title %.0f, reasons %d, name %b, shrink %.2f",
                 top / unit, (top + panelPlace.height) / unit, lowest / unit, screen.y / unit, titleSize,
-                Math.max(0, signs.getChildCount() - 1), shrink));
+                Math.max(0, signs.getChildCount() - 1), about.getVisibility() == View.VISIBLE, shrink));
     }
 
     private int height(int width) {

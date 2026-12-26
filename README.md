@@ -17,7 +17,9 @@ so expect worse results on real calls.
    demand secrecy?" It also compares the call with 20 kinds of scam, most of them from news reports.
 4. `app/risk.py` combines the answers into one risk score, with reasons.
 5. When the risk is high, **Bulbul** (`bulbul:v4-flash`) speaks a warning.
-6. When the app is not sure, it asks the person's **guardians**. See below.
+6. When the app is not sure, it suggests something safe to say, such as "I will come to your office or
+   branch tomorrow and do it there." It also asks the person's **guardians**. See below.
+7. If the call matches a known scam, the screen shows its name and the news report behind it.
 
 See [docs/architecture.md](docs/architecture.md) for the design, who owns which files, and the build plan.
 
@@ -119,13 +121,22 @@ far). It returns:
     "score": 0.919,
     "level": "high",
     "signals": { "authority": 0.95, "threat": 0.03, "secrecy": 0.95, "payment": 0.03, "credentials": 0.03, "trick": 0.95 },
-    "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up", "Seems to be tricking you for money or details"]
+    "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up", "Seems to be tricking you for money or details"],
+    "match": null,
+    "ask": null,
+    "dodged": false
   }
 }
 ```
 
 `level` is `low`, `medium` or `high`. `POST /api/analyze-text` takes `{"text": "..."}` and returns only
 `risk`. `POST /api/warning` takes `{"language": "hi-IN"}` and returns `text` and `audio`.
+
+`match` is the scam that the call looks like: `id`, English `name`, `publisher`, `date` and `url`. The last
+three are `null` if the scam has no news report. Below `high` it is only a guess, so the screens say "It
+could be". `ask` is a safe thing to say to the caller (`id` and English `text`), and is only there when
+`level` is `medium`. `dodged` is `true` if the caller then avoided it. `GET /scams.json` has the names and
+the questions in all 11 languages, by `id`.
 
 When `GET /api/health` returns `"needs_code": true`, send the access code with these three requests in an
 `X-Access-Code` header. The server answers `401` if the code does not work and `429` if it has no minutes
