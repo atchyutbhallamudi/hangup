@@ -36,7 +36,7 @@ body:not([data-view="idle"]) #languages { flex-wrap: nowrap; overflow-x: auto; s
 
 .notice { background: #fff4d6; color: var(--ink); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
 #hint { white-space: pre-line; }
-#hint, #error { overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 600; border: 2px solid #a65b00; }
+#hint, #error, #guardian-says { overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 600; border: 2px solid #a65b00; }
 
 #panel { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word; gap: 1rem; padding: 1rem 0 0.5rem; }
 #status { display: flex; gap: 0.6rem; align-items: center; font-weight: 600; }
@@ -61,6 +61,14 @@ button:disabled { opacity: 0.5; cursor: default; }
 #code-form button { min-height: 3.5rem; font-size: 1.3rem; }
 :focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
 body[data-view="high"] :focus-visible { outline-color: #fff; }
+
+#guardian-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+#guardian-list li { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; justify-content: space-between; overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 600; }
+#guardian-list small { flex: 1; color: #8c1d18; }
+#guardian-form, #invitation { display: grid; gap: 0.6rem; }
+#guardian-form label { font-weight: 700; }
+#guardian-form input { font: inherit; min-width: 0; padding: 0.7rem 0.9rem; border: 2px solid var(--ink); border-radius: 0.75rem; }
+#qr { width: min(100%, 17rem); justify-self: center; }
 
 .paper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; background: var(--paper); color: var(--ink); border-radius: 1rem; padding: 1.25rem; }
 body[data-view="high"] .paper :focus-visible { outline-color: #2f6fed; }

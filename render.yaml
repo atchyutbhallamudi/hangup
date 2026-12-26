@@ -11,10 +11,13 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /api/health
     envVars:
-      # Render asks for these two when you first set it up. Never write them in this file.
+      # Render asks for these, and for DATABASE_URL, when you first set it up. Never write them in this file.
       - key: SARVAM_API_KEY
         sync: false
       - key: ADMIN_PASSWORD
+        sync: false
+      # A Postgres database for the guardians. Leave it empty to switch guardians off.
+      - key: DATABASE_URL
         sync: false
       # Render makes this one up and keeps it, so nobody has to see it.
       - key: CODE_SECRET

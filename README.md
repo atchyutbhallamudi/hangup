@@ -17,6 +17,7 @@ so expect worse results on real calls.
    demand secrecy?"
 4. `app/risk.py` combines the answers into one risk score, with reasons.
 5. When the risk is high, **Bulbul** (`bulbul:v4-flash`) speaks a warning.
+6. When the app is not sure, it asks the person's **guardians**. See below.
 
 See [docs/architecture.md](docs/architecture.md) for the design, who owns which files, and the build plan.
 
@@ -54,7 +55,7 @@ answers and a saved voice, which costs nothing.
 
 - **Switch someone off:** add their name to `BLOCKED_CODES`, with commas between names, and restart the
   server. The admin page lists the names that are switched off.
-- **Cancel every code:** change `CODE_SECRET`.
+- **Cancel every code:** change `CODE_SECRET`. Guardians must then turn on their alerts again.
 - **Lost a code?** The same name and minutes always give the same code.
 - **The daily limit is approximate.** It starts again at midnight in India, and also whenever the server
   restarts. On a free host that sleeps when nobody uses it, that can be several times a day. Every clip
@@ -66,12 +67,43 @@ The server keeps no list of codes. Each code carries its own name, minutes and s
 To make the practice call again after changing its lines, the questions or a warning message, run
 `.venv\Scripts\python -m app.practice`. This uses a few credits.
 
+## Guardians
+
+A red call gives a warning at once. A yellow one means the app is not sure, and then a family member can
+decide. The protected person links one or two guardians beforehand.
+
+1. On the call page or in the Android app, choose to add a guardian. It shows a QR code and a link that
+   work once, for one hour.
+2. The guardian opens it on their own phone, types their name and turns on alerts. There is no app to
+   install and no password.
+3. When a call turns yellow, the guardian gets an alert. Their page shows a short summary by Sarvam 105B,
+   then every new line of the call, translated into their language.
+4. They tap **It is a scam** or **It looks fine**. "Scam" turns the protected phone red, with the spoken
+   warning.
+
+The rules behind it:
+
+- Red never waits for a guardian, and "It looks fine" never stops a later red warning.
+- If two guardians disagree, "scam" wins.
+- If nobody answers within a minute, the person is told to hang up and call back on a number they know.
+- The protected phone says when guardians can read the call. They cannot read a call that never
+  turned yellow or red.
+- If the guardian part breaks, calls are still checked as before.
+
+On an iPhone, alerts only work after the page is added to the Home Screen. We have not tested an iPhone.
+
+`DATABASE_URL` holds the address of a Postgres database, which remembers who guards whom. Without it,
+guardians work on your own computer until the server stops, and are switched off on a server that asks
+for access codes.
+
 ## Check your changes
 
 ```powershell
 .venv\Scripts\python -m pytest
 .venv\Scripts\python -m ruff check .
 ```
+
+One test needs a Postgres database. It is skipped unless `TEST_DATABASE_URL` holds the address of one.
 
 ## The data the page and server share
 
@@ -99,9 +131,19 @@ When `GET /api/health` returns `"needs_code": true`, send the access code with t
 `X-Access-Code` header. The server answers `401` if the code does not work and `429` if it has no minutes
 left today. `GET /api/code` checks a code without using any minutes.
 
+If the server has guardians, `GET /api/health` returns `"guardians": true`. To use them, send a long random
+key that only this phone knows in an `X-Phone-Key` header, and a new `call` id for each call as a form
+field of `/api/analyze`. The answer then has `guardians`: `null` if nobody was asked, or `answer` (`asked`,
+`fine`, `scam` or `nobody`) and the guardian's `name`. [app/guardian_api.py](app/guardian_api.py) has the
+other requests.
+
 ## Privacy and limits
 
 - Audio goes to Sarvam AI for processing. This app does not save recordings or transcripts.
+- When a call turns yellow or red, linked guardians can read a summary and what is said from then on. The
+  server keeps this in memory only and wipes it when the call ends.
+- The database holds the names people typed, the guardian's language, where to send their alerts, and
+  fingerprints of the secret keys. It holds nothing about calls.
 - Test with scripted calls. Do not record real people without their consent.
 - Phones generally do not let apps listen to calls, so the call must be on speaker near the device.
 - It can miss scams and raise false alarms. It is an aid, not a guarantee.
@@ -118,16 +160,20 @@ research. Its data is not in this repo.
 
 1. Sign in to Render with GitHub, then choose **New > Blueprint** and connect this repo.
 2. Type any Blueprint name and keep the branch as `main`.
-3. Render asks for two values. Paste your Sarvam key into `SARVAM_API_KEY`, and make up an
-   `ADMIN_PASSWORD` of 12 or more characters. Render makes `CODE_SECRET` by itself.
+3. Render asks for three values. Paste your Sarvam key into `SARVAM_API_KEY`, and make up an
+   `ADMIN_PASSWORD` of 12 or more characters. For guardians, make a free database at
+   [Neon](https://neon.com) and paste its connection string into `DATABASE_URL`. Render makes
+   `CODE_SECRET` by itself.
 4. Choose **Deploy Blueprint** and wait until the service says **Live**.
 5. Open the service's `onrender.com` address, add `/admin`, and make the first access code.
 
 - Do not set `OPEN_ACCESS` there, or anyone with the link could spend your Sarvam credits.
+- If the server was already running before guardians were added, Render does not ask for `DATABASE_URL`.
+  Add it by hand on the service's **Environment** page.
 - To switch a code off, add `BLOCKED_CODES` on the service's **Environment** page.
 - The free server sleeps after 15 minutes without visitors, and the next visit takes about a minute to
   wake it. Open the page a few minutes before you show it to anyone.
 
-On another host, set the same three values and use the start command from `render.yaml`. Run one copy
-only, because each copy counts the daily minutes separately. Use HTTPS, because browsers block the
+On another host, set the same four values and use the start command from `render.yaml`. Run one copy
+only, because each copy counts the daily minutes and keeps the running calls separately. Use HTTPS, because browsers block the
 microphone without it.

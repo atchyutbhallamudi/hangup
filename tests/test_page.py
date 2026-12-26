@@ -9,6 +9,7 @@ from app.warning import WARNINGS
 STATIC = Path(__file__).parent.parent / "static"
 STRINGS = json.loads((STATIC / "strings.json").read_text(encoding="utf-8"))
 ENGLISH = STRINGS["en-IN"]
+GUARDIAN = json.loads((STATIC / "guardian" / "strings.json").read_text(encoding="utf-8"))
 
 
 def test_page_has_every_warning_language():
@@ -37,6 +38,23 @@ def test_every_language_has_all_the_wording():
             assert text, (language, key)
             if isinstance(text, list):
                 assert len(text) == len(ENGLISH[key]), (language, key)
+
+
+def test_the_guardian_page_has_all_the_wording():
+    """A missing sentence here would silently stop an alert."""
+    assert GUARDIAN.keys() == STRINGS.keys()
+    for language, words in GUARDIAN.items():
+        assert words.keys() == GUARDIAN["en-IN"].keys(), language
+        assert all(words.values()), language
+
+
+def test_names_stay_in_every_translation():
+    for wording in (STRINGS, GUARDIAN):
+        for language, words in wording.items():
+            for key, english in wording["en-IN"].items():
+                if isinstance(english, str):
+                    names, kept = (re.findall(r"{\w+}", text) for text in (english, words[key]))
+                    assert sorted(kept) == sorted(names), (language, key)
 
 
 def test_every_reason_is_translated():

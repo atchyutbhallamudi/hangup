@@ -14,6 +14,7 @@ def test_health_reports_mock_mode():
         "status": "ok",
         "mode": "mock",
         "needs_code": False,
+        "guardians": True,
     }
 
 

@@ -2,7 +2,9 @@
 
 import asyncio
 import hmac
+import json
 import logging
+import secrets
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -14,11 +16,17 @@ from pydantic import BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
 from app.access import Usage, Visitor, make_code, read_code
-from app.config import load_settings
+from app.briefing import BriefingService, MockBriefingService
+from app.config import Settings, load_settings
+from app.guardian_api import Family, make_router
+from app.guardians import Guardians
+from app.push import Push
 from app.risk import score_risk
 from app.sarvam import DetectionService, MockDetectionService
+from app.store import MemoryStore, PostgresStore
 from app.warning import WARNINGS, MockWarningService, WarningService
 
+STATIC = Path(__file__).parent.parent / "static"
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 MAX_TRANSCRIPT_CHARS = 12_000
 WRONG_PASSWORD_SECONDS = 1
@@ -37,6 +45,23 @@ elif settings.api_key:
     voice = WarningService(settings.api_key, settings.tts_model)
 else:
     detection = voice = None
+
+
+def start_guardians(settings: Settings) -> Guardians | None:
+    """None switches guardians off. A public server needs a database, or it would forget them."""
+    if settings.database_url and not settings.mock:
+        store = PostgresStore(settings.database_url)
+    elif not settings.needs_code:
+        store = MemoryStore()
+    else:
+        return None
+    secret = settings.code_secret or secrets.token_urlsafe(32)
+    briefing = MockBriefingService() if settings.mock else BriefingService(settings.api_key)
+    wording = json.loads((STATIC / "guardian" / "strings.json").read_text("utf-8"))
+    return Guardians(store, Push(secret), briefing, secret, wording)
+
+
+guardians = start_guardians(settings)
 
 
 class ScriptIn(BaseModel):
@@ -122,7 +147,12 @@ async def network_error(_: Request, error: HTTPError) -> JSONResponse:
 @app.get("/api/health")
 async def health() -> dict:
     mode = "mock" if settings.mock else "live" if settings.api_key else "missing_key"
-    return {"status": "ok", "mode": mode, "needs_code": settings.needs_code}
+    return {
+        "status": "ok",
+        "mode": mode,
+        "needs_code": settings.needs_code,
+        "guardians": guardians is not None,
+    }
 
 
 @app.get("/api/code")
@@ -152,13 +182,29 @@ async def usage_today(body: AdminIn) -> dict:
     return {"people": people, "blocked": sorted(settings.blocked)}
 
 
+async def ask_guardians(family: str, call: str, heard: str, transcript: str, risk: dict):
+    """Whatever goes wrong here, the person on the call must still get the app's own warning."""
+    if not (guardians and family and call):
+        return None
+    try:
+        return await guardians.hear(family, call, heard, transcript, risk)
+    except Exception as error:
+        logger.error("Guardians: %s", type(error).__name__)
+        return None
+
+
 @app.post("/api/analyze")
 async def analyze(
     person: AnyVisitor,
+    family: Family,
     file: Annotated[UploadFile, File()],
     history: Annotated[str, Form()] = "",
+    call: Annotated[str, Form(pattern=r"^([A-Za-z0-9-]{16,64})?$")] = "",
 ) -> dict:
-    """Score one clip (30 seconds or less) together with everything said before it."""
+    """Score one clip (30 seconds or less) together with everything said before it.
+
+    With an X-Phone-Key header and a call id, the phone's guardians can help if it is yellow or red.
+    """
     detector = ready(detection)
     audio = await file.read(MAX_AUDIO_BYTES + 1)
     if not audio:
@@ -172,12 +218,13 @@ async def analyze(
     text, language = await detector.transcribe(audio, content_type, history)
     transcript = "\n".join(part for part in (history.strip(), text) if part)
     transcript = transcript[-MAX_TRANSCRIPT_CHARS:]
-    signals = await detector.detect_signals(transcript) if transcript else {}
+    risk = score_risk(await detector.detect_signals(transcript) if transcript else {})
     return {
         "text": text,
         "language": language,
         "transcript": transcript,
-        "risk": score_risk(signals),
+        "risk": risk,
+        "guardians": await ask_guardians(family, call, text, transcript, risk),
     }
 
 
@@ -199,4 +246,5 @@ async def warning(_: AnyVisitor, body: WarningIn) -> dict:
     return {"text": WARNINGS[body.language][1], "audio": audio}
 
 
-app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "static", html=True))
+app.include_router(make_router(guardians, visitor))
+app.mount("/", StaticFiles(directory=STATIC, html=True))

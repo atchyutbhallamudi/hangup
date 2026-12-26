@@ -1,0 +1,514 @@
+"""Guardians: linking, alerts, the live script, and what the protected phone is told."""
+
+import asyncio
+import json
+import os
+import threading
+import time
+from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from types import SimpleNamespace
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from py_vapid import b64urlencode
+from pywebpush import WebPushException
+from requests import TooManyRedirects
+
+from app import guardians as rules
+from app import main, push
+from app.briefing import MockBriefingService
+from app.guardian_api import make_router
+from app.guardians import Guardians, Refused, fingerprint
+from app.push import Push, is_push_service
+from app.store import Guardian, MemoryStore, PostgresStore
+
+SECRET = "a-test-secret-that-is-long-enough-0001"
+PHONE = {"X-Phone-Key": "p" * 64}
+OTHER_PHONE = {"X-Phone-Key": "q" * 64}
+CALL = "call-0123456789abcdef"
+CLIP = {"file": ("clip", b"fake audio", "audio/webm")}
+SUBSCRIPTION = {
+    "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+    "keys": {"p256dh": "key", "auth": "auth"},
+}
+LOW = {"level": "low", "reasons": []}
+MEDIUM = {"level": "medium", "reasons": ["Claims to be from an authority"]}
+HIGH = {"level": "high", "reasons": ["Asks for money"]}
+
+
+class FakePush:
+    public_key = "public"
+
+    def __init__(self):
+        self.sent = []
+        self.works = True
+
+    async def send(self, subscription, message):
+        self.sent.append(message)
+        return self.works
+
+
+@pytest.fixture
+def server(monkeypatch):
+    """The real app with an empty store, fake alerts, and one event loop for the whole test."""
+    service = Guardians(
+        MemoryStore(), FakePush(), MockBriefingService(), SECRET, main.guardians._wording
+    )
+    api = FastAPI()
+    api.include_router(make_router(service, main.visitor))
+    api.add_api_route("/api/analyze", main.analyze, methods=["POST"])
+    monkeypatch.setattr(main, "guardians", service)
+    with TestClient(api) as client:
+        yield SimpleNamespace(client=client, service=service, push=service.push)
+
+
+def invite(client, ward="Amma", phone=PHONE):
+    answer = client.post("/api/guardians/invite", json={"name": ward}, headers=phone).json()
+    return answer["link"].split("join=")[1]
+
+
+def join(client, name="Ravi", phone=PHONE, alerts=True):
+    body = {"invite": invite(client, phone=phone), "name": name, "language": "en-IN"}
+    key = {"X-Guardian-Key": client.post("/api/guardian/join", json=body).json()["key"]}
+    if alerts:
+        body = {"language": "en-IN", "subscription": SUBSCRIPTION}
+        assert client.put("/api/guardian/alerts", json=body, headers=key).json() == {"alerts": True}
+    return key
+
+
+@pytest.fixture
+def say(server, monkeypatch):
+    """Send one clip of a call, with a chosen risk level."""
+    history = []
+
+    def send(text, risk, phone=PHONE, call=CALL):
+        async def transcribe(*_):
+            return text, "en-IN"
+
+        async def detect_signals(_):
+            return {"any": 1}
+
+        fake = SimpleNamespace(transcribe=transcribe, detect_signals=detect_signals)
+        monkeypatch.setattr(main, "detection", fake)
+        monkeypatch.setattr(main, "score_risk", lambda _: risk)
+        data = {"history": "\n".join(history), "call": call}
+        answer = server.client.post("/api/analyze", files=CLIP, data=data, headers=phone)
+        history.append(text)
+        return answer.json()["guardians"]
+
+    return send
+
+
+def look(client, key, language="en-IN"):
+    return client.get(f"/api/guardian?language={language}", headers=key).json()["call"]
+
+
+def decide(client, key, scam, call=CALL):
+    return client.post("/api/guardian/decide", json={"call": call, "scam": scam}, headers=key)
+
+
+# Linking
+
+
+def test_a_guardian_joins_with_an_invitation(server):
+    key = join(server.client)
+    page = server.client.get("/api/guardian", headers=key).json()
+    assert page == {"ward": "Amma", "alerts": True, "push_key": "public", "call": None}
+    [person] = server.client.get("/api/guardians", headers=PHONE).json()["guardians"]
+    assert (person["name"], person["alerts"]) == ("Ravi", True)
+    assert server.client.get("/api/guardians", headers=OTHER_PHONE).json() == {"guardians": []}
+
+
+def test_the_store_never_holds_a_usable_key(server):
+    key = join(server.client)["X-Guardian-Key"]
+    saved = repr(server.service.store._people)
+    assert key not in saved and PHONE["X-Phone-Key"] not in saved
+
+
+def refusal(client, text, name="Ravi"):
+    body = {"invite": text, "name": name, "language": "en-IN"}
+    answer = client.post("/api/guardian/join", json=body)
+    return answer.status_code, answer.json().get("detail")
+
+
+def test_invitations_work_once_for_an_hour_and_cannot_be_changed(server, monkeypatch):
+    text = invite(server.client)
+    assert refusal(server.client, text)[0] == 200
+    assert refusal(server.client, text) == (409, "inviteUsed")
+    text = invite(server.client)
+    family, rest = text.split(".", 1)
+    for wrong in (f"{'0' * len(family)}.{rest}", text[:-1], "", "a.b.c.d.e", "é"):
+        assert refusal(server.client, wrong) == (409, "inviteWrong")
+    now = time.time()
+    monkeypatch.setattr(rules.time, "time", lambda: now + rules.INVITE_SECONDS + 1)
+    assert refusal(server.client, text) == (409, "inviteOld")
+
+
+def test_at_most_two_guardians(server):
+    join(server.client, "Ravi")
+    join(server.client, "Priya")
+    assert refusal(server.client, invite(server.client)) == (409, "inviteFull")
+
+
+def test_names_in_any_language_survive_the_invitation(server):
+    body = {"invite": invite(server.client, "అమ్మ"), "name": "రవి", "language": "te-IN"}
+    assert server.client.post("/api/guardian/join", json=body).json()["ward"] == "అమ్మ"
+
+
+def test_only_the_family_can_remove_a_guardian(server):
+    key = join(server.client)
+    [person] = server.client.get("/api/guardians", headers=PHONE).json()["guardians"]
+    server.client.delete(f"/api/guardians/{person['id']}", headers=OTHER_PHONE)
+    assert server.client.get("/api/guardian", headers=key).status_code == 200
+    server.client.delete(f"/api/guardians/{person['id']}", headers=PHONE)
+    assert server.client.get("/api/guardian", headers=key).status_code == 401
+
+
+def test_a_removed_guardian_cannot_use_the_same_link_again(server):
+    text = invite(server.client)
+    assert refusal(server.client, text)[0] == 200
+    [person] = server.client.get("/api/guardians", headers=PHONE).json()["guardians"]
+    server.client.delete(f"/api/guardians/{person['id']}", headers=PHONE)
+    assert refusal(server.client, text) == (409, "inviteUsed")
+    assert "Ravi" not in repr(server.service.store._people)
+
+
+def test_a_guardian_can_leave(server):
+    key = join(server.client)
+    server.client.delete("/api/guardian", headers=key)
+    assert server.client.get("/api/guardians", headers=PHONE).json() == {"guardians": []}
+
+
+@pytest.mark.parametrize("headers", [{}, {"X-Guardian-Key": "made-up"}])
+def test_strangers_see_nothing(server, headers):
+    client = server.client
+    assert client.get("/api/guardian", headers=headers).status_code == 401
+    assert client.post("/api/guardian/test", headers=headers).status_code == 401
+    assert client.delete("/api/guardian", headers=headers).status_code == 401
+    assert decide(client, headers, True).status_code == 401
+
+
+def test_the_phone_needs_a_long_key(server):
+    for headers in ({}, {"X-Phone-Key": "short"}):
+        assert server.client.get("/api/guardians", headers=headers).status_code == 400
+
+
+def test_the_phone_side_needs_an_access_code(server, monkeypatch):
+    locked = replace(main.settings, mock=False, open_access=False, code_secret=SECRET)
+    monkeypatch.setattr(main, "settings", locked)
+    for method, path in (
+        ("POST", "/api/guardians/invite"),
+        ("GET", "/api/guardians"),
+        ("DELETE", "/api/guardians/x"),
+        ("GET", f"/api/calls/{CALL}"),
+        ("POST", f"/api/calls/{CALL}/end"),
+    ):
+        answer = server.client.request(method, path, headers=PHONE, json={"name": "Amma"})
+        assert answer.status_code == 401, path
+
+
+# During a call
+
+
+def test_a_calm_call_asks_nobody(server, say):
+    key = join(server.client)
+    assert say("Hello, did you eat?", LOW) is None
+    assert look(server.client, key) is None
+    assert server.push.sent == []
+
+
+def test_yellow_asks_the_guardians_once(server, say):
+    key = join(server.client)
+    say("Hello, this is your bank.", LOW)
+    assert say("Your account has a problem.", MEDIUM) == {"answer": "asked", "name": ""}
+    say("Please stay on the line.", MEDIUM)
+    [alert] = server.push.sent
+    assert alert["title"] == "Is Amma's call safe?"
+    call = look(server.client, key)
+    assert call["summary"] and call["level"] == "medium" and not call["over"]
+    # What was said before the alert is only in the summary.
+    assert call["lines"] == ["Your account has a problem.", "Please stay on the line."]
+
+
+def test_red_is_not_held_up_and_alerts_again(server, say):
+    join(server.client)
+    say("Your account has a problem.", MEDIUM)
+    say("Send the money now.", HIGH)
+    say("Send it.", HIGH)
+    say("Hello?", MEDIUM)
+    assert [alert["title"] for alert in server.push.sent] == [
+        "Is Amma's call safe?",
+        "Amma may be talking to a scammer",
+    ]
+
+
+def test_a_guardian_decides(server, say):
+    key = join(server.client)
+    say("Your account has a problem.", MEDIUM)
+    answer = f"/api/calls/{CALL}"
+    decide(server.client, key, False)
+    told = server.client.get(answer, headers=PHONE).json()["guardians"]
+    assert told == {"answer": "fine", "name": "Ravi"}
+    decide(server.client, key, True)
+    told = server.client.get(answer, headers=PHONE).json()["guardians"]
+    assert told == {"answer": "scam", "name": "Ravi"}
+    assert look(server.client, key)["choices"] == [{"name": "Ravi", "scam": True, "you": True}]
+
+
+def test_if_guardians_disagree_scam_wins(server, say):
+    first, second = join(server.client, "Ravi"), join(server.client, "Priya")
+    say("Your account has a problem.", MEDIUM)
+    decide(server.client, first, True)
+    decide(server.client, second, False)
+    assert say("Hello?", MEDIUM) == {"answer": "scam", "name": "Ravi"}
+
+
+def test_nobody_answers(server, say, monkeypatch):
+    join(server.client)
+    say("Your account has a problem.", MEDIUM)
+    monkeypatch.setattr(rules, "ANSWER_SECONDS", 0)
+    assert say("Hello?", MEDIUM) == {"answer": "nobody", "name": ""}
+
+
+def test_other_families_see_nothing(server, say):
+    join(server.client)
+    stranger = join(server.client, "Eve", OTHER_PHONE)
+    say("Your account has a problem.", MEDIUM)
+    assert look(server.client, stranger) is None
+    assert decide(server.client, stranger, False).status_code == 409
+    told = server.client.get(f"/api/calls/{CALL}", headers=OTHER_PHONE).json()
+    assert told == {"guardians": None}
+    server.client.post(f"/api/calls/{CALL}/end", headers=OTHER_PHONE)
+    assert say("Hello?", MEDIUM)["answer"] == "asked"
+
+
+def test_the_words_are_wiped_when_the_call_ends(server, say):
+    key = join(server.client)
+    say("My secret is mango.", MEDIUM)
+    assert "mango" in str(look(server.client, key))
+    server.client.post(f"/api/calls/{CALL}/end", headers=PHONE)
+    call = look(server.client, key)
+    assert call["over"] and call["lines"] == [] and call["summary"] == ""
+    assert "mango" not in repr(server.service._calls)
+    assert decide(server.client, key, True).status_code == 409
+
+
+def test_a_late_clip_does_not_reopen_a_call_that_ended(server, say):
+    """The last clip may still be on its way when the phone says that the call is over."""
+    key = join(server.client)
+    say("Hello, this is your bank.", LOW)
+    say("Your account has a problem.", MEDIUM)
+    server.client.post(f"/api/calls/{CALL}/end", headers=PHONE)
+    say("My secret is mango.", HIGH)
+    assert look(server.client, key)["over"]
+    assert "mango" not in repr(server.service._calls)
+    assert len(server.push.sent) == 1
+
+
+def test_a_silent_call_ends_by_itself(server, say, monkeypatch):
+    monkeypatch.setattr(rules, "CALL_OVER_SECONDS", 0.05)
+    monkeypatch.setattr(rules, "FORGET_SECONDS", 0.2)
+    key = join(server.client)
+    say("Your account has a problem.", MEDIUM)
+    time.sleep(0.12)
+    assert look(server.client, key)["over"]
+    time.sleep(0.3)
+    assert look(server.client, key) is None
+    assert server.service._calls == {}
+
+
+def test_without_guardians_nothing_is_kept(server, say):
+    assert say("My secret is mango.", HIGH) is None
+    assert "mango" not in repr(server.service._calls)
+
+
+def test_a_phone_that_stopped_accepting_alerts(server, say):
+    key = join(server.client)
+    server.push.works = False
+    assert server.client.post("/api/guardian/test", headers=key).json() == {"sent": False}
+    assert server.client.get("/api/guardian", headers=key).json()["alerts"] is False
+
+
+def test_a_broken_database_does_not_stop_the_warning(server, say, monkeypatch):
+    async def broken(_):
+        raise OSError("no database")
+
+    monkeypatch.setattr(server.service.store, "family", broken)
+    assert say("Send the money now.", HIGH) is None  # and the answer was still 200, with the risk
+
+
+def test_a_slow_database_does_not_hold_up_the_warning(server, say, monkeypatch):
+    async def slow(_):
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr(server.service.store, "family", slow)
+    monkeypatch.setattr(rules, "FIND_SECONDS", 0.05)
+    started = time.monotonic()
+    assert say("Send the money now.", HIGH) is None
+    assert time.monotonic() - started < 2
+
+
+def test_guardians_still_get_the_words_if_sarvam_fails(server, say, monkeypatch):
+    async def broken(*_):
+        raise OSError("no Sarvam")
+
+    monkeypatch.setattr(server.service._briefing, "summarise", broken)
+    monkeypatch.setattr(server.service._briefing, "translate", broken)
+    key = join(server.client)
+    say("Your account has a problem.", MEDIUM)
+    call = look(server.client, key, "te-IN")
+    assert call["lines"] == ["Your account has a problem."] and call["summary"] == ""
+
+
+def test_each_text_is_only_translated_once(server, say, monkeypatch):
+    asked = []
+
+    async def translate(line, language):
+        asked.append((line, language))
+        return f"{language}: {line}"
+
+    monkeypatch.setattr(server.service._briefing, "translate", translate)
+    key = join(server.client)
+    say("One.", MEDIUM)
+    for _ in range(3):
+        assert look(server.client, key, "te-IN")["lines"] == ["te-IN: One."]
+    say("Two.", MEDIUM)
+    look(server.client, key, "te-IN")
+    assert asked == [("One.", "te-IN"), ("Two.", "te-IN")]
+
+
+# Switching it on and off
+
+
+def test_a_public_server_needs_a_database(monkeypatch):
+    public = replace(main.settings, mock=False, open_access=False, code_secret=SECRET)
+    assert main.start_guardians(replace(public, database_url="")) is None
+    kept = main.start_guardians(replace(public, api_key="k", database_url="postgresql://x"))
+    assert isinstance(kept.store, PostgresStore)
+    off = FastAPI()
+    off.include_router(make_router(None, main.visitor))
+    answer = TestClient(off).post("/api/guardians/invite", json={"name": "Amma"}, headers=PHONE)
+    assert answer.status_code == 503
+
+
+# Alerts
+
+
+@pytest.mark.parametrize(
+    ("address", "real"),
+    [
+        ("https://fcm.googleapis.com/fcm/send/abc", True),
+        ("https://updates.push.services.mozilla.com/wpush/v2/abc", True),
+        ("https://web.push.apple.com/abc", True),
+        ("https://wns2-pn1p.notify.windows.com/w/?token=abc", True),
+        ("http://fcm.googleapis.com/fcm/send/abc", False),
+        ("https://fcm.googleapis.com:8443/abc", False),
+        ("https://fcm.googleapis.com.evil.example/abc", False),
+        ("https://evilfcm.googleapis.com/abc", False),
+        ("https://fcm.googleapis.com@evil.example/abc", False),
+        # Python's own parser reads these as Google, but the request would go to evil.example.
+        ("https://evil.example\\@fcm.googleapis.com/abc", False),
+        ("https://evil.example\\.fcm.googleapis.com/abc", False),
+        ("https://me:secret@fcm.googleapis.com/abc", False),
+        (" https://fcm.googleapis.com/abc", False),
+        ("https://fcm.googleapis.com/abc\n", False),
+        ("https://fcm.googleapis.com", False),
+        ("https://127.0.0.1/abc", False),
+        ("https://fcm.googleapis.com:x/", False),
+        ("https://[bad", False),
+    ],
+)
+def test_only_real_push_services_are_called(address, real):
+    assert is_push_service(address) is real
+
+
+def test_unknown_push_addresses_are_refused(server):
+    key = join(server.client, alerts=False)
+    body = {"language": "en-IN", "subscription": SUBSCRIPTION | {"endpoint": "https://10.0.0.1/"}}
+    assert server.client.put("/api/guardian/alerts", json=body, headers=key).status_code == 400
+
+
+def test_the_push_key_stays_the_same_after_a_restart():
+    assert Push(SECRET).public_key == Push(SECRET).public_key != Push(SECRET + "2").public_key
+
+
+@pytest.mark.parametrize(("status", "kept"), [(410, False), (404, False), (500, None)])
+def test_push_failures(monkeypatch, status, kept):
+    def fail(*_, **__):
+        raise WebPushException("no", response=SimpleNamespace(status_code=status))
+
+    monkeypatch.setattr(push, "webpush", fail)
+    sending = Push(SECRET).send(json.dumps(SUBSCRIPTION), {"title": "Hi", "body": ""})
+    if kept is None:
+        with pytest.raises(WebPushException):
+            asyncio.run(sending)
+    else:
+        assert asyncio.run(sending) is kept
+
+
+def test_alerts_do_not_follow_redirects():
+    """Otherwise a push service could be used to reach any other address."""
+    visited = []
+
+    class Redirect(BaseHTTPRequestHandler):
+        def do_POST(self):
+            visited.append(self.path)
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(307)
+            self.send_header("Location", "/secret")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *_):
+            pass
+
+    point = ec.generate_private_key(ec.SECP256R1()).public_key()
+    key = point.public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+    keys = {"p256dh": b64urlencode(key), "auth": b64urlencode(bytes(16))}
+    with HTTPServer(("127.0.0.1", 0), Redirect) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        address = f"http://127.0.0.1:{server.server_port}/push"
+        with pytest.raises(TooManyRedirects):
+            asyncio.run(Push(SECRET).send(json.dumps({"endpoint": address, "keys": keys}), {}))
+        server.shutdown()
+    assert visited == ["/push"]
+
+
+# The database. Runs only when TEST_DATABASE_URL is set.
+
+
+@pytest.mark.skipif("TEST_DATABASE_URL" not in os.environ, reason="no test database")
+def test_the_database_keeps_guardians():
+    url = os.environ["TEST_DATABASE_URL"]
+    mark = fingerprint(str(time.time_ns()))
+    ravi = Guardian("1" + mark, mark, "అమ్మ", "Ravi", "te-IN", "k1" + mark, "i1" + mark)
+    priya = replace(ravi, id="2" + mark, name="Priya", key="k2" + mark, invite="i2" + mark)
+
+    async def use():
+        store = PostgresStore(url)
+        assert await store.add(ravi) and await store.add(priya)
+        assert not await store.add(replace(ravi, id="3" + mark, key="k3" + mark))  # used invite
+        await store.set_alerts(ravi, "{}", "hi-IN")
+        again = PostgresStore(url)  # like after a restart
+        saved = await again.by_key(ravi.key)
+        assert saved == replace(ravi, push="{}", language="hi-IN")
+        assert await again.by_key("nobody") is None
+        assert await again.family(mark) == [saved, priya]
+        await again.remove("another family", ravi.id)
+        assert len(await again.family(mark)) == 2
+        await again.remove(mark, ravi.id)
+        await again.remove(mark, priya.id)
+        assert await again.family(mark) == [] and await again.by_key(ravi.key) is None
+        assert not await again.add(replace(ravi, id="4" + mark))  # the link stays used
+
+    asyncio.run(use())
+
+
+def test_refused_shows_a_known_message():
+    words = main.guardians._wording["en-IN"]
+    for key in ("inviteWrong", "inviteOld", "inviteUsed", "inviteFull", "callOver"):
+        assert words[str(Refused(key))]
