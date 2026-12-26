@@ -2,14 +2,29 @@
 
 [![Tests](https://github.com/atchyutbhallamudi/hangup/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/atchyutbhallamudi/hangup/actions/workflows/tests.yml)
 
-Listens to a phone call on speaker and warns an older family member, in their own language, when the
-call sounds like a scam such as a "digital arrest".
-
-Built for the Sarvam Year-End Hackathon.
+HangUp listens to a phone call on speaker. When the call sounds like a scam, it warns an older family member in
+their own language, and brings their family into the call while it is still going on.
 
 **Try it:** open https://hangup.onrender.com. A made-up scam call plays on the home page, and you can hear
 the warning in 11 languages. It needs no access code.
 The first visit can take a minute to load, because the free server sleeps when nobody uses it.
+
+| Amma's phone | Her son's phone, during the call | The same warning in Hindi |
+|---|---|---|
+| <img src="docs/images/call.png" width="250" alt="A red screen says: This sounds like a scam. Hang up now. Do not send money. Do not share an OTP. Call your family."> | <img src="docs/images/guardian.png" width="250" alt="The guardian page says: Amma's call sounds like a scam. It shows a summary of the call and what is being said now."> | <img src="docs/images/call-hindi.png" width="250" alt="The same red warning screen in Hindi."> |
+
+These are real answers from Sarvam's models to a made-up scam call.
+
+## Why family
+
+In a "digital arrest", callers pretend to be the police and frighten someone for hours. They also say "do not
+tell your family", because one call to a son or daughter could end the scam. HangUp brings the family back in.
+A parent links one or two guardians beforehand, and then:
+
+- **When the app is sure**, it tells the parent to hang up, and alerts the guardians.
+- **When it is not sure**, a guardian reads the call live in their own language, and decides if it is a scam.
+
+It is our answer to the New Year resolution **Call Family More**, for the Sarvam Year-End Hackathon.
 
 **Status:** working prototype, with a web page and an Android app in 11 languages. On our 20 written test
 scripts it caught all 10 scams, with no false alarms on the 10 normal calls. We tuned it on those scripts,
@@ -24,10 +39,14 @@ so expect worse results on real calls.
 4. `app/risk.py` combines the answers into one risk score, with reasons.
 5. When the risk is high, **Bulbul** (`bulbul:v4-flash`) speaks a warning.
 6. When the app is not sure, it suggests something safe to say, such as "I will come to your office or
-   branch tomorrow and do it there." It also asks the person's **guardians**. See below.
-7. If the call matches a known scam, the screen shows its name and the news report behind it.
+   branch tomorrow and do it there."
+7. It also alerts the person's **guardians**. **Sarvam 105B** sums up the call for them, and **Mayura**
+   (`mayura:v1`) puts every new line into their language. See [Guardians](#guardians).
+8. If the call matches a known scam, the screen shows its name and the news report behind it.
 
 See [docs/architecture.md](docs/architecture.md) for the design, who owns which files, and the build plan.
+
+[![A timeline of a call: speech to English, scam signs, and what the phone shows](docs/images/how.png)](https://hangup.onrender.com/how/)
 
 https://hangup.onrender.com/how/ plays a real run of a made-up Hindi call and shows what each model answered
 and how long it took. Half of the clips were checked within 0.50 seconds, and 95 of 100 within 0.89 seconds.
