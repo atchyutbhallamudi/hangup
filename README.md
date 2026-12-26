@@ -5,6 +5,10 @@ call sounds like a scam such as a "digital arrest".
 
 Built for the Sarvam Year-End Hackathon.
 
+**Try it:** open https://hangup.onrender.com. A made-up scam call plays on the home page, and you can hear
+the warning in 11 languages. It needs no access code.
+The first visit can take a minute to load, because the free server sleeps when nobody uses it.
+
 **Status:** working prototype, with a web page and an Android app in 11 languages. On our 20 written test
 scripts it caught all 10 scams, with no false alarms on the 10 normal calls. We tuned it on those scripts,
 so expect worse results on real calls.
@@ -22,6 +26,31 @@ so expect worse results on real calls.
 7. If the call matches a known scam, the screen shows its name and the news report behind it.
 
 See [docs/architecture.md](docs/architecture.md) for the design, who owns which files, and the build plan.
+
+## The pages
+
+| Address | For | Look |
+|---|---|---|
+| `/` | Everyone. It plays the practice call and asks how you will use HangUp | |
+| `/call/` | The person who gets the calls | Neutral, then blue, yellow or red with the call |
+| `/guardian/` | A family member who helps to decide. The QR code opens this page | Neutral, then yellow or red with the call |
+| `/admin/` | Whoever runs the server | Neutral, with a navy top bar |
+
+Each page names your role at the top. Someone who has set up one role goes straight to that page.
+
+The top bar has a button for dark mode and one for the sound of buttons. Dark mode follows the device until
+you choose. Buttons are always silent during a call, because the microphone would hear them.
+
+## Get the Android app
+
+The app runs on the phone by itself. It only needs the internet, because it uses the server above. There is
+no download yet, so [build it](android/README.md#build-it) and
+[copy it from a computer](android/README.md#install-it), with a cable or over Wi-Fi.
+
+Then open HangUp and follow its steps: allow the microphone, turn on the shield in Accessibility, and enter
+your access code. HangUp needs Accessibility to hear a call, and cannot read the screen.
+
+No Android phone? Open the web page on a second phone, which needs no app.
 
 ## Run it on Windows
 

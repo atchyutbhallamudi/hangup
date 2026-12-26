@@ -5,41 +5,68 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>HangUp admin</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="../style.css" />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="admin.css" />
   </head>
-  <body data-view="idle">
-    <main>
-      <h1>HangUp admin</h1>
-      <p id="error" class="notice" role="alert"></p>
+  <body data-role="admin">
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role">
+        Admin
+        <button id="lock" type="button" hidden>Sign out</button>
+      </p>
+      <div class="switches"></div>
+    </header>
 
-      <form id="form">
-        <label>Admin password <input id="password" type="password" autocomplete="current-password" required /></label>
-        <label>Who is it for? <input id="name" type="text" maxlength="40" autocomplete="off" placeholder="Judge 1" required /></label>
-        <label>Minutes a day <input id="minutes" type="number" min="1" max="1440" value="60" required /></label>
-        <button type="submit">Make a code</button>
+    <main>
+      <form id="sign-in" class="paper">
+        <h1>Admin</h1>
+        <p>Make access codes and see how much each person has used. This page is for the person who runs HangUp.</p>
+        <label for="password">Admin password</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <button type="submit">Sign in</button>
+        <p class="notice" role="alert"></p>
       </form>
 
-      <section id="result" class="paper" hidden>
-        <p>Code for <strong id="who"></strong></p>
-        <output id="code"></output>
-        <button id="copy" type="button">Copy the code</button>
-        <p>You can make the same code again by typing the same name and minutes.</p>
-      </section>
+      <div id="desk" hidden>
+        <h1>Access codes</h1>
+        <form id="make" class="paper">
+          <h2>Make a code</h2>
+          <label for="name">Who is it for?</label>
+          <input id="name" type="text" maxlength="40" autocomplete="off" placeholder="Judge 1" required />
+          <label for="minutes">Minutes a day</label>
+          <input id="minutes" type="number" min="1" max="1440" value="60" required />
+          <button type="submit">Make a code</button>
+          <p class="notice" role="alert"></p>
+          <div id="made" role="status" hidden>
+            <p>Code for <strong id="who"></strong></p>
+            <output id="code"></output>
+            <button id="copy" class="second" type="button">Copy the code</button>
+            <p>You can make the same code again by typing the same name and minutes.</p>
+          </div>
+        </form>
 
-      <section class="paper">
-        <h2>Used today</h2>
-        <table hidden>
-          <thead><tr><th>Name</th><th>Used</th><th>Limit</th></tr></thead>
-          <tbody id="people"></tbody>
-        </table>
-        <p id="nobody" hidden>Nobody has checked a call since the server last started today.</p>
-        <button id="refresh" class="second" type="button">Show today's use</button>
-        <p>Names that are switched off: <span id="blocked">press the button to see them</span></p>
-        <p>To switch someone off, add their name to <code>BLOCKED_CODES</code> in the server's settings, with commas between names, and restart it. Then check that the name appears above.</p>
-      </section>
+        <section class="paper">
+          <div class="title"><h2>Used today</h2><button id="refresh" class="second" type="button">Refresh</button></div>
+          <table id="usage">
+            <thead><tr><th scope="col">Name</th><th scope="col">Minutes used</th><th scope="col">Share of the day's limit</th></tr></thead>
+            <tbody id="people"></tbody>
+          </table>
+          <p id="nobody" hidden>Nobody has checked a call since the server last started today.</p>
+          <h2>Switched off</h2>
+          <p id="blocked"></p>
+          <details>
+            <summary>How to switch someone off</summary>
+            <p>Add their name to <code>BLOCKED_CODES</code> in the server's settings, with commas between names, and restart it. Then check that the name appears above.</p>
+          </details>
+        </section>
+      </div>
     </main>
-    <script src="admin.js"></script>
+    <script type="module" src="admin.js"></script>
   </body>
 </html>

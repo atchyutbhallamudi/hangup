@@ -523,7 +523,7 @@ public class ShieldService extends AccessibilityService {
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(
                     new NotificationChannel("listening", word("status"), NotificationManager.IMPORTANCE_LOW));
             Notification notification = new Notification.Builder(this, "listening")
-                    .setSmallIcon(R.drawable.icon).setContentTitle(word("status")).build();
+                    .setSmallIcon(R.drawable.handset).setContentTitle(word("status")).build();
             if (Build.VERSION.SDK_INT >= 30) {
                 startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             } else {

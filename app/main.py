@@ -21,6 +21,7 @@ from app.config import Settings, load_settings
 from app.guardian_api import Family, make_router
 from app.guardians import Guardians
 from app.push import Push
+from app.radar import PATTERNS
 from app.risk import score_risk
 from app.sarvam import DetectionService, MockDetectionService
 from app.store import MemoryStore, PostgresStore
@@ -155,6 +156,13 @@ async def health() -> dict:
     }
 
 
+@app.get("/api/scams")
+async def scams() -> list[dict]:
+    """The scams that the app knows and the news report about each, for the home page."""
+    shown = ("id", "name", "publisher", "date", "url")
+    return [{key: pattern[key] for key in shown} for pattern in PATTERNS.values()]
+
+
 @app.get("/api/code")
 async def code(person: AnyVisitor) -> dict:
     """Check an access code before a call. It uses no minutes and no credits."""
@@ -247,4 +255,18 @@ async def warning(_: AnyVisitor, body: WarningIn) -> dict:
 
 
 app.include_router(make_router(guardians, visitor))
-app.mount("/", StaticFiles(directory=STATIC, html=True))
+
+
+class Pages(StaticFiles):
+    """The web pages. An address that does not exist gets 404.html."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        # Browsers must ask whether a file changed, or an update could mix old and new files.
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        return response
+
+
+app.mount("/", Pages(directory=STATIC, html=True))

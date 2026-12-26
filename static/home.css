@@ -1,0 +1,113 @@
+/* The home page. It is quiet, so the colour of the call on the right is what stands out. */
+html { scroll-padding-top: 5.5rem; }
+.top { position: sticky; top: 0; z-index: 2; }
+.pages { display: none; gap: 1.5rem; margin-left: auto; font-size: 0.9375rem; font-weight: 500; }
+.pages a { padding: 0.6rem 0; text-decoration: none; }
+.pages a:hover { text-decoration: underline; }
+@media (min-width: 48rem) {
+  .pages { display: flex; }
+  .pages + .switches { margin-left: 0; }
+}
+
+/* Long words must not make a column wider than the screen. */
+.hero, .pitch, .roles, .demo, #call, #lines, #signs, .signals ul, .signals li, .how ol, .how li, .voices, .scams, #scams, footer { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+.hero { gap: 2.5rem; max-width: var(--wide); margin: 0 auto; padding: clamp(2rem, 6vw, 4.5rem) var(--side) clamp(3rem, 7vw, 5.5rem); }
+.pitch { align-content: center; gap: 1.25rem; }
+h1 { font-size: clamp(2.125rem, 1.4rem + 2.2vw, 3.125rem); }
+:lang(en) h1 { line-height: 1.06; letter-spacing: -0.032em; }
+html:not(:lang(en)) h1 { font-size: var(--long-words, clamp(1.75rem, 1.2rem + 1.7vw, 2.625rem)); }
+.lead { max-width: 34rem; font-size: 1.125rem; color: var(--muted); }
+.pitch h2 { margin-top: 0.75rem; font-size: 1rem; letter-spacing: 0; }
+
+.roles { gap: 0.75rem; }
+.roles a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 1rem 1.125rem; border: 1px solid var(--edge); border-radius: 0.75rem; text-decoration: none; }
+.roles a:hover { background: var(--ground); border-color: var(--ink); }
+.roles .main { background: var(--navy); border-color: var(--navy); color: #fff; }
+.roles .main:hover { background: var(--navy-hover); }
+.roles strong { display: block; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+.roles span span { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
+.roles .main span span { color: #e3ebf5; }
+.roles .go { width: 1.125rem; height: 1.125rem; }
+
+/* The practice call. Only the verdict changes colour. */
+.demo { align-content: center; gap: 1rem; }
+#call { border: 1px solid var(--line); border-radius: 0.875rem; background: var(--paper); box-shadow: 0 1px 2px #16202e0f, 0 18px 40px -18px #16202e3d; }
+.caller { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; font-size: 0.9375rem; font-weight: 600; }
+#time { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.verdict { display: grid; align-content: center; gap: 0.2rem; min-height: 6.25rem; padding: 0.9rem 1.25rem; background: var(--calm); color: var(--on-calm); }
+[data-view="medium"] .verdict { background: var(--amber); color: var(--dark); }
+[data-view="high"] .verdict { background: var(--red); color: #fff; }
+#headline { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
+#detail { font-size: 0.9375rem; font-weight: 500; line-height: 1.45; }
+#call h3 { font-size: 0.875rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.words, .found { padding: 1rem 1.25rem; }
+.found { border-top: 1px solid var(--line); }
+/* The newest lines stay in view, as on a real call. */
+#lines { align-content: start; gap: 0.4rem; height: 8.75rem; margin-top: 0.5rem; overflow: hidden; font-size: 0.9375rem; line-height: 1.4; }
+#lines li { color: var(--muted); }
+#lines li:last-child { color: var(--ink); font-weight: 500; }
+#lines li, #signs li { animation: appear 0.25s ease-out; }
+@keyframes appear { from { opacity: 0; } }
+#signs { align-content: start; gap: 0.35rem; min-height: 8.5rem; margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.4; }
+#signs li { grid-template-columns: auto minmax(0, 1fr); display: grid; gap: 0.6rem; font-weight: 500; }
+#signs li::before { content: ""; width: 0.4rem; height: 0.4rem; margin-top: 0.45rem; border-radius: 50%; background: var(--alarm); }
+#signs:empty { display: grid; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.controls .icon { width: 1.25rem; height: 1.25rem; }
+.note { color: var(--muted); font-size: 0.875rem; }
+
+main > section { padding: clamp(3rem, 7vw, 5.5rem) max(var(--side), (100% - var(--wide)) / 2 + var(--side)); border-top: 1px solid var(--line); }
+main > section h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); }
+main > section h2 + p { margin-top: 0.75rem; max-width: 34rem; color: var(--muted); font-size: 1.0625rem; }
+
+.signals, .voices { background: var(--ground); }
+.signals ul { gap: 1rem; margin-top: 2rem; }
+.signals li { align-content: start; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--paper); }
+.signals h3 { border-radius: 0.6875rem 0.6875rem 0 0; display: flex; align-items: center; min-height: 4.5rem; padding: 0.75rem 1.25rem; font-size: 1.125rem; letter-spacing: 0; }
+.signals .low h3 { background: var(--calm); color: var(--on-calm); }
+.signals .medium h3 { background: var(--amber); color: var(--dark); }
+.signals .high h3 { background: var(--red); color: #fff; }
+.signals p { padding: 1.125rem 1.25rem 1.375rem; color: var(--muted); }
+
+.how ol { gap: 2rem; margin-top: 2.25rem; counter-reset: step; }
+.how li { counter-increment: step; align-content: start; gap: 0.6rem; padding-top: 1.125rem; border-top: 1px solid var(--edge); }
+.how li::before { content: counter(step); color: var(--accent); font-weight: 600; }
+.how li p { font-size: 1.0625rem; font-weight: 500; line-height: 1.5; }
+.how small { color: var(--muted); font-size: 0.875rem; }
+
+.voices { gap: 2rem; }
+#voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.625rem; }
+#voices button { justify-content: flex-start; gap: 0.75rem; min-height: 3.25rem; padding-inline: 1rem; background: var(--paper); color: var(--ink); border-color: var(--edge); font-size: 1.0625rem; font-weight: 500; }
+#voices button:hover { border-color: var(--ink); }
+#voices button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+#voices .icon { width: 1.125rem; height: 1.125rem; fill: currentColor; }
+#voices .stop, #voices [aria-pressed="true"] .play { display: none; }
+#voices [aria-pressed="true"] .stop { display: inline; }
+
+.scams { gap: 2rem; }
+#scams { column-gap: 2.5rem; }
+#scams li { border-top: 1px solid var(--line); }
+#scams :is(a, p) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.875rem 0; font-weight: 500; line-height: 1.45; text-decoration: none; }
+#scams small { color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+#scams a { transition: transform 0.18s ease-out; }
+#scams a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #scams a:hover { transform: translateX(4px); }
+}
+
+footer { gap: 0.75rem; padding: 2.5rem max(var(--side), (100% - var(--wide)) / 2 + var(--side)) 3rem; border-top: 1px solid var(--line); background: var(--ground); color: var(--muted); font-size: 0.9375rem; }
+footer .limits { max-width: 46rem; color: var(--ink); font-size: 1.0625rem; font-weight: 500; }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 0.75rem; }
+footer a { padding: 0.6rem 0; }
+
+@media (min-width: 40rem) {
+  .how ol, #scams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 62rem) {
+  .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 4.5rem; }
+  .signals ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .how ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .voices, .scams { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 4rem; }
+  .scams > div { position: sticky; top: 6rem; align-self: start; }
+}

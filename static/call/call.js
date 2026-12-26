@@ -1,14 +1,20 @@
+import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage } from "/site.js";
+
 const CLIP_MS = 8000; // Sarvam accepts clips of up to 30 seconds
 const QUIET_CLIPS = 2; // this many clips in a row without words means we cannot hear the call
 const PRACTICE_STEP_MS = 5000; // how long each line of the practice call stays on screen
 const QUESTION_MS = 30_000; // time to read a question to the caller before it may change
 const GUARDIAN_MS = 2500; // how often to ask what the guardians said
 const MOST_GUARDIANS = 2;
+const METER_BARS = 24;
 
-const $ = (id) => document.getElementById(id);
+let site = {}; // words that several pages share, from site.json
 let strings = {}; // page wording for each language, from strings.json
 let scams = {}; // the names of reported scams and the questions to ask, from scams.json
-let language = "en-IN";
+let language = languageMenu((choice) => {
+  language = choice;
+  if (strings[language]) render();
+});
 
 // What the page shows. Change these values, then call render().
 let risk = null;
@@ -27,6 +33,7 @@ let copied = false;
 let guardianSays = null; // { answer, name }: asked, fine, scam or nobody
 
 let stream = null;
+let ears = null; // measures how loud the call is, for the meter
 let recorder = null;
 let player = null;
 let wakeLock = null;
@@ -76,17 +83,6 @@ function forgetCode() {
 const postJson = (path, data) =>
   api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 
-// Only touch the page when something changed, so screen readers do not repeat themselves.
-function setText(element, text) {
-  if (element.textContent !== text) element.textContent = text;
-}
-
-function setList(id, items) {
-  const list = $(id);
-  if (JSON.stringify([...list.children].map((item) => item.textContent)) === JSON.stringify(items)) return;
-  list.replaceChildren(...items.map((text) => Object.assign(document.createElement("li"), { textContent: text })));
-}
-
 function currentView() {
   if (guardianSays?.answer === "scam") return "high";
   if (risk && (transcript || risk.level !== "low")) return risk.level;
@@ -118,26 +114,27 @@ function render() {
   const locked = needsCode && !code;
   const cannotHear = stream && quietClips >= QUIET_CLIPS && view !== "high";
 
-  document.documentElement.lang = language.replace("od-", "or-"); // Sarvam says od for Odia, browsers say or
-  if (document.body.dataset.view !== view) {
-    document.body.dataset.view = view;
-    showChosenLanguage();
-  }
+  showLanguage(language, site);
+  document.body.dataset.view = view;
+  document.body.toggleAttribute("data-live", Boolean(stream) || practising);
+  // Leaving this page during a call would stop the listening.
+  document.querySelectorAll(".home").forEach((link) => (link.inert = Boolean(stream)));
   document.querySelectorAll("[data-text]").forEach((element) => setText(element, words[element.dataset.text]));
 
-  $("status").hidden = !stream;
+  $("hearing").hidden = !stream;
   setText($("headline"), words[view]);
-  setList("steps", view === "idle" ? words.steps : []);
+  setList($("steps"), view === "idle" ? words.steps : []);
   renderMatch(words, view);
   $("ask").hidden = !asking;
   setText($("question"), asking ? inLanguage(scams.questions, question.id, question.text) : "");
-  setList("advice", [...(asking ? [words.ifTheyRefuse] : []), ...(words[`${view}Advice`] ?? [])]);
+  setList($("advice"), [...(asking ? [words.ifTheyRefuse] : []), ...(words[`${view}Advice`] ?? [])]);
   $("risk").hidden = view === "idle" || view === "listening";
   $("bar").style.width = `${percent}%`;
   setText($("score"), `${words.risk} ${percent}%`);
   setText($("guardian-says"), guardianWords(view));
   $("why").hidden = !reasons.length;
-  setList("reasons", reasons);
+  $("said").hidden = view === "idle" && !transcript;
+  setList($("reasons"), reasons);
 
   const lastLine = transcript && `\n“${transcript.split("\n").at(-1)}”`; // so visitors can follow the practice call
   setText($("hint"), practising ? words.practiceNote + lastLine : cannotHear ? words.cannotHear : "");
@@ -150,7 +147,7 @@ function render() {
   setText($("practice"), practising ? words.practiceEnd : words.practice);
   $("practice").hidden = Boolean(stream);
   $("practice").classList.toggle("second", !locked || practising); // the main button for a visitor without a code
-  $("tester").hidden = locked || practising;
+  $("tester").hidden = locked || practising || Boolean(stream);
   $("guardians").hidden = !guardians || locked || practising || Boolean(stream);
   if (guardians) renderGuardians(words);
   $("check").disabled = Boolean(stream);
@@ -172,8 +169,7 @@ function renderMatch(words, view) {
   $("match-source").hidden = !match.url;
   if (!match.url) return;
   const link = $("match-source").querySelector("a");
-  const day = new Date(match.date).toLocaleDateString(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" });
-  setText(link, `${match.publisher}, ${day}`);
+  setText(link, newsSource(match, language));
   if (stream) link.removeAttribute("href"); // leaving this page during a call could stop the listening
   else link.href = match.url;
 }
@@ -335,6 +331,28 @@ function recordClip() {
   setTimeout(() => current.state === "recording" && current.stop(), CLIP_MS);
 }
 
+/** Moves the meter with the real sound, so the person can see that the phone hears the call. */
+function listenToLoudness() {
+  try {
+    const context = new AudioContext();
+    const analyser = new AnalyserNode(context, { fftSize: 256, smoothingTimeConstant: 0.7 });
+    new MediaStreamAudioSourceNode(context, { mediaStream: stream }).connect(analyser);
+    const levels = new Uint8Array(analyser.frequencyBinCount);
+    const bars = [...$("meter").children];
+    ears = context;
+    const look = () => {
+      if (ears !== context) return;
+      analyser.getByteFrequencyData(levels);
+      // Speech is in the lower part, so the bars show the first bands.
+      bars.forEach((bar, band) => bar.style.setProperty("--loud", levels[band + 1] / 255));
+      requestAnimationFrame(look);
+    };
+    look();
+  } catch {
+    // The meter stays still. The call is checked as usual.
+  }
+}
+
 // A locked screen can switch the microphone off. Some browsers do not support this.
 async function keepScreenOn() {
   wakeLock = (await navigator.wakeLock?.request("screen").catch(() => null)) ?? null;
@@ -372,6 +390,7 @@ async function start() {
   error = null;
   warned = false;
   recordClip();
+  listenToLoudness();
   watchGuardians(session);
   keepScreenOn();
 }
@@ -382,6 +401,8 @@ function stop({ keepVoice = false } = {}) {
   stream = null;
   if (recorder.state === "recording") recorder.stop();
   tracks.forEach((track) => track.stop());
+  ears?.close();
+  ears = null;
   if (!keepVoice) player?.pause();
   wakeLock?.release();
   error = null;
@@ -402,12 +423,12 @@ async function startPractice() {
   transcript = "";
   error = null;
   // Phones only allow sound that starts with a tap, so start it silently now.
-  player = new Audio(`practice/${language}.mp3`);
+  player = new Audio(`/practice/${language}.mp3`);
   player.muted = true;
   player.play().catch(() => {});
   render();
   try {
-    for (const step of await api("practice/call.json")) {
+    for (const step of await api("/practice/call.json")) {
       await new Promise((done) => setTimeout(done, PRACTICE_STEP_MS));
       if (mine !== session) return;
       const turnedRed = step.risk.level === "high" && risk?.level !== "high";
@@ -415,7 +436,7 @@ async function startPractice() {
       setRisk(step.risk);
       render();
       if (turnedRed) {
-        player.src = `practice/${language}.mp3`; // the language may have changed
+        player.src = `/practice/${language}.mp3`; // the language may have changed
         player.muted = false;
         player.play().catch(() => {});
       }
@@ -520,37 +541,19 @@ document.addEventListener("visibilitychange", () => {
   else if (guardians) refreshGuardians();
 });
 
-// During a call the languages are one row that scrolls, so bring the chosen one into sight.
-function showChosenLanguage() {
-  const row = $("languages");
-  row.scrollLeft = row.querySelector(":checked").parentElement.offsetLeft - row.offsetLeft;
-}
-
-function chooseLanguage(choice) {
-  language = choice;
-  document.querySelector(`input[value="${choice}"]`).checked = true;
-  render();
-  showChosenLanguage();
-}
-
-$("languages").addEventListener("change", ({ target }) => {
-  localStorage.setItem("language", target.value);
-  chooseLanguage(target.value);
-});
-
 async function load() {
-  const [words, health, names] = await Promise.all([
-    api("strings.json"),
+  const [shared, words, health, names] = await Promise.all([
+    readJson("/site.json"),
+    readJson("/strings.json"),
     api("/api/health"),
-    api("scams.json").catch(() => ({})), // without it, scams have their English names
+    readJson("/scams.json").catch(() => ({})), // without it, scams have their English names
   ]);
+  site = shared;
   strings = words;
   scams = names;
   needsCode = health.needs_code;
   guardians = health.guardians ? [] : null;
-  const browser = navigator.languages.map((code) => `${code.slice(0, 2)}-IN`.replace("or-", "od-"));
-  const wanted = [localStorage.getItem("language"), ...browser];
-  chooseLanguage(wanted.find((code) => code in strings) ?? "en-IN");
+  render();
 
   const notes = {
     mock: "Practice mode: answers are fake and no credits are used.",
@@ -561,4 +564,5 @@ async function load() {
   refreshGuardians();
 }
 
+$("meter").replaceChildren(...Array.from({ length: METER_BARS }, () => document.createElement("i")));
 load().catch((problem) => ($("error").textContent = problem.message));

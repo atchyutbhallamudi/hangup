@@ -3,27 +3,49 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#1c2430" />
+    <meta name="theme-color" content="#ffffff" />
     <title>HangUp Guardian</title>
+    <meta name="description" content="A family member asks you to help when a phone call sounds doubtful." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HangUp" />
+    <meta property="og:title" content="HangUp Guardian" />
+    <meta property="og:description" content="A family member asks you to help when a phone call sounds doubtful." />
+    <meta property="og:url" content="https://hangup.onrender.com/guardian/" />
+    <meta property="og:image" content="https://hangup.onrender.com/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-192.png" />
     <link rel="apple-touch-icon" href="icon-192.png" />
-    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="guardian.css" />
   </head>
-  <!-- data-view is idle, medium or high, like on the call page. Page wording comes from strings.json. -->
-  <body data-view="idle">
+  <!-- data-view is idle, medium or high, like on the call page. Wording comes from strings.json (data-text) and site.json (data-site). -->
+  <body data-view="idle" data-role="guardian">
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role">
+        <span data-site="guardianRole"></span>
+        <span id="guarding"></span>
+        <a href="/#home" data-site="change"></a>
+      </p>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
     <main>
-      <header>
-        <h1 lang="en">HangUp</h1>
-        <select id="language" aria-label="Language"></select>
-      </header>
       <p id="error" class="notice" role="alert"></p>
+      <p id="person" aria-hidden="true" hidden></p>
 
       <section id="invited" hidden>
-        <h2 id="join-title"></h2>
-        <p data-text="joinAbout"></p>
-        <form id="join-form">
+        <h1 id="join-title"></h1>
+        <p class="about" data-text="joinAbout"></p>
+        <form id="join-form" class="paper">
           <label for="name" data-text="yourName"></label>
           <input id="name" type="text" maxlength="30" autocomplete="given-name" required />
           <button type="submit" data-text="joinButton"></button>
@@ -31,9 +53,9 @@
       </section>
 
       <section id="paste" hidden>
-        <h2 data-text="pasteTitle"></h2>
-        <p data-text="pasteAbout"></p>
-        <form id="paste-form">
+        <h1 data-text="pasteTitle"></h1>
+        <p class="about" data-text="pasteAbout"></p>
+        <form id="paste-form" class="paper">
           <label for="link" data-text="pasteLabel"></label>
           <input id="link" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required />
           <button type="submit" data-text="pasteButton"></button>
@@ -41,36 +63,38 @@
       </section>
 
       <section id="ready" hidden>
-        <h2 id="ready-title"></h2>
-        <p data-text="readyAbout"></p>
+        <h1 id="ready-title"></h1>
+        <p class="about" data-text="readyAbout"></p>
       </section>
 
       <section id="call" hidden>
-        <h2 id="call-title" role="alert"></h2>
-        <p id="call-about"></p>
+        <div id="call-head">
+          <h1 id="call-title" role="alert"></h1>
+          <p id="call-about" class="about"></p>
+        </div>
         <div id="call-words" class="paper">
           <div id="match">
-            <h3 id="match-label"></h3>
+            <h2 id="match-label"></h2>
             <p id="match-name"></p>
             <p id="match-source"><span id="in-the-news"></span>: <a target="_blank" rel="noopener noreferrer"></a></p>
           </div>
           <div id="summary-box">
-            <h3 data-text="summary"></h3>
+            <h2 data-text="summary"></h2>
             <p id="summary"></p>
           </div>
           <div>
-            <h3 data-text="script"></h3>
+            <h2 data-text="script"></h2>
             <ol id="lines" tabindex="0" aria-live="polite"></ol>
           </div>
           <div id="signs-box">
-            <h3 data-text="signs"></h3>
+            <h2 data-text="signs"></h2>
             <ul id="signs"></ul>
           </div>
         </div>
         <div id="decide">
           <p id="others"></p>
           <p id="said" role="status"></p>
-          <h3 id="question" data-text="decide"></h3>
+          <h2 id="question" data-text="decide"></h2>
           <div id="choices">
             <button id="scam" type="button" data-text="scam"></button>
             <button id="fine" type="button" class="second" data-text="fine"></button>
@@ -78,7 +102,7 @@
         </div>
       </section>
 
-      <section id="alerts" hidden>
+      <section id="alerts" class="paper" hidden>
         <p id="alerts-about"></p>
         <button id="alerts-on" type="button" data-text="alertsButton"></button>
         <button id="alerts-test" type="button" class="second" data-text="testButton"></button>
@@ -86,6 +110,6 @@
       </section>
       <button id="leave" class="link" type="button" data-text="leave" hidden></button>
     </main>
-    <script src="guardian.js"></script>
+    <script type="module" src="guardian.js"></script>
   </body>
 </html>

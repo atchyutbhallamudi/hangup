@@ -26,7 +26,7 @@ flowchart LR
 
 | Application | Detection |
 |---|---|
-| `static/` (the web page) | `app/sarvam.py` (Saaras and Prism) |
+| `static/` (the web pages: home, `call/`, `guardian/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
 | `app/warning.py` (Bulbul) | `tests/test_detection.py` |
 | `app/access.py` (access codes and daily limit) | `tests/test_risk.py` |
@@ -73,6 +73,15 @@ so also run `python -m app.practice` after changing the questions, weights or li
 The names of scams and the questions to ask are in `static/scams.json`. The page, the guardian page and the
 Android app all load it from the server, so a new scam needs no new app. The README explains `match`, `ask`
 and `dodged`.
+
+Each page has its own HTML, CSS and script. They share `static/style.css` (colours for light and dark, buttons,
+top bar), `static/theme.js` (chooses light or dark before the page is drawn), `static/site.js` (language menu,
+fonts, dark mode and sound buttons) and `static/site.json` (words for the home page and the top bar).
+`static/404.html` is sent for every address that does not exist. `static/preview.png` is the picture that
+WhatsApp and other apps show with a link.
+The pages are neutral, so blue, yellow and red always say something about a call. The type is Instrument Sans,
+with Noto Sans for the Indian scripts. It comes from Google Fonts, so Google sees that a
+browser asked for it. The page never waits for it, and shows the system's own fonts until then.
 
 The application can be built in practice mode (`MOCK_SARVAM=true`) without waiting for detection.
 
