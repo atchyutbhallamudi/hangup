@@ -46,7 +46,7 @@ together fit in one 8-second clip.
 
 The backups are weaker than Prism, so they can turn the screen yellow and ask the guardians, but never red:
 
-- **Sarvam 105B** warned on all 10 of our scam scripts and on 1 of the 10 normal ones.
+- **Sarvam 105B** warned on all 10 of our scam scripts and on 2 of the 10 normal ones.
 - **The word rules** warned on 9 of the 10 scam scripts and on 2 of the 10 normal ones. But we wrote them with
   those scripts in view. Of 5 scam calls that we had kept apart, they caught only 1. So when they find
   nothing, the phone does not say that the call is fine.

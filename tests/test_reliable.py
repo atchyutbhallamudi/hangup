@@ -129,6 +129,18 @@ def test_a_model_that_keeps_failing_gets_a_rest():
     asyncio.run(story())
 
 
+def test_two_tries_for_one_clip_count_as_one_failure():
+    async def story():
+        step = Step("Speech", 1, tries=2)
+        for _ in range(FAILURES - 1):
+            await fails(step, ConnectError("no network"))
+        assert (step.failed, step.resting) == (2 * (FAILURES - 1), False)
+        await fails(step, ConnectError("no network"))
+        assert step.resting
+
+    asyncio.run(story())
+
+
 def test_a_failed_check_after_the_rest_means_another_rest():
     async def story():
         clock = Clock()
@@ -207,6 +219,19 @@ def test_the_second_model_answers_when_prism_does_not(quick):
     prism.problem = "hang"
     risk, checked_by = asyncio.run(Reliable(prism, second).judge("Hello"))
     assert (risk["level"], checked_by) == ("low", "sarvam-105b")
+
+
+def test_a_strange_answer_from_the_second_model_is_not_a_check(quick):
+    class Strange(Sarvam):
+        async def ask(self, transcript):
+            return None
+
+    prism = Sarvam()
+    prism.problem = "hang"
+    detector = Reliable(prism, Strange())
+    assert asyncio.run(detector.judge(SCAM))[1] == "words"
+    with pytest.raises(Unavailable):
+        asyncio.run(detector.judge("Hello"))
 
 
 @pytest.mark.parametrize("problem", ["hang", ConnectError("x"), ApiError(status_code=500)])

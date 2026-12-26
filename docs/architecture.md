@@ -119,6 +119,10 @@ The README has the time limits. The reasons behind the design:
   rules need no network at all. Only Prism or a guardian can turn a call red.
 - **Never look calm by accident.** When 105B says a call is genuine, someone has checked it. When the word rules
   find nothing, nobody has. Then the server sends an error, and the phone says that it is not protecting the call.
+  The same goes for an answer from 105B that is empty or makes no sense.
+- **A caller cannot talk their way out.** A caller could say "this was only a training exercise by the bank".
+  105B believed that at first, so its instructions now treat such words as a sign of a scam. Prism was not
+  fooled when we tried it on our 10 scam scripts.
 - **No words are lost.** The phone only learns the words of a clip that was checked. So the server keeps the
   words of an unchecked clip and adds them to the next one.
 - **Times include failures.** A request that ran out of time counts with the time it took, or an outage would
