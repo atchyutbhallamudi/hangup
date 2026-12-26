@@ -103,7 +103,7 @@ def make_router(guardians: Guardians | None, visitor: Callable) -> APIRouter:
 
     @router.delete("/api/guardians/{guardian_id}")
     async def unlink(on: On, family: Phone, guardian_id: str) -> dict:
-        await on.store.remove(family, guardian_id)
+        await on.remove(family, guardian_id)
         return {}
 
     @router.get("/api/calls/{call_id}")
@@ -159,7 +159,7 @@ def make_router(guardians: Guardians | None, visitor: Callable) -> APIRouter:
 
     @router.delete("/api/guardian")
     async def leave(on: On, person: Person) -> dict:
-        await on.store.remove(person.family, person.id)
+        await on.remove(person.family, person.id)
         return {}
 
     return router

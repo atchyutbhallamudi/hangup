@@ -23,6 +23,8 @@ CALL_OVER_SECONDS = 45  # no new clip for this long means that the call is over
 FORGET_SECONDS = 10 * 60  # how long guardians can still see how a finished call ended
 FIND_SECONDS = 1  # a slow database must not hold up a warning
 HELP_SECONDS = 5  # after this, guardians get the English words instead of a translation
+RETRY_SECONDS = 10  # guardian pages ask often, so a failed translation waits before the next try
+MOST_HELPERS = 4  # at the same time, so that guardians never slow down the scam check
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -46,7 +48,9 @@ class Call:
     before: str = ""  # everything up to the first alert, for the summary
     lines: list[str] = field(default_factory=list)  # what was said from then on
     choices: dict[str, tuple[str, bool]] = field(default_factory=dict)  # id: (name, is it a scam)
+    gone: set[str] = field(default_factory=set)  # guardians removed during this call
     helped: dict[tuple[str, str], str] = field(default_factory=dict)  # summaries and translations
+    failed: dict[tuple[str, str], float] = field(default_factory=dict)  # and when to try again
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     timer: asyncio.TimerHandle | None = None
     over: bool = False
@@ -67,6 +71,7 @@ class Call:
         self.before = ""
         self.lines.clear()
         self.helped.clear()
+        self.failed.clear()
 
 
 class Guardians:
@@ -78,6 +83,7 @@ class Guardians:
         self._wording = wording
         self._calls: dict[str, Call] = {}  # the latest call of each family
         self._joining = asyncio.Lock()
+        self._helpers = asyncio.Semaphore(MOST_HELPERS)
         self._background: set[asyncio.Task] = set()
 
     # Linking
@@ -117,6 +123,13 @@ class Guardians:
                 raise Refused("inviteUsed")
         return key, guardian.ward
 
+    async def remove(self, family: str, guardian_id: str) -> None:
+        """It counts at once, also in a call that is going on."""
+        await self.store.remove(family, guardian_id)
+        if call := self._calls.get(family):
+            call.gone.add(guardian_id)
+            call.choices.pop(guardian_id, None)
+
     # During a call
 
     async def hear(self, family: str, call_id: str, heard: str, transcript: str, risk: dict):
@@ -138,7 +151,8 @@ class Guardians:
                 return None
             if call.people.done() and call.people.exception():
                 call.people = self._find(family)
-            if not await asyncio.wait_for(asyncio.shield(call.people), FIND_SECONDS):
+            people = await asyncio.wait_for(asyncio.shield(call.people), FIND_SECONDS)
+            if all(person.id in call.gone for person in people):
                 return None
             call.asked = time.monotonic()
         if not call.before:  # the first alert, or the call went on after a long silence
@@ -169,7 +183,8 @@ class Guardians:
 
     def _alert(self, call: Call) -> None:
         for person in call.people.result():
-            self._start(self._send(person, "alertRed" if call.level == "high" else "alertAsk"))
+            if person.id not in call.gone:
+                self._start(self._send(person, "alertRed" if call.level == "high" else "alertAsk"))
 
     async def _send(self, person: Guardian, kind: str) -> bool:
         if not person.push:
@@ -181,8 +196,7 @@ class Guardians:
         }
         if await self.push.send(person.push, message):
             return True
-        # This phone stopped accepting alerts.
-        await self.store.set_alerts(person, "", person.language)
+        await self.store.stop_alerts(person)
         return False
 
     async def send_test(self, person: Guardian) -> bool:
@@ -244,12 +258,17 @@ class Guardians:
             return text
         known = (language, f"{job}:{text}")
         if known not in call.helped:
+            instead = "" if job == "summarise" else text
+            if time.monotonic() < call.failed.get(known, 0):
+                return instead
             try:
-                work = getattr(self._briefing, job)(text, language)
-                answer = await asyncio.wait_for(work, HELP_SECONDS)
+                async with asyncio.timeout(HELP_SECONDS), self._helpers:
+                    answer = await getattr(self._briefing, job)(text, language)
             except Exception as error:  # a guardian must be able to decide without this
                 logger.error("Guardians could not %s: %s", job, type(error).__name__)
-                return "" if job == "summarise" else text
+                if not call.over:  # its words are already wiped
+                    call.failed[known] = time.monotonic() + RETRY_SECONDS
+                return instead
             if call.over:
                 return ""
             call.helped[known] = answer
@@ -258,5 +277,7 @@ class Guardians:
     def decide(self, person: Guardian, call_id: str, scam: bool) -> None:
         call = self._calls.get(person.family)
         if call is None or call.id != call_id or call.asked is None or call.over:
+            raise Refused("callOver")
+        if person.id in call.gone:  # removed while this answer was on its way
             raise Refused("callOver")
         call.choices[person.id] = (person.name, scam)
