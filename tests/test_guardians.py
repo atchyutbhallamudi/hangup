@@ -357,6 +357,29 @@ def test_a_slow_call_does_not_hold_up_another_family(server, say, monkeypatch):
     assert rules.MOST_HELPERS <= len(tried) < 8  # the lines that only waited can try again at once
 
 
+def test_many_calls_share_a_limit(server, say, monkeypatch):
+    now = most = 0
+
+    async def translate(line, _):
+        nonlocal now, most
+        now += 1
+        most = max(most, now)
+        await asyncio.sleep(0.2)
+        now -= 1
+        return f"translated {line}"
+
+    monkeypatch.setattr(server.service._briefing, "translate", translate)
+    phones = [{"X-Phone-Key": str(number) * 64} for number in range(1, 6)]
+    keys = [join(server.client, phone=phone) for phone in phones]
+    for phone in phones:
+        for number in range(rules.MOST_HELPERS):
+            say(f"line {number}", MEDIUM, phone=phone)
+    with ThreadPoolExecutor() as everyone:
+        calls = list(everyone.map(lambda key: look(server.client, key, "te-IN"), keys))
+    assert all(line.startswith("translated") for call in calls for line in call["lines"])
+    assert most == rules.MOST_HELPERS_IN_ALL < len(phones) * rules.MOST_HELPERS
+
+
 def test_the_words_are_wiped_when_the_call_ends(server, say):
     key = join(server.client)
     say("My secret is mango.", MEDIUM)
