@@ -19,8 +19,9 @@ recordings/
 *.mp3
 *.webm
 *.m4a
-# The practice call's computer-made voice is not a recording of a person
+# These computer-made voices are not recordings of a person
 !static/practice/*.mp3
+!static/how/call.wav
 
 # Editor / OS
 .vscode/

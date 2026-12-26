@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="A real run of a made-up scam call through HangUp, step by step, with the time each Sarvam model took." />
+    <title>How HangUp checks a call</title>
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="how.css" />
+  </head>
+  <body>
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role">How it works <a href="/#home">Home</a></p>
+      <div class="switches"></div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>How HangUp checks a call</h1>
+        <p class="lead">Every 8 seconds, a clip of the call goes through Sarvam's models and gets a score. Below is a real run on a made-up Hindi call. The voices are made by a computer, and the times are real.</p>
+      </section>
+
+      <section class="run" aria-label="The recorded run">
+        <div class="controls">
+          <button id="play" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M8 5.5v13l10.5-6.5z" /><path class="stop" d="M7 7h10v10H7z" /></svg><span>Play the call</span></button>
+          <fieldset id="which">
+            <legend class="sr-only">Which run to show</legend>
+            <label><input type="radio" name="run" value="usual" checked /><span>As usual</span></label>
+            <label><input type="radio" name="run" value="without_prism" /><span>With Prism switched off</span></label>
+          </fieldset>
+        </div>
+
+        <figure id="timeline">
+          <div class="row">
+            <h2>The call</h2>
+            <div class="track sound">
+              <svg id="sound" preserveAspectRatio="none" aria-hidden="true"><path /></svg>
+              <div id="clips" role="group" aria-label="Choose a clip"></div>
+            </div>
+          </div>
+          <div class="row"><h2>Speech to English <small>Saaras v4</small></h2><div class="track" data-model="saaras"></div></div>
+          <div class="row"><h2>Scam signs <small>Prism</small></h2><div class="track" data-model="prism"></div></div>
+          <div class="row" id="backup"><h2>Backup <small>Sarvam 105B</small></h2><div class="track" data-model="sarvam-105b"></div></div>
+          <div class="row"><h2>On the phone</h2><div class="track" id="phone"></div></div>
+          <div class="row axis" aria-hidden="true"><span></span><div class="track" id="seconds"></div></div>
+          <div id="now" aria-hidden="true"></div>
+        </figure>
+        <p id="saying" lang="hi"></p>
+
+        <article id="clip">
+          <header aria-live="polite">
+            <h2 id="clip-title"></h2>
+            <p id="clip-level"></p>
+          </header>
+          <div class="heard">
+            <h3>What Saaras heard, in English</h3>
+            <blockquote id="heard"></blockquote>
+            <h3>Where the time went</h3>
+            <ol id="spent"></ol>
+            <p id="total"></p>
+          </div>
+          <div class="score">
+            <h3 id="signs-title"></h3>
+            <table>
+              <thead><tr><th scope="col">Sign</th><th scope="col">Chance</th><th scope="col">Weight</th></tr></thead>
+              <tbody id="signs"></tbody>
+            </table>
+            <p id="sum"></p>
+          </div>
+        </article>
+      </section>
+
+      <section class="slow">
+        <div>
+          <h2>When Sarvam is slow or down</h2>
+          <p>A warning that comes late is no warning. So every request has a time limit, and all of them together fit in one clip. A slow model can never make the check fall behind the call.</p>
+        </div>
+        <table>
+          <thead><tr><th scope="col">If this happens</th><th scope="col">HangUp does this</th></tr></thead>
+          <tbody>
+            <tr><td>Saaras takes more than 2 seconds</td><td>Asks once more. If that fails too, the phone says that it is not protecting the call right now.</td></tr>
+            <tr><td>Prism takes more than 1.5 seconds</td><td>Asks Sarvam 105B instead, a different model. It gets 1.25 seconds.</td></tr>
+            <tr><td>105B does not answer either</td><td>Looks for the words scammers use. This misses many scams, so if it finds nothing, the phone does not say that the call is fine.</td></tr>
+            <tr><td>A backup finds a scam</td><td>Turns the screen yellow and asks the guardians. Only Prism or a guardian can turn it red.</td></tr>
+            <tr><td>A model fails 3 times in a row</td><td>Lets it rest for 5 seconds, so nobody waits for it. Then one request finds out if it works again.</td></tr>
+            <tr><td>Bulbul is down when a call turns red</td><td>The phone app plays the sound that it saved earlier. If it has none yet, it shows the red screen and tries again.</td></tr>
+            <tr><td>Words were heard but not checked</td><td>Keeps them for the next clip, and wipes them after 45 seconds.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="times">
+        <div>
+          <h2>How long it takes</h2>
+          <p>Half of the requests were faster than p50, and 95 of 100 were faster than p95. Requests that failed or ran out of time count too.</p>
+        </div>
+        <div>
+          <table id="times">
+            <thead>
+              <tr><td rowspan="2"></td><th scope="colgroup" colspan="2">Recorded</th><th scope="colgroup" colspan="2">This server</th></tr>
+              <tr><th scope="col">p50</th><th scope="col">p95</th><th scope="col">p50</th><th scope="col">p95</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p id="recorded"></p>
+          <p id="after"></p>
+          <p id="live">Asking this server for its times…</p>
+        </div>
+      </section>
+
+      <section class="parts">
+        <div>
+          <h2>Who does what</h2>
+          <p>Five Sarvam models, and a score that we work out ourselves, so that every warning can be explained.</p>
+        </div>
+        <dl>
+          <div><dt>Saaras v4</dt><dd>Turns speech in any of our languages into English text.</dd></div>
+          <div><dt>Prism</dt><dd>Answers <span id="questions"></span> questions about the call in one request, each with a chance from 0 to 1.</dd></div>
+          <div><dt>Our score</dt><dd>Combines six of those answers, so several weak signs together raise the risk. The rest compare the call with scams from the news.</dd></div>
+          <div><dt>Sarvam 105B</dt><dd>Writes the short summary for guardians, and stands in for Prism.</dd></div>
+          <div><dt>Mayura</dt><dd>Translates each line for guardians.</dd></div>
+          <div><dt>Bulbul v4 flash</dt><dd>Speaks the warning in 11 languages.</dd></div>
+        </dl>
+      </section>
+    </main>
+
+    <footer>
+      <nav>
+        <a href="/#home">Home</a>
+        <a href="https://github.com/atchyutbhallamudi/hangup" rel="noopener">Read the code on GitHub</a>
+      </nav>
+    </footer>
+    <script type="module" src="how.js"></script>
+  </body>
+</html>

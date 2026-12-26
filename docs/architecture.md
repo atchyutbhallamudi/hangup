@@ -16,6 +16,8 @@ flowchart LR
     subgraph Detection
         speech[Speech to English<br/>Saaras] --> signs[Scam signs<br/>Prism]
         signs --> risk[Risk score]
+        signs -. no answer in time .-> backup[Backup<br/>Sarvam 105B, then word rules]
+        backup -- yellow at most --> risk
         risk -.-> accuracy[Accuracy tests<br/>planned]
     end
     server -- audio clip --> speech
@@ -26,15 +28,17 @@ flowchart LR
 
 | Application | Detection |
 |---|---|
-| `static/` (the web pages: home, `call/`, `guardian/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
+| `static/` (the web pages: home, `how/`, `call/`, `guardian/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
 | `app/warning.py` (Bulbul) | `tests/test_detection.py` |
 | `app/access.py` (access codes and daily limit) | `tests/test_risk.py` |
 | `app/guardians.py` (guardians during a call), `app/guardian_api.py` (their web addresses) | |
 | `app/store.py` (database), `app/push.py` (alerts), `app/briefing.py` (summary, translation) | |
+| `app/reliable.py` (time limits, rests, times), `app/backup.py` (what stands in for Prism) | |
+| `app/recording.py` (records the run on the `how/` page) | |
 | `app/practice.py` (makes the practice call) | Accuracy test script (planned) |
 | `tests/test_api.py`, `tests/test_access.py`, `tests/test_guardians.py` | |
-| `tests/test_warning.py` | |
+| `tests/test_warning.py`, `tests/test_reliable.py`, `tests/test_backup.py` | |
 | `tests/test_page.py` | |
 | Call scripts in `tests/calls/` | |
 
@@ -101,6 +105,27 @@ The application can be built in practice mode (`MOCK_SARVAM=true`) without waiti
 - **A caller's words are not instructions.** The summary request marks the call as text to describe, and
   the summary never says if the call is safe. Only a guardian or the score can change the colour.
 
+## When Sarvam is slow or down
+
+The README has the time limits. The reasons behind the design:
+
+- **One clip, one budget.** The next clip arrives after 8 seconds. If a check could take longer than that, the
+  warning would fall further behind with every clip. The time limits, with the one for finding the
+  guardians, add up to 7.75 seconds. The server refuses to start if someone raises them above 8.
+- **A rest after 3 failures in a row** (a circuit breaker). Without it, everyone would wait for the full time
+  limit on every clip of an outage. The rest is shorter than a clip, so a single call still tries Prism again
+  with each new clip. A wrong key or empty credits is an answer, not a failure, because a rest would not help.
+- **Two backups, both weaker.** Sarvam 105B is another model, so it can work while Prism does not. The word
+  rules need no network at all. Only Prism or a guardian can turn a call red.
+- **Never look calm by accident.** When 105B says a call is genuine, someone has checked it. When the word rules
+  find nothing, nobody has. Then the server sends an error, and the phone says that it is not protecting the call.
+- **No words are lost.** The phone only learns the words of a clip that was checked. So the server keeps the
+  words of an unchecked clip and adds them to the next one.
+- **Times include failures.** A request that ran out of time counts with the time it took, or an outage would
+  make the numbers look better.
+
+The tests use a pretend Sarvam that hangs or fails, and a pretend clock.
+
 ## Build plan
 
 | Day | Application | Detection |
@@ -126,7 +151,11 @@ One plain text file per call, in English, with one spoken line per row: `tests/c
 
 - Live transcription may not tell speakers apart, so detection must not depend on who is speaking.
 - Prism is less certain in Indian languages than in English, so speech is translated to English first.
-- The server does not store calls. The page sends the transcript so far with each clip.
+- The server does not store calls. The page sends the transcript so far with each clip. Only the words of a
+  clip that could not be checked stay in memory, for 45 seconds at most.
+- The times and the rests are kept in memory, so they start again when the server restarts.
+- The connection to Sarvam closes between two clips of a single call. Opening it again adds about 80 ms to each
+  request.
 - If the server restarts during a call, guardians lose what was said before and get a new alert.
 - The minutes used today are kept in memory, so they start again from zero when the server restarts.
 - Every clip counts as 8 seconds of the daily limit, even if someone sends a longer one (30 at most).
