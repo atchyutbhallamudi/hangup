@@ -20,7 +20,7 @@ import java.util.Locale;
 /** Talks to the HangUp server, and keeps the app's settings. */
 final class Api {
     static final String DEFAULT_SERVER = "https://hangup.onrender.com";
-    private static final int WAKE_MS = 90_000; // a free server sleeps when idle, and needs about a minute to wake
+    static final int WAKE_MS = 90_000; // a free server sleeps when idle, and needs about a minute to wake
     private static final String BOUNDARY = "hangup-clip";
 
     private Api() { }
@@ -89,6 +89,14 @@ final class Api {
         } catch (IOException | JSONException error) {
             throw new IllegalStateException("strings.json is missing or broken", error);
         }
+    }
+
+    /**
+     * The names of reported scams and the questions to ask, in every language. They come from the server
+     * and not from the app, so a new scam needs no new app.
+     */
+    static JSONObject scams(Context context) throws IOException, JSONException {
+        return send(open(context, "/scams.json"), null);
     }
 
     /** Has "mode" (live, mock or missing_key), "needs_code" and "guardians". */

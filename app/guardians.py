@@ -24,7 +24,7 @@ FORGET_SECONDS = 10 * 60  # how long guardians can still see how a finished call
 FIND_SECONDS = 1  # a slow database must not hold up a warning
 HELP_SECONDS = 5  # after this, guardians get the English words instead of a translation
 RETRY_SECONDS = 10  # guardian pages ask often, so a failed translation waits before the next try
-MOST_HELPERS = 4  # at the same time, so that guardians never slow down the scam check
+MOST_HELPERS = 4  # for one call at the same time, so that guardians never slow down the scam check
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -45,6 +45,8 @@ class Call:
     asked: float | None = None  # when the guardians were first alerted
     level: str = "low"  # the highest so far
     reasons: list[str] = field(default_factory=list)
+    match: dict | None = None  # the reported scam it looks like. "sure" is false for a guess.
+    dodged: bool = False  # the caller avoided the question that the app suggested
     before: str = ""  # everything up to the first alert, for the summary
     lines: list[str] = field(default_factory=list)  # what was said from then on
     choices: dict[str, tuple[str, bool]] = field(default_factory=dict)  # id: (name, is it a scam)
@@ -52,6 +54,7 @@ class Call:
     helped: dict[tuple[str, str], str] = field(default_factory=dict)  # summaries and translations
     failed: dict[tuple[str, str], float] = field(default_factory=dict)  # and when to try again
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    helpers: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(MOST_HELPERS))
     timer: asyncio.TimerHandle | None = None
     over: bool = False
     hung_up: bool = False  # the phone said so. A call that only went quiet may still go on.
@@ -83,7 +86,6 @@ class Guardians:
         self._wording = wording
         self._calls: dict[str, Call] = {}  # the latest call of each family
         self._joining = asyncio.Lock()
-        self._helpers = asyncio.Semaphore(MOST_HELPERS)
         self._background: set[asyncio.Task] = set()
 
     # Linking
@@ -161,6 +163,10 @@ class Guardians:
         if heard:
             call.lines.append(heard)
         call.reasons = risk["reasons"] or call.reasons
+        call.dodged = call.dodged or risk["dodged"]
+        sure = risk["level"] == "high"
+        if risk["match"] and (sure or not (call.match and call.match["sure"])):
+            call.match = {**risk["match"], "sure": sure}
         if risk["level"] != "low" and call.level != "high" and risk["level"] != call.level:
             call.level = risk["level"]
             self._alert(call)
@@ -243,6 +249,8 @@ class Guardians:
             "id": call.id,
             "level": call.level,
             "reasons": call.reasons,
+            "match": call.match,
+            "dodged": call.dodged,
             "summary": summary,
             "lines": lines,
             "over": call.over,
@@ -261,12 +269,16 @@ class Guardians:
             instead = "" if job == "summarise" else text
             if time.monotonic() < call.failed.get(known, 0):
                 return instead
+            asked = False
             try:
-                async with asyncio.timeout(HELP_SECONDS), self._helpers:
+                async with asyncio.timeout(HELP_SECONDS), call.helpers:
+                    asked = True
                     answer = await getattr(self._briefing, job)(text, language)
             except Exception as error:  # a guardian must be able to decide without this
                 logger.error("Guardians could not %s: %s", job, type(error).__name__)
-                if not call.over:  # its words are already wiped
+                # A text that only waited for its turn may try again at once. After the call, its
+                # words are already wiped.
+                if asked and not call.over:
                     call.failed[known] = time.monotonic() + RETRY_SECONDS
                 return instead
             if call.over:

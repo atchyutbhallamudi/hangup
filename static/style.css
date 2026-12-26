@@ -45,6 +45,12 @@ body:not([data-view="idle"]) #languages { flex-wrap: nowrap; overflow-x: auto; s
 #advice, #steps { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.6; }
 #steps { font-size: 1.3rem; }
 body[data-view="idle"] h2 { font-size: 1.6rem; }
+#panel :is(#match, #ask) { margin-top: 1rem; }
+#match-name { font-size: 1.4rem; font-weight: 700; line-height: 1.35; }
+#match-source { margin-top: 0.25rem; font-size: 0.95rem; }
+#match-source a { color: inherit; }
+/* A speech bubble, because these are words for the person to say. */
+#question { margin-top: 0.4rem; padding: 0.8rem 1rem; border-radius: 1rem 1rem 1rem 0.2rem; background: #fff; color: var(--ink); font-size: 1.5rem; font-weight: 700; line-height: 1.4; }
 body[data-view="high"] #advice { font-weight: 700; }
 .meter { height: 0.75rem; border: 2px solid var(--on-stage); border-radius: 1rem; overflow: hidden; }
 #bar { height: 100%; width: 0; background: var(--on-stage); transition: width 0.3s; }

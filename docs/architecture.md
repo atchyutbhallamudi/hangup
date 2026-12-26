@@ -56,7 +56,10 @@ Detection provides three functions:
   "score": 0.919,
   "level": "high",
   "signals": { "authority": 0.95, "threat": 0.03, "secrecy": 0.95, "payment": 0.03, "credentials": 0.03, "trick": 0.95 },
-  "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up", "Seems to be tricking you for money or details"]
+  "reasons": ["Claims to be from an authority", "Demands secrecy or says not to hang up", "Seems to be tricking you for money or details"],
+  "match": null,
+  "ask": null,
+  "dodged": false
 }
 ```
 
@@ -66,6 +69,10 @@ weights and level limits can change freely, because they do not affect the shape
 The page shows each reason in all 11 languages. After changing a reason in `app/risk.py`, add its
 wording to `static/strings.json`. A test fails until it is there. The practice call holds saved results,
 so also run `python -m app.practice` after changing the questions, weights or limits.
+
+The names of scams and the questions to ask are in `static/scams.json`. The page, the guardian page and the
+Android app all load it from the server, so a new scam needs no new app. The README explains `match`, `ask`
+and `dodged`.
 
 The application can be built in practice mode (`MOCK_SARVAM=true`) without waiting for detection.
 

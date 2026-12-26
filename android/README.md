@@ -12,6 +12,11 @@ It uses the live server at https://hangup.onrender.com unless another address is
 settings". When a call starts it wakes the server, because a free server sleeps when nobody uses it. No
 sound is sent before the person taps the shield.
 
+On yellow, the panel can show which scam it could be and a safe sentence to say to the caller. On red, it
+shows the scam's name and the newspaper that reported it. If a language needs more room, the panel leaves
+out the reasons first, then the newspaper, and keeps the advice about money and codes. The names and
+sentences come from the server's `scams.json`, so a new scam needs no new app.
+
 Under "Guardians" on the setup screen, one or two family members can be linked with a QR code or a link.
 When a call turns yellow, the panel opens and says that they can read it. Their answer shows up within a
 few seconds, and "scam" turns the panel red. "Try it without a call" also alerts them if it turns yellow
@@ -63,7 +68,7 @@ the same key, so share that file privately with anyone else who builds the app. 
 ## Known limits
 
 - The call must be on speaker.
-- Guardians have not been tried on a real phone call yet.
+- Guardians, and the names of scams, have not been tried on a real phone call yet.
 - Ordinary calls have not been tested yet, so we do not know how often it raises a false alarm.
 - WhatsApp calls have been tested on one phone only.
 - A native speaker has not checked the wording in most languages yet.

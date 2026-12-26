@@ -1,15 +1,20 @@
 const CLIP_MS = 8000; // Sarvam accepts clips of up to 30 seconds
 const QUIET_CLIPS = 2; // this many clips in a row without words means we cannot hear the call
-const PRACTICE_STEP_MS = 3000; // how long each line of the practice call stays on screen
+const PRACTICE_STEP_MS = 5000; // how long each line of the practice call stays on screen
+const QUESTION_MS = 30_000; // time to read a question to the caller before it may change
 const GUARDIAN_MS = 2500; // how often to ask what the guardians said
 const MOST_GUARDIANS = 2;
 
 const $ = (id) => document.getElementById(id);
 let strings = {}; // page wording for each language, from strings.json
+let scams = {}; // the names of reported scams and the questions to ask, from scams.json
 let language = "en-IN";
 
 // What the page shows. Change these values, then call render().
 let risk = null;
+let match = null; // the reported scam that this call looks like, with sure: false while it is only a guess
+let question = null; // { id, text, since }: a safe question for the caller
+let dodged = false; // the caller avoided the question
 let transcript = "";
 let quietClips = 0;
 let error = null; // { key, detail }: key is a sentence in strings.json, detail is technical English
@@ -88,11 +93,28 @@ function currentView() {
   return stream || practising ? "listening" : "idle";
 }
 
+/** Takes in a new result, or null when a call starts or ends. */
+function setRisk(next) {
+  risk = next;
+  if (!risk) {
+    match = question = null;
+    dodged = false;
+  }
+  dodged ||= Boolean(risk?.dodged);
+  const { level, match: found, ask } = risk ?? {};
+  if (found && (level === "high" || !match?.sure)) match = { ...found, sure: level === "high" };
+  if (ask && !(question && (ask.id === question.id || Date.now() - question.since < QUESTION_MS))) {
+    question = { ...ask, since: Date.now() };
+  }
+}
+
 function render() {
   const words = strings[language];
   const view = currentView();
   const percent = Math.round((risk?.score ?? 0) * 100);
-  const reasons = risk?.reasons ?? [];
+  const asking = view === "medium" && question;
+  const reasons = (risk?.reasons ?? []).map((reason) => words.reasons[reason] ?? reason);
+  if (dodged) reasons.unshift(words.avoided);
   const locked = needsCode && !code;
   const cannotHear = stream && quietClips >= QUIET_CLIPS && view !== "high";
 
@@ -106,13 +128,16 @@ function render() {
   $("status").hidden = !stream;
   setText($("headline"), words[view]);
   setList("steps", view === "idle" ? words.steps : []);
-  setList("advice", words[`${view}Advice`] ?? []);
+  renderMatch(words, view);
+  $("ask").hidden = !asking;
+  setText($("question"), asking ? inLanguage(scams.questions, question.id, question.text) : "");
+  setList("advice", [...(asking ? [words.ifTheyRefuse] : []), ...(words[`${view}Advice`] ?? [])]);
   $("risk").hidden = view === "idle" || view === "listening";
   $("bar").style.width = `${percent}%`;
   setText($("score"), `${words.risk} ${percent}%`);
   setText($("guardian-says"), guardianWords(view));
   $("why").hidden = !reasons.length;
-  setList("reasons", reasons.map((reason) => words.reasons[reason] ?? reason));
+  setList("reasons", reasons);
 
   const lastLine = transcript && `\n“${transcript.split("\n").at(-1)}”`; // so visitors can follow the practice call
   setText($("hint"), practising ? words.practiceNote + lastLine : cannotHear ? words.cannotHear : "");
@@ -134,6 +159,23 @@ function render() {
     $("transcript").textContent = transcript || words.transcriptEmpty;
     $("transcript").scrollTop = $("transcript").scrollHeight;
   }
+}
+
+/** Words from scams.json. A scam that is newer than this page only has its English name. */
+const inLanguage = (group, id, english) => group?.[id]?.[language] ?? english;
+
+function renderMatch(words, view) {
+  $("match").hidden = !match || (view !== "medium" && view !== "high");
+  if ($("match").hidden) return;
+  setText($("match-label"), match.sure ? words.knownScam : words.couldBe);
+  setText($("match-name"), inLanguage(scams.names, match.id, match.name));
+  $("match-source").hidden = !match.url;
+  if (!match.url) return;
+  const link = $("match-source").querySelector("a");
+  const day = new Date(match.date).toLocaleDateString(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" });
+  setText(link, `${match.publisher}, ${day}`);
+  if (stream) link.removeAttribute("href"); // leaving this page during a call could stop the listening
+  else link.href = match.url;
 }
 
 function guardianWords(view) {
@@ -260,7 +302,7 @@ async function analyseClip(blob, clipSession) {
     quietClips = result.text ? 0 : quietClips + 1;
     error = null;
     // Once a call looks like a scam, keep the warning up until the next call.
-    if (risk?.level !== "high" || result.risk.level === "high") risk = result.risk;
+    if (risk?.level !== "high" || result.risk.level === "high") setRisk(result.risk);
     render(); // show the warning before trying to play it
     if (risk.level === "high" && !warned) await speakWarning(clipSession);
     if (clipSession !== session) return;
@@ -324,7 +366,7 @@ async function start() {
   callId = randomId(16);
   guardianSays = null;
   invitation = null;
-  risk = null;
+  setRisk(null);
   transcript = "";
   quietClips = 0;
   error = null;
@@ -343,7 +385,8 @@ function stop({ keepVoice = false } = {}) {
   if (!keepVoice) player?.pause();
   wakeLock?.release();
   error = null;
-  if (risk?.level === "low") risk = null; // a warning stays on screen after the call
+  if (risk?.level === "low") setRisk(null); // a warning stays on screen after the call
+  question = null;
   if (guardianSays) api(`/api/calls/${callId}/end`, { method: "POST" }).catch(() => {}); // wipes the script
   if (guardianSays?.answer !== "scam") guardianSays = null;
   refreshGuardians();
@@ -355,7 +398,7 @@ async function startPractice() {
   const mine = session;
   practising = true;
   guardianSays = null;
-  risk = null;
+  setRisk(null);
   transcript = "";
   error = null;
   // Phones only allow sound that starts with a tap, so start it silently now.
@@ -368,7 +411,8 @@ async function startPractice() {
       await new Promise((done) => setTimeout(done, PRACTICE_STEP_MS));
       if (mine !== session) return;
       const turnedRed = step.risk.level === "high" && risk?.level !== "high";
-      ({ transcript, risk } = step);
+      transcript = step.transcript;
+      setRisk(step.risk);
       render();
       if (turnedRed) {
         player.src = `practice/${language}.mp3`; // the language may have changed
@@ -387,7 +431,7 @@ async function startPractice() {
 function endPractice() {
   session += 1;
   practising = false;
-  risk = null;
+  setRisk(null);
   transcript = "";
   player.pause();
 }
@@ -457,7 +501,9 @@ $("script-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = $("script").value;
   try {
-    ({ risk } = await postJson("/api/analyze-text", { text }));
+    const result = await postJson("/api/analyze-text", { text });
+    setRisk(null); // this is another call
+    setRisk(result.risk);
     guardianSays = null;
     transcript = text;
     error = null;
@@ -493,8 +539,13 @@ $("languages").addEventListener("change", ({ target }) => {
 });
 
 async function load() {
-  const [words, health] = await Promise.all([api("strings.json"), api("/api/health")]);
+  const [words, health, names] = await Promise.all([
+    api("strings.json"),
+    api("/api/health"),
+    api("scams.json").catch(() => ({})), // without it, scams have their English names
+  ]);
   strings = words;
+  scams = names;
   needsCode = health.needs_code;
   guardians = health.guardians ? [] : null;
   const browser = navigator.languages.map((code) => `${code.slice(0, 2)}-IN`.replace("or-", "od-"));
