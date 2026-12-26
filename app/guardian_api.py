@@ -1,10 +1,11 @@
 """Web addresses for the protected person's phone and for the guardian page."""
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Annotated, Literal
 
 import segno
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.briefing import LANGUAGES
@@ -134,6 +135,15 @@ def make_router(guardians: Guardians | None, visitor: Callable) -> APIRouter:
             "push_key": on.push.public_key,
             "call": await on.read(person, language),
         }
+
+    @router.get("/api/guardian/news", response_class=EventSourceResponse)
+    async def news(on: On, person: Person) -> AsyncIterator[ServerSentEvent]:
+        """Stays open, and says "look" when the page should ask for the call again.
+
+        It never says what changed. So there is one place that decides what a guardian may see.
+        """
+        async for _ in on.news(person):
+            yield ServerSentEvent(event="look")
 
     @router.put("/api/guardian/alerts")
     async def alerts(on: On, person: Person, body: AlertsIn) -> dict:

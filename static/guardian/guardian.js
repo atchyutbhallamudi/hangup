@@ -1,7 +1,14 @@
 import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage } from "/site.js";
 
-const CALL_MS = 2000; // how often to ask for new lines during a call
-const QUIET_MS = 5000; // and when there is no call
+// The server tells this page when to look again. The page also looks by itself, in case it missed something.
+const CALL_MS = 10000; // how often during a call
+const QUIET_MS = 60000; // and when there is no call
+// Some networks do not let the server's messages through. Then the page has to ask much more often.
+const DEAF_CALL_MS = 2000;
+const DEAF_QUIET_MS = 5000;
+const SILENT_MS = 40000; // the server says something every 15 seconds, or the connection is broken
+const FIRST_WAIT_MS = 1000; // before connecting again. It doubles with each failure, up to the longest.
+const LONGEST_WAIT_MS = 30000;
 
 const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
 let site = {}; // words that several pages share, from site.json
@@ -17,6 +24,10 @@ let invite = "";
 let error = ""; // a key in strings.json
 let note = ""; // the same, under the alert buttons
 let timer = null;
+let looking = null; // the look that is going on
+let again = false; // something changed since it began
+let connections = new AbortController(); // stops the open connections to the server
+const hearing = new Set(); // the keys of the links whose connection works
 
 async function api(path, key, options = {}) {
   const headers = { "X-Guardian-Key": key, "Content-Type": "application/json" };
@@ -129,7 +140,19 @@ function renderMatch(match) {
   link.href = match.url;
 }
 
-async function look() {
+/** Several calls at the same time become one more look, so an old answer never replaces a newer one. */
+function look() {
+  again = true;
+  looking ??= (async () => {
+    while (again) {
+      again = false;
+      await lookOnce();
+    }
+  })().finally(() => (looking = null));
+  return looking;
+}
+
+async function lookOnce() {
   clearTimeout(timer);
   const before = currentCall()?.call.id;
   if (links.length) {
@@ -152,13 +175,74 @@ async function look() {
   const call = currentCall()?.call;
   if (call && !call.over && call.id !== before) navigator.vibrate?.([500, 200, 500]);
   render();
+  schedule();
+}
+
+function schedule() {
   clearTimeout(timer);
-  timer = setTimeout(() => !document.hidden && look(), call && !call.over ? CALL_MS : QUIET_MS);
+  const call = currentCall()?.call;
+  const deaf = links.some((link) => !hearing.has(link.key));
+  const [during, quiet] = deaf ? [DEAF_CALL_MS, DEAF_QUIET_MS] : [CALL_MS, QUIET_MS];
+  timer = setTimeout(() => !document.hidden && look(), call && !call.over ? during : quiet);
+}
+
+/** Keeps one connection open for each person this phone guards, while the page can be seen. */
+function connect() {
+  connections.abort();
+  connections = new AbortController();
+  hearing.clear();
+  if (!document.hidden) links.forEach((link) => stayConnected(link.key, connections.signal));
+}
+
+async function stayConnected(key, signal) {
+  let wait = FIRST_WAIT_MS;
+  while (!signal.aborted) {
+    const began = Date.now();
+    await hear(key, signal).catch(() => {}); // until the connection ends or breaks
+    if (signal.aborted) return;
+    if (hearing.delete(key)) look(); // the server may have restarted, so do not wait for the slow timer
+    if (Date.now() - began > LONGEST_WAIT_MS) wait = FIRST_WAIT_MS; // it worked well until now
+    await new Promise((done) => setTimeout(done, wait * (0.5 + Math.random()))); // not all phones at once
+    wait = Math.min(wait * 2, LONGEST_WAIT_MS);
+  }
+}
+
+/** Looks again each time the server says so. EventSource cannot send the key in a header, so this uses fetch. */
+async function hear(key, signal) {
+  const connection = new AbortController();
+  const stop = () => connection.abort();
+  signal.addEventListener("abort", stop);
+  let silence = setTimeout(stop, SILENT_MS);
+  try {
+    const headers = { "X-Guardian-Key": key };
+    const response = await fetch("/api/guardian/news", { headers, signal: connection.signal });
+    if (!response.ok) return;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let rest = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      clearTimeout(silence);
+      silence = setTimeout(stop, SILENT_MS);
+      const messages = (rest + decoder.decode(value, { stream: true })).split("\n\n");
+      rest = messages.pop(); // a message can arrive in two parts
+      if (!hearing.has(key)) {
+        hearing.add(key);
+        schedule();
+      }
+      if (messages.some((message) => message.startsWith("event: look"))) look();
+    }
+  } finally {
+    clearTimeout(silence);
+    signal.removeEventListener("abort", stop);
+  }
 }
 
 function saveLinks(list) {
   links = list;
   localStorage.setItem("guarding", JSON.stringify(links));
+  connect();
 }
 
 async function decide(scam) {
@@ -269,8 +353,12 @@ async function load() {
     openInvite(location.hash);
     render();
   });
-  document.addEventListener("visibilitychange", () => !document.hidden && look());
+  document.addEventListener("visibilitychange", () => {
+    connect();
+    if (!document.hidden) look();
+  });
   navigator.serviceWorker?.register("worker.js").catch(() => {});
+  connect();
   await look();
 }
 

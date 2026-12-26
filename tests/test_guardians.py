@@ -638,6 +638,116 @@ def test_alerts_do_not_follow_redirects():
     assert visited == ["/push"]
 
 
+# Telling open pages at once
+
+
+class OpenPage:
+    """A guardian's page that counts how often it is told to look again."""
+
+    def __init__(self, service, person):
+        self.looks = 0
+        self.task = asyncio.create_task(self._listen(service, person))
+
+    async def _listen(self, service, person):
+        async for _ in service.news(person):
+            self.looks += 1
+
+    async def told(self) -> int:
+        """How often since the last time we asked."""
+        for _ in range(5):
+            await asyncio.sleep(0)
+        looks, self.looks = self.looks, 0
+        return looks
+
+
+def with_guardians(story, *names):
+    """Run a story with a service and its guardians, in one event loop."""
+
+    async def run():
+        service = Guardians(
+            MemoryStore(), FakePush(), MockBriefingService(), SECRET, main.guardians._wording
+        )
+        people = [
+            Guardian(name, "family", "Amma", name, "en-IN", f"key-{name}", f"invite-{name}")
+            for name in names
+        ]
+        for person in people:
+            await service.store.add(person)
+        await story(service, *people)
+
+    asyncio.run(run())
+
+
+def test_an_open_page_is_told_about_every_change():
+    async def story(service, ravi, priya):
+        page = OpenPage(service, ravi)
+        assert await page.told() == 1  # it may have missed something while it was connecting
+        assert await page.told() == 0
+
+        await service.hear("family", CALL, "Hello.", "Hello.", LOW)
+        assert await page.told() == 0  # nobody was asked, so nobody learns about this call
+
+        await service.hear("family", CALL, "One.", "Hello.\nOne.", MEDIUM)
+        assert await page.told() == 1
+        await service.hear("family", CALL, "Two.", "Hello.\nOne.\nTwo.", HIGH)
+        service.decide(priya, CALL, True)
+        assert await page.told() == 1  # two changes at once are one look
+        service.end("family", CALL)
+        assert await page.told() == 1
+        await service.hear("family", CALL + "-2", "Hello.", "Hello.", LOW)
+        assert await page.told() == 1  # the old call is gone from the page
+        service.end("family", CALL + "-2")
+        assert await page.told() == 0
+
+    with_guardians(story, "ravi", "priya")
+
+
+def test_a_page_only_hears_about_its_own_family():
+    async def story(service, ravi):
+        page = OpenPage(service, replace(ravi, family="another family"))
+        await page.told()
+        await service.hear("family", CALL, "One.", "One.", HIGH)
+        assert await page.told() == 0
+
+    with_guardians(story, "ravi")
+
+
+def test_a_removed_guardian_is_disconnected_at_once():
+    async def story(service, ravi, priya):
+        gone, stays = OpenPage(service, ravi), OpenPage(service, priya)
+        await gone.told(), await stays.told()
+        await service.remove("family", ravi.id)
+        assert (await gone.told(), await stays.told()) == (0, 1)
+        assert gone.task.done() and not stays.task.done()
+
+    with_guardians(story, "ravi", "priya")
+
+
+def test_closed_pages_leave_nothing_behind():
+    async def story(service, ravi, priya):
+        pages = [OpenPage(service, ravi) for _ in range(rules.MOST_PAGES + 2)]
+        other = OpenPage(service, priya)
+        await other.told()
+        assert [page.task.done() for page in pages] == [True, True] + [False] * rules.MOST_PAGES
+        assert not other.task.done()
+        for page in [*pages, other]:
+            page.task.cancel()
+        await asyncio.gather(*(page.task for page in [*pages, other]), return_exceptions=True)
+        assert service._pages == {}
+
+    with_guardians(story, "ravi", "priya")
+
+
+def test_the_news_says_when_to_look_and_nothing_else(server, monkeypatch):
+    monkeypatch.setattr(rules, "PAGE_SECONDS", 0.05)  # so that this connection ends by itself
+    answer = server.client.get("/api/guardian/news", headers=join(server.client))
+    assert answer.text == "event: look\n\n"
+    assert answer.headers["content-type"].startswith("text/event-stream")
+    assert answer.headers["cache-control"] == "no-cache"
+    assert server.service._pages == {}
+    assert server.client.get("/api/guardian/news").status_code == 401
+
+
 # The database. Runs only when TEST_DATABASE_URL is set.
 
 

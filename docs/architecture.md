@@ -40,6 +40,7 @@ flowchart LR
 | `tests/test_api.py`, `tests/test_access.py`, `tests/test_guardians.py` | |
 | `tests/test_warning.py`, `tests/test_reliable.py`, `tests/test_backup.py` | |
 | `tests/test_page.py` | |
+| `.github/workflows/tests.yml` (runs all checks on every push) | |
 | Call scripts in `tests/calls/` | |
 
 Shared files: `README.md`, `app/config.py`, `.env.example` and the `requirements` files. Tell each other
@@ -100,6 +101,15 @@ The application can be built in practice mode (`MOCK_SARVAM=true`) without waiti
   clip. Guardians can see how a finished call ended for 10 more minutes.
 - **The scam check comes first.** Guardians are looked up when the call starts. If the database is slow or
   broken, the answer to the phone is held up by at most a second, and the call is checked as before.
+- **The page hears about changes at once.** It keeps one connection open (server-sent events), and the server
+  sends the word "look" when something changed. It never sends what changed. The page then asks for the call in
+  the usual way, so one place decides what a guardian may see. A call that guardians were not asked about sends
+  nothing.
+- **The open connection may break.** The server sends a sign of life every 15 seconds. If the page hears nothing
+  for 40 seconds, or the connection ends, it asks every 2 to 5 seconds and tries to connect again, with longer
+  and longer pauses. It also asks now and then while connected, in case a message was missed.
+- **The key stays out of web addresses.** The browser's own `EventSource` cannot send headers, so the key would
+  end up in logs. The page reads the messages with `fetch` instead.
 - **Alerts** use Web Push, so guardians need no app. The key pair comes from `CODE_SECRET`. The server only
   sends alerts to the real push services of Google, Mozilla, Apple and Microsoft.
 - **A caller's words are not instructions.** The summary request marks the call as text to describe, and
@@ -160,6 +170,8 @@ One plain text file per call, in English, with one spoken line per row: `tests/c
 - The times and the rests are kept in memory, so they start again when the server restarts.
 - The connection to Sarvam closes between two clips of a single call. Opening it again adds about 80 ms to each
   request.
+- A guardian's page updates at once, but their decision reaches the protected phone within 2.5 seconds, because
+  the phone asks for it.
 - If the server restarts during a call, guardians lose what was said before and get a new alert.
 - The minutes used today are kept in memory, so they start again from zero when the server restarts.
 - Every clip counts as 8 seconds of the daily limit, even if someone sends a longer one (30 at most).
@@ -167,6 +179,7 @@ One plain text file per call, in English, with one spoken line per row: `tests/c
 ## Working together
 
 1. Work on your own branch, for example `app/guardian` or `detection/scoring`.
-2. Run the tests and `ruff check` before merging. The commands are in the README.
+2. Run the tests and `ruff check` before merging. The commands are in the README. GitHub also runs them on every
+   push, so merge only when the branch has a green tick.
 3. Merge into `main` at least once a day.
 4. Keep your own API key in your own `.env`. Never commit it or send it to anyone.

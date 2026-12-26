@@ -1,5 +1,7 @@
 # HangUp
 
+[![Tests](https://github.com/atchyutbhallamudi/hangup/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/atchyutbhallamudi/hangup/actions/workflows/tests.yml)
+
 Listens to a phone call on speaker and warns an older family member, in their own language, when the
 call sounds like a scam such as a "digital arrest".
 
@@ -87,7 +89,7 @@ cd hangup
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 Copy-Item .env.example .env
-.venv\Scripts\python -m uvicorn app.main:app --reload
+.venv\Scripts\python -m uvicorn app.main:app --reload --timeout-graceful-shutdown 2
 ```
 
 Open http://localhost:8000. On Mac or Linux, use `.venv/bin/python` and `cp` instead.
@@ -146,6 +148,10 @@ The rules behind it:
 - The protected phone says when guardians can read the call. They cannot read a call that never
   turned yellow or red.
 - If the guardian part breaks, calls are still checked as before.
+- The guardian's page keeps a connection open, and the server tells it at once when something changed. With the
+  server and the page on the same computer, a new English line was on the page after about 15 milliseconds. Over
+  the internet it takes longer, and other languages first wait for the translation. If a network blocks this, the
+  page asks every 2 to 5 seconds instead.
 
 On an iPhone, alerts only work after the page is added to the Home Screen. We have not tested an iPhone.
 
@@ -158,9 +164,14 @@ for access codes.
 ```powershell
 .venv\Scripts\python -m pytest
 .venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
 ```
 
 One test needs a Postgres database. It is skipped unless `TEST_DATABASE_URL` holds the address of one.
+
+GitHub runs all of this on every push, with an empty Postgres database, so there no test is skipped. The tests
+never call Sarvam, so they need no key and cost nothing. The steps are in
+[.github/workflows/tests.yml](.github/workflows/tests.yml).
 
 ## The data the page and server share
 
