@@ -24,7 +24,8 @@ FORGET_SECONDS = 10 * 60  # how long guardians can still see how a finished call
 FIND_SECONDS = 1  # a slow database must not hold up a warning
 HELP_SECONDS = 5  # after this, guardians get the English words instead of a translation
 RETRY_SECONDS = 10  # guardian pages ask often, so a failed translation waits before the next try
-MOST_HELPERS = 4  # for one call at the same time, so that guardians never slow down the scam check
+MOST_HELPERS = 4  # for one call at the same time, so that one family cannot hold up another
+MOST_HELPERS_IN_ALL = 12  # for all calls, so that guardians never slow down the scam check
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -86,6 +87,7 @@ class Guardians:
         self._wording = wording
         self._calls: dict[str, Call] = {}  # the latest call of each family
         self._joining = asyncio.Lock()
+        self._helpers = asyncio.Semaphore(MOST_HELPERS_IN_ALL)
         self._background: set[asyncio.Task] = set()
 
     # Linking
@@ -271,7 +273,7 @@ class Guardians:
                 return instead
             asked = False
             try:
-                async with asyncio.timeout(HELP_SECONDS), call.helpers:
+                async with asyncio.timeout(HELP_SECONDS), call.helpers, self._helpers:
                     asked = True
                     answer = await getattr(self._briefing, job)(text, language)
             except Exception as error:  # a guardian must be able to decide without this
