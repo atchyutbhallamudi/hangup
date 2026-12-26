@@ -1,0 +1,4 @@
+main { display: grid; gap: 1rem; max-width: 38rem; margin: 0 auto; padding: clamp(3rem, 14vh, 9rem) var(--side); font-size: 1.125rem; }
+h1 { font-size: var(--long-words, clamp(1.875rem, 1.4rem + 1.8vw, 2.5rem)); }
+main p { color: var(--muted); }
+main a { color: var(--accent); font-weight: 600; }

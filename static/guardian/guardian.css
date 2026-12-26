@@ -1,28 +1,58 @@
-/* Uses the call page's colours and buttons from ../style.css. */
-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-h2 { font-size: clamp(1.7rem, 7.5vw, 2.5rem); overflow-wrap: anywhere; }
-form { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
-label { font-weight: 700; }
-input, select { font: inherit; min-width: 0; padding: 0.7rem 0.9rem; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 0.75rem; }
-select { padding: 0.4rem 0.6rem; }
-button { min-height: 3.5rem; font-size: 1.2rem; }
-.link { min-height: 3rem; font-size: 1rem; }
+/* Neutral while nothing happens. During a call the page turns amber or red, like the protected phone.
+   On a wide screen only the panel with the decision does. */
+body { --stage: var(--ground); --on-stage: var(--ink); background: var(--stage); color: var(--on-stage); --focus: var(--on-stage); }
+body[data-view="medium"] { --stage: var(--amber); --on-stage: var(--dark); }
+body[data-view="high"] { --stage: var(--red); --on-stage: #fff; }
+#guarding:not(:empty) { padding-left: 0.6rem; border-left: 1px solid var(--line); color: var(--muted); font-weight: 500; overflow-wrap: anywhere; }
 
-#alerts { background: #fff; color: var(--ink); border-radius: 1rem; padding: 1.25rem; }
-#alerts .second { color: var(--ink); border-color: var(--ink); }
+main { max-width: 38rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: clamp(2rem, 7vw, 4.5rem) var(--side) 3rem; font-size: 1.0625rem; }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; }
+h1 { font-size: var(--long-words, clamp(1.875rem, 1.4rem + 1.8vw, 2.5rem)); overflow-wrap: anywhere; }
+.about { font-size: 1.125rem; }
+body[data-view="idle"] .about { color: var(--muted); }
+form { margin-top: 0.75rem; }
+
+/* The first letter of the person who is being guarded. */
+#person { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--navy); color: #fff; font-size: 1.5rem; font-weight: 600; line-height: 1; }
+
 #alerts-note:empty, #said:empty, #others:empty, #call-about:empty, #summary:empty { display: none; }
+#leave { justify-self: start; }
+#call-head { display: grid; gap: 0.75rem; }
+#call-head, #decide, #lines { grid-template-columns: minmax(0, 1fr); }
 
-/* The newest line is the biggest, because the guardian joins in the middle of a call. */
-#lines { list-style: none; padding: 0; display: grid; gap: 0.6rem; max-height: 34vh; overflow-y: auto; }
-#lines li { overflow-wrap: anywhere; color: var(--muted); }
-#lines li:last-child { color: var(--ink); font-size: 1.25rem; font-weight: 600; }
-#call-words { gap: 1rem; padding: 1rem 1.25rem; }
+#call-words { gap: 1.25rem; }
+#call-words > * + * { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+#call-words h2 { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; letter-spacing: 0; color: var(--muted); }
+#match-name { font-size: 1.1875rem; font-weight: 600; line-height: 1.4; }
+#match-source { color: var(--muted); font-size: 0.9375rem; }
+#summary { margin-top: 0.25rem; }
+#signs { display: grid; gap: 0.4rem; margin-top: 0.4rem; }
+#signs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; font-weight: 500; line-height: 1.45; }
+#signs li::before { content: ""; width: 0.4rem; height: 0.4rem; margin-top: 0.55em; border-radius: 50%; background: var(--alarm); }
+/* The newest line is the darkest, because the guardian joins in the middle. */
+#lines { display: grid; gap: 0.5rem; max-height: 34vh; margin-top: 0.4rem; overflow-y: auto; }
+#lines li { padding-left: 0.875rem; border-left: 2px solid var(--line); color: var(--muted); overflow-wrap: anywhere; line-height: 1.5; }
+#lines li:last-child { border-color: var(--ink); color: var(--ink); font-size: 1.125rem; font-weight: 600; }
 
 /* The two buttons stay in reach of a thumb while the script grows. */
-#decide { position: sticky; bottom: 0; display: grid; gap: 0.6rem; margin: 0 -1rem; padding: 0.75rem 1rem 1rem; background: var(--stage); }
-#said { font-weight: 700; }
-#choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.75rem; }
-#choices button { min-height: 4.5rem; overflow-wrap: anywhere; }
-#scam { background: #b3261e; color: #fff; }
-body[data-view="high"] #scam { background: #fff; color: #8c1d18; }
-#choices button[aria-pressed="true"] { outline: 4px solid var(--on-stage); outline-offset: 3px; }
+#decide { position: sticky; bottom: 0; display: grid; gap: 0.6rem; margin: 0 calc(-1 * var(--side)); padding: 0.75rem var(--side) 1rem; background: var(--stage); }
+#decide h2 { font-size: 1.125rem; }
+#said { font-weight: 600; }
+/* Side by side, or below each other when a word is too long for half the screen. */
+#choices { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+#choices button { flex: 1 1 0; min-height: 3.5rem; padding-inline: 0.8rem; font-size: 1.125rem; }
+#scam, #scam:hover:not(:disabled) { background: var(--red); }
+#fine { border-color: transparent; }
+body[data-view="high"] :is(#scam, #scam:hover:not(:disabled)) { background: #fff; color: #8c1d14; }
+#choices button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 3px; }
+
+@media (min-width: 60rem) {
+  body { background: var(--ground); color: var(--ink); --focus: var(--accent); }
+  body:not([data-view="idle"]) main { max-width: var(--wide); padding-top: 2.5rem; }
+  body:not([data-view="idle"]) #call { grid-template: "head words" auto "decide words" 1fr / minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 1.25rem; min-height: 33rem; }
+  body:not([data-view="idle"]) :is(#call-head, #decide) { padding: 2.5rem; background: var(--stage); color: var(--on-stage); --focus: var(--on-stage); }
+  body:not([data-view="idle"]) #call-head { grid-area: head; border-radius: 1rem 1rem 0 0; }
+  #call-words { grid-area: words; align-content: start; }
+  body:not([data-view="idle"]) #decide { grid-area: decide; position: static; align-content: start; margin: -1px 0 0; padding-top: 0; border-radius: 0 0 1rem 1rem; }
+  #lines { max-height: 45vh; }
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>HangUp: my calls</title>
+    <meta name="description" content="HangUp listens to a call on speaker and warns you when it sounds like a scam." />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/guardian/icon-192.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/call/call.css" />
+  </head>
+  <!-- data-view is idle, listening, low, medium or high. Wording comes from strings.json (data-text) and site.json (data-site). -->
+  <body data-view="idle" data-role="person">
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand home" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role">
+        <span data-site="personRole"></span>
+        <a class="home" href="/#home" data-site="change"></a>
+      </p>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
+    <main>
+      <p id="mode" class="notice" lang="en" hidden></p>
+      <div class="now">
+        <section id="panel">
+          <div id="hearing" class="hearing" hidden>
+            <div id="meter" aria-hidden="true"></div>
+            <p data-text="status"></p>
+          </div>
+          <div aria-live="assertive">
+            <h1 id="headline"></h1>
+            <div id="match" hidden>
+              <p id="match-label"></p>
+              <p id="match-name"></p>
+              <p id="match-source"><span data-text="inTheNews"></span>: <a target="_blank" rel="noopener noreferrer"></a></p>
+            </div>
+            <div id="ask" hidden>
+              <p data-text="sayThis"></p>
+              <p id="question"></p>
+            </div>
+            <ul id="advice"></ul>
+          </div>
+          <ol id="steps"></ol>
+          <div id="risk" hidden>
+            <p id="score"></p>
+            <div class="meter" aria-hidden="true"><div id="bar"></div></div>
+          </div>
+          <p id="guardian-says" class="notice" role="status"></p>
+        </section>
+
+        <p id="hint" class="notice" role="status"></p>
+        <p id="error" class="notice" role="alert"></p>
+        <div class="actions">
+          <button id="toggle" type="button" disabled></button>
+          <button id="practice" class="second" type="button" hidden></button>
+          <button id="change-code" class="link" type="button" data-text="codeChange" hidden></button>
+        </div>
+      </div>
+
+      <div class="papers">
+        <form id="code-form" class="paper" hidden>
+          <label for="code" data-text="code"></label>
+          <div class="row">
+            <input id="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-help" required />
+            <button type="submit" data-text="codeSave"></button>
+          </div>
+          <p id="code-help" data-site="codeHelp"></p>
+        </form>
+
+        <section id="why" class="paper" hidden>
+          <h2 data-text="reasonsTitle"></h2>
+          <ul id="reasons"></ul>
+        </section>
+
+        <section id="said" class="paper">
+          <h2 data-text="transcriptTitle"></h2>
+          <p id="transcript" tabindex="0"></p>
+        </section>
+
+        <section id="guardians" class="paper" hidden>
+          <h2 data-text="guardianTitle"></h2>
+          <p data-text="guardianAbout"></p>
+          <ul id="guardian-list"></ul>
+          <form id="guardian-form">
+            <label for="ward" data-text="guardianWard"></label>
+            <div class="row">
+              <input id="ward" type="text" maxlength="30" autocomplete="off" required />
+              <button type="submit" data-text="guardianInvite"></button>
+            </div>
+          </form>
+          <div id="invitation" hidden>
+            <p data-text="guardianScan"></p>
+            <svg id="qr" role="img" aria-label="QR code" shape-rendering="crispEdges"><path /></svg>
+            <button id="guardian-copy" class="second" type="button" data-text="guardianCopy"></button>
+            <p id="guardian-copied" role="status"></p>
+          </div>
+        </section>
+
+        <details id="tester" class="paper" lang="en">
+          <summary>Test with a written call script</summary>
+          <form id="script-form">
+            <label for="script">Call script</label>
+            <textarea id="script" rows="5" maxlength="12000" required></textarea>
+            <button id="check" type="submit">Check script</button>
+          </form>
+        </details>
+      </div>
+    </main>
+    <footer data-text="privacy"></footer>
+    <script type="module" src="/call/call.js"></script>
+  </body>
+</html>

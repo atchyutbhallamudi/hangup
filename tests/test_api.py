@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from sarvamai.core.api_error import ApiError
 
 from app import main
+from app.radar import PATTERNS
 from app.sarvam import MockDetectionService
 
 client = TestClient(main.app)
@@ -16,6 +17,27 @@ def test_health_reports_mock_mode():
         "needs_code": False,
         "guardians": True,
     }
+
+
+def test_the_home_page_can_list_the_known_scams():
+    scams = client.get("/api/scams").json()
+    assert {scam["id"] for scam in scams} == PATTERNS.keys()
+    # The way we recognise a scam stays on the server.
+    assert all(scam.keys() == {"id", "name", "publisher", "date", "url"} for scam in scams)
+
+
+def test_browsers_check_for_a_newer_page():
+    page = client.get("/style.css")
+    assert page.headers["cache-control"] == "no-cache"
+    again = client.get("/style.css", headers={"If-None-Match": page.headers["etag"]})
+    assert again.status_code == 304
+
+
+def test_a_wrong_address_gets_a_page_people_can_read():
+    page = client.get("/no/such/page")
+    assert page.status_code == 404
+    assert page.text.startswith("<!doctype html>")
+    assert page.headers["x-content-type-options"] == "nosniff"
 
 
 def test_risk_rises_during_a_scam_call():

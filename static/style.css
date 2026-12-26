@@ -1,89 +1,121 @@
+/* Shared by every page: colours, type, the top bar, buttons, forms and papers.
+   The pages are neutral. Amber and red only appear when a call is risky, so they always mean something. */
 :root {
-  --ink: #1c2430;
-  --muted: #5a6472;
+  color-scheme: light;
+  --ink: #16202e;
+  --muted: #536071;
+  --line: #dde2e8;
+  --edge: #7d8998; /* the outline of things to press or fill in */
+  --ground: #f6f7f9;
   --paper: #fff;
+  --navy: #1d3a5f; /* main buttons */
+  --navy-hover: #152c49;
+  --accent: #1d3a5f; /* the same navy for text, meters and the focus ring */
+  --calm: #e4ecf5; /* listening, no warning signs */
+  --on-calm: #152c49;
+  --soft-calm: #3c5472;
+  --alarm: #a2241e; /* red for text and dots */
+  --note: #fbf3df;
+  --note-line: #e6d3a3;
+  --shadow: 0 1px 2px #16202e14, 0 10px 24px -10px #16202e4d;
+  /* These mean the same in both themes, so they never change. */
+  --amber: #efc25b; /* not sure */
+  --red: #a2241e; /* a scam */
+  --dark: #16202e; /* words on amber and on white */
+  /* A page must never wait for a font, so the system fonts show until these have arrived. */
+  --type: "Instrument Sans", var(--script, "Instrument Sans"), system-ui, "Nirmala UI", "Noto Sans", sans-serif;
+  --side: clamp(1.125rem, 4vw, 3rem); /* the space left and right of everything */
+  --wide: 76rem;
   color: var(--ink);
-  font: 18px/1.5 system-ui, "Nirmala UI", "Noto Sans Devanagari", "Noto Sans Telugu", sans-serif;
+  font: 1rem/1.55 var(--type);
+  -webkit-tap-highlight-color: transparent;
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e6ebf2;
+  --muted: #a5b0be;
+  --line: #2c3746;
+  --edge: #6f7d90;
+  --ground: #10161f;
+  --paper: #18212d;
+  --navy: #33639c;
+  --navy-hover: #3b71b1;
+  --accent: #a3c4ea;
+  --calm: #1c3552;
+  --on-calm: #dce8f6;
+  --soft-calm: #b0c5dd;
+  --alarm: #f0897f;
+  --note: #33290f;
+  --note-line: #5e4d1f;
+  --shadow: 0 1px 2px #0006, 0 12px 28px -8px #000c;
+}
+/* These languages have the longest words. In this size a headline fits a small phone without breaking one. */
+:root:is(:lang(ta), :lang(ml), :lang(kn)) { --long-words: clamp(1.6rem, 1.2rem + 1.5vw, 2.4rem); }
 
-/* The whole screen carries the risk level, so it can be read from across a table.
-   A calm call is never green, because the app cannot promise that a call is safe. */
-body { margin: 0; min-height: 100vh; background: var(--stage); color: var(--on-stage); }
-body { --stage: #f6f7f9; --on-stage: var(--ink); --button: var(--ink); --on-button: #fff; }
-body[data-view="listening"], body[data-view="low"] { --stage: #dfeaf7; }
-body[data-view="medium"] { --stage: #ffd166; }
-body[data-view="high"] { --stage: #b3261e; --on-stage: #fff; --button: #fff; --on-button: #8c1d18; }
-
-main { max-width: 40rem; margin: 0 auto; padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-header { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
-h1 { margin: 0; font-size: 1.1rem; }
-h2 { margin: 0; font-size: clamp(2rem, 9vw, 3.25rem); line-height: 1.25; text-wrap: balance; }
-h3 { margin: 0 0 0.25rem; font-size: 1.1rem; }
-p { margin: 0; }
-ul, ol { margin: 0; padding-left: 1.5rem; }
-ul:empty, ol:empty, .notice:empty { display: none; }
+*, ::before, ::after { box-sizing: border-box; }
+/* Some words in our languages are wider than a small phone, so they may break. */
+body { margin: 0; min-height: 100vh; background: var(--paper); overflow-wrap: break-word; }
+h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 600; line-height: 1.35; text-wrap: balance; }
+:lang(en) :is(h1, h2, h3) { line-height: 1.15; letter-spacing: -0.02em; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.2em; }
+a:hover { text-decoration-color: currentColor; }
+svg { display: block; }
+.icon { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.skip { position: fixed; z-index: 3; top: 0.5rem; left: 0.5rem; padding: 0.7rem 1rem; border-radius: 0.5rem; background: var(--navy); color: #fff; font-weight: 600; }
+.skip:not(:focus) { transform: translateY(-200%); }
+main:focus { outline: none; } /* it only gets the focus from the skip link */
 
-#languages { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; min-width: 0; font-size: 0.95rem; }
-#languages label { position: relative; flex: none; }
-#languages input { position: absolute; opacity: 0; }
-#languages span { display: block; padding: 0.5rem 0.55rem; border: 2px solid var(--on-stage); border-radius: 0.5rem; white-space: nowrap; cursor: pointer; }
-#languages input:checked + span { background: var(--on-stage); color: var(--stage); font-weight: 700; }
-#languages input:focus-visible + span { outline: 3px solid #2f6fed; outline-offset: -3px; }
-/* During a call the languages become one row that scrolls sideways, so the warning stays near the top. */
-body:not([data-view="idle"]) #languages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.4rem; }
+/* The top bar: the brand, who this page is for, and the language. */
+.top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; padding: 0 max(var(--side), (100% - var(--wide)) / 2 + var(--side)); background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); --focus: var(--accent); }
+.brand { display: flex; align-items: center; gap: 0.6rem; min-height: 4rem; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1; text-decoration: none; }
+.brand img { width: 1.75rem; height: 1.75rem; border-radius: 0.4rem; }
+[data-theme="dark"] .brand img { box-shadow: 0 0 0 1px #ffffff38; }
+.switches { display: flex; margin-left: auto; min-width: 5.5rem; min-height: 2.75rem; }
+.switches button { width: 2.75rem; min-height: 2.75rem; padding: 0; background: none; color: var(--muted); }
+.switches button:hover:not(:disabled) { background: var(--ground); color: var(--ink); }
+.switches .icon { width: 1.25rem; height: 1.25rem; }
+.switches [aria-pressed="true"] .off, .switches [aria-pressed="false"] .on { display: none; }
+.language select { width: 6.5rem; min-height: 2.75rem; padding: 0.3rem 0.5rem; border: 1px solid var(--line); font-size: 0.9375rem; font-weight: 500; cursor: pointer; }
+.language select:hover { border-color: var(--edge); }
+.role { order: 1; flex: 0 0 calc(100% + 2 * var(--side)); display: flex; align-items: center; gap: 0.6rem; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); min-height: 2.75rem; border-top: 1px solid var(--line); font-weight: 600; line-height: 1.3; }
+.role a, .role button { margin-left: auto; min-height: 2.75rem; display: inline-flex; align-items: center; padding: 0; background: none; border: 0; color: var(--muted); font-size: 0.9375rem; font-weight: 500; text-decoration: underline; }
+.role [inert] { opacity: 0.45; } /* the brand keeps its colour during a call */
+@media (min-width: 48rem) {
+  .top { column-gap: 1rem; }
+  .language select { width: auto; }
+  .role { order: 0; flex: none; margin: 0; padding: 0 0 0 1rem; min-height: 1.75rem; border-top: 0; border-left: 1px solid var(--line); }
+  .role a, .role button { margin-left: 0.75rem; }
+}
 
-.notice { background: #fff4d6; color: var(--ink); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
-#hint { white-space: pre-line; }
-#hint, #error, #guardian-says { overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 600; border: 2px solid #a65b00; }
-
-#panel { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word; gap: 1rem; padding: 1rem 0 0.5rem; }
-#status { display: flex; gap: 0.6rem; align-items: center; font-weight: 600; }
-.dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.25; } }
-#advice, #steps { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.6; }
-#steps { font-size: 1.3rem; }
-body[data-view="idle"] h2 { font-size: 1.6rem; }
-#panel :is(#match, #ask) { margin-top: 1rem; }
-#match-name { font-size: 1.4rem; font-weight: 700; line-height: 1.35; }
-#match-source { margin-top: 0.25rem; font-size: 0.95rem; }
-#match-source a { color: inherit; }
-/* A speech bubble, because these are words for the person to say. */
-#question { margin-top: 0.4rem; padding: 0.8rem 1rem; border-radius: 1rem 1rem 1rem 0.2rem; background: #fff; color: var(--ink); font-size: 1.5rem; font-weight: 700; line-height: 1.4; }
-body[data-view="high"] #advice { font-weight: 700; }
-.meter { height: 0.75rem; border: 2px solid var(--on-stage); border-radius: 1rem; overflow: hidden; }
-#bar { height: 100%; width: 0; background: var(--on-stage); transition: width 0.3s; }
-
-button { font: inherit; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 0.75rem; padding: 0.75rem 1.25rem; cursor: pointer; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; font: inherit; font-weight: 600; line-height: 1.3; min-height: 2.875rem; padding: 0.6rem 1.15rem; border: 1px solid transparent; border-radius: 0.5rem; background: var(--navy); color: #fff; cursor: pointer; touch-action: manipulation; }
+button:hover:not(:disabled) { background: var(--navy-hover); }
 button:disabled { opacity: 0.5; cursor: default; }
-#toggle { min-height: 4.5rem; font-size: 1.5rem; color: var(--on-button); background: var(--button); }
-.second { background: transparent; color: var(--on-stage); border: 2px solid var(--on-stage); }
-.link { justify-self: center; background: none; color: inherit; font-weight: 400; text-decoration: underline; }
-#practice { min-height: 3.5rem; font-size: 1.3rem; }
-#code-form { display: grid; gap: 0.6rem; }
-#code-form label { font-size: 1.3rem; font-weight: 700; }
-#code-form input { font: inherit; font-size: 1.3rem; min-width: 0; padding: 0.7rem 0.9rem; text-transform: uppercase; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 0.75rem; }
-#code-form button { min-height: 3.5rem; font-size: 1.3rem; }
-:focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
-body[data-view="high"] :focus-visible { outline-color: #fff; }
+.second { background: var(--paper); color: var(--ink); border-color: var(--edge); }
+.second:hover:not(:disabled) { background: var(--ground); border-color: var(--ink); }
+.link, .link:hover:not(:disabled) { padding: 0.4rem 0; background: none; color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; }
 
-#guardian-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
-#guardian-list li { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; justify-content: space-between; overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 600; }
-#guardian-list small { flex: 1; color: #8c1d18; }
-#guardian-form, #invitation { display: grid; gap: 0.6rem; }
-#guardian-form label { font-weight: 700; }
-#guardian-form input { font: inherit; min-width: 0; padding: 0.7rem 0.9rem; border: 2px solid var(--ink); border-radius: 0.75rem; }
-#qr { width: min(100%, 17rem); justify-self: center; }
+input, select, textarea { font: inherit; width: 100%; min-width: 0; min-height: 2.875rem; padding: 0.55rem 0.8rem; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 0.5rem; }
+label { font-weight: 600; }
 
-.paper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; background: var(--paper); color: var(--ink); border-radius: 1rem; padding: 1.25rem; }
-body[data-view="high"] .paper :focus-visible { outline-color: #2f6fed; }
-#transcript { white-space: pre-line; overflow-wrap: anywhere; max-height: 16rem; overflow-y: auto; }
-textarea { display: block; width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; font: inherit; padding: 0.5rem; border: 1px solid var(--muted); border-radius: 0.5rem; }
-summary { cursor: pointer; padding: 0.5rem 0; }
-footer { color: var(--muted); font-size: 0.9rem; }
+.paper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; padding: clamp(1.125rem, 3vw, 1.5rem); background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 0.75rem; --focus: var(--accent); }
+.paper h2 { font-size: 1.125rem; }
+.notice { padding: 0.75rem 1rem; background: var(--note); color: var(--ink); border: 1px solid var(--note-line); border-radius: 0.5rem; overflow-wrap: anywhere; }
+ul:empty, ol:empty, .notice:empty { display: none; }
+
+/* Things to press, and the cards on the home page, rise a little under the mouse. */
+button, .lift { position: relative; transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, background-color 0.15s, border-color 0.15s, color 0.15s; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(button:not(.link, .role button, .switches button, :disabled), .lift):hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  /* Fills the gap that opens below, so it does not drop when the mouse is on the edge. */
+  :is(button, .lift):hover::after { content: ""; position: absolute; inset: 100% 0 -5px; }
+}
+button:not(:disabled):active, a.lift:active { transform: scale(0.98); }
 
 @media (prefers-reduced-motion: reduce) {
-  #bar { transition: none; }
-  .dot { animation: none; }
+  *, ::before, ::after { transition: none !important; animation: none !important; }
 }

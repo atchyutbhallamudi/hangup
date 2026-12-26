@@ -1,12 +1,14 @@
+import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage } from "/site.js";
+
 const CALL_MS = 2000; // how often to ask for new lines during a call
 const QUIET_MS = 5000; // and when there is no call
 
-const $ = (id) => document.getElementById(id);
 const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+let site = {}; // words that several pages share, from site.json
 let strings = {};
 let page = {}; // the call page's wording, for the warning signs
 let scams = {}; // the names of reported scams, from scams.json
-let language = "en-IN";
+let language = languageMenu(changeLanguage);
 
 // What the page shows. Change these values, then call render().
 let links = JSON.parse(localStorage.getItem("guarding") ?? "[]"); // the people this phone guards: { key, ward }
@@ -31,16 +33,6 @@ async function api(path, key, options = {}) {
 const words = (key, names = {}) =>
   strings[language][key].replace(/\{(\w+)\}/g, (_, name) => names[name] ?? "");
 
-function setText(element, text) {
-  if (element.textContent !== text) element.textContent = text;
-}
-
-function setList(list, items) {
-  if (JSON.stringify([...list.children].map((item) => item.textContent)) === JSON.stringify(items)) return;
-  list.replaceChildren(...items.map((text) => Object.assign(document.createElement("li"), { textContent: text })));
-  list.scrollTop = list.scrollHeight;
-}
-
 // An invitation is family.end.number.name.signature, and the name is in base64.
 function invitedBy() {
   try {
@@ -49,6 +41,12 @@ function invitedBy() {
   } catch {
     return "";
   }
+}
+
+/** The first letter as people see it. In Indian scripts it can be several characters long. */
+function firstLetter(name) {
+  const [first] = window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(name)].map(({ segment }) => segment) : name;
+  return (first ?? "").toUpperCase();
 }
 
 /** A call is red if the app is sure, or if any guardian says it is a scam. */
@@ -64,18 +62,22 @@ function render() {
   const shown = currentCall();
   const call = shown?.call;
   const ward = shown?.ward;
-  document.documentElement.lang = language.replace("od-", "or-");
+  showLanguage(language, site);
   const red = Boolean(call) && isRed(call);
   document.body.dataset.view = red ? "high" : call && !call.over ? "medium" : "idle";
   document.querySelectorAll("[data-text]").forEach((element) => setText(element, words(element.dataset.text)));
   setText($("error"), error && words(error));
 
   $("invited").hidden = !invite;
+  const guarded = links.map((link) => link.ward).join(", ");
+  setText($("guarding"), invite ? "" : guarded);
+  $("person").hidden = invite ? false : Boolean(call) || !links.length;
+  setText($("person"), firstLetter(invite ? invitedBy() : guarded));
   setText($("join-title"), words("joinTitle", { ward: invitedBy() }));
   $("join-form").hidden = isIphone; // joining here would use up the invitation before alerts can work
   $("paste").hidden = Boolean(invite) || links.length > 0;
   $("ready").hidden = Boolean(invite || call) || !links.length;
-  setText($("ready-title"), words("readyTitle", { ward: links.map((link) => link.ward).join(", ") }));
+  setText($("ready-title"), words("readyTitle", { ward: guarded }));
   $("leave").hidden = Boolean(invite || (call && !call.over)) || !links.length;
 
   $("call").hidden = Boolean(invite) || !call;
@@ -90,7 +92,7 @@ function render() {
     $("signs-box").hidden = !signs.length;
     setList($("signs"), signs);
     renderMatch(call.match);
-    setList($("lines"), call.lines);
+    if (setList($("lines"), call.lines)) $("lines").scrollTop = $("lines").scrollHeight;
 
     const mine = call.choices.find((choice) => choice.you);
     const others = call.choices.filter((choice) => !choice.you);
@@ -123,8 +125,7 @@ function renderMatch(match) {
   if (!match.url) return;
   setText($("in-the-news"), page[language].inTheNews);
   const link = $("match-source").querySelector("a");
-  const day = new Date(match.date).toLocaleDateString(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" });
-  setText(link, `${match.publisher}, ${day}`);
+  setText(link, newsSource(match, language));
   link.href = match.url;
 }
 
@@ -246,32 +247,23 @@ $("leave").addEventListener("click", async () => {
   render();
 });
 
-$("language").addEventListener("change", async ({ target }) => {
-  language = target.value;
-  localStorage.setItem("language", language);
+async function changeLanguage(choice) {
+  language = choice;
+  if (!strings[language]) return; // the page is still loading
   render();
   const registration = await navigator.serviceWorker?.getRegistration();
   const subscription = await registration?.pushManager?.getSubscription();
   if (subscription) await saveAlerts(subscription).catch(() => {});
   look();
-});
-
+}
 
 async function load() {
-  const read = async (path) => (await fetch(path)).json();
-  [strings, page, scams] = await Promise.all([
-    read("strings.json"),
-    read("../strings.json"),
-    read("../scams.json").catch(() => ({})), // without it, scams have their English names
+  [site, strings, page, scams] = await Promise.all([
+    readJson("/site.json"),
+    readJson("strings.json"),
+    readJson("/strings.json"),
+    readJson("/scams.json").catch(() => ({})), // without it, scams have their English names
   ]);
-  for (const code of Object.keys(strings)) {
-    const plain = code.slice(0, 2).replace("od", "or");
-    const name = new Intl.DisplayNames(plain, { type: "language" }).of(plain);
-    $("language").append(new Option(name, code));
-  }
-  const browser = navigator.languages.map((code) => `${code.slice(0, 2)}-IN`.replace("or-", "od-"));
-  language = [localStorage.getItem("language"), ...browser].find((code) => code in strings) ?? "en-IN";
-  $("language").value = language;
   if (location.hash) openInvite(location.hash);
   window.addEventListener("hashchange", () => {
     openInvite(location.hash);

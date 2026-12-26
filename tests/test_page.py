@@ -10,15 +10,53 @@ STATIC = Path(__file__).parent.parent / "static"
 STRINGS = json.loads((STATIC / "strings.json").read_text(encoding="utf-8"))
 ENGLISH = STRINGS["en-IN"]
 GUARDIAN = json.loads((STATIC / "guardian" / "strings.json").read_text(encoding="utf-8"))
+SITE = json.loads((STATIC / "site.json").read_text(encoding="utf-8"))
 
 
 def test_page_has_every_warning_language():
     assert STRINGS.keys() == WARNINGS.keys()
 
 
-def test_page_has_a_button_for_every_language():
-    page = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert set(re.findall(r'name="language" value="([^"]+)"', page)) == STRINGS.keys()
+def test_the_language_menu_has_every_language():
+    script = (STATIC / "site.js").read_text(encoding="utf-8")
+    assert set(re.findall(r'"(\w\w-IN)": \[', script)) == STRINGS.keys()
+
+
+def test_pages_only_use_wording_that_exists():
+    """A wrong key would show "undefined" on the page."""
+    wording = {
+        "index.html": ENGLISH,
+        "call/index.html": ENGLISH,
+        "guardian/index.html": GUARDIAN["en-IN"],
+        "404.html": {},
+    }
+    for file, words in wording.items():
+        page = (STATIC / file).read_text(encoding="utf-8")
+        assert set(re.findall(r'data-text="(\w+)"', page)) <= words.keys(), file
+        assert set(re.findall(r'data-site="(\w+)"', page)) <= SITE["en-IN"].keys(), file
+
+
+def test_every_page_chooses_its_colours_before_it_is_drawn():
+    """Without this, a dark page would flash white, or stay white."""
+    pages = list(STATIC.rglob("*.html"))
+    assert len(pages) == 5
+    for page in pages:
+        head = page.read_text(encoding="utf-8").split("</head>")[0]
+        script = head.index("/theme.js")
+        assert head.rfind('name="theme-color"') < script < head.index("stylesheet"), page
+
+
+def test_the_shared_buttons_have_a_name_in_every_language():
+    script = (STATIC / "site.js").read_text(encoding="utf-8")
+    keys = set(re.findall(r'(?:addSwitch\(|dataset\.site = )"(\w+)"', script))
+    assert keys == {"darkMode", "sounds", "skip"} <= SITE["en-IN"].keys()
+
+
+def test_every_address_in_the_pages_exists():
+    for page in STATIC.rglob("*.html"):
+        for path in re.findall(r'(?:href|src)="(/?[\w./-]+)"', page.read_text(encoding="utf-8")):
+            file = STATIC / path.lstrip("/") if path.startswith("/") else page.parent / path
+            assert file.is_file() or (file / "index.html").is_file(), (page, path)
 
 
 def test_practice_call_is_up_to_date():
@@ -40,16 +78,17 @@ def test_every_language_has_all_the_wording():
                 assert len(text) == len(ENGLISH[key]), (language, key)
 
 
-def test_the_guardian_page_has_all_the_wording():
-    """A missing sentence here would silently stop an alert."""
-    assert GUARDIAN.keys() == STRINGS.keys()
-    for language, words in GUARDIAN.items():
-        assert words.keys() == GUARDIAN["en-IN"].keys(), language
-        assert all(words.values()), language
+def test_the_other_pages_have_all_the_wording():
+    """A missing sentence for guardians would silently stop an alert."""
+    for wording in (GUARDIAN, SITE):
+        assert wording.keys() == STRINGS.keys()
+        for language, words in wording.items():
+            assert words.keys() == wording["en-IN"].keys(), language
+            assert all(words.values()), language
 
 
 def test_names_stay_in_every_translation():
-    for wording in (STRINGS, GUARDIAN):
+    for wording in (STRINGS, GUARDIAN, SITE):
         for language, words in wording.items():
             for key, english in wording["en-IN"].items():
                 if isinstance(english, str):

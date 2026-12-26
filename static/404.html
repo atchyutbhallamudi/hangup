@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="robots" content="noindex" />
+    <title>HangUp: page not found</title>
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/404.css" />
+  </head>
+  <!-- The server sends this page for every address that does not exist. -->
+  <body>
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+    <main>
+      <h1 data-site="lostTitle"></h1>
+      <p data-site="lostText"></p>
+      <p><a href="/#home" data-site="goHome"></a></p>
+    </main>
+    <script type="module">
+      import { languageMenu, readJson, showLanguage } from "/site.js";
+      const site = await readJson("/site.json");
+      showLanguage(languageMenu((language) => showLanguage(language, site)), site);
+    </script>
+  </body>
+</html>

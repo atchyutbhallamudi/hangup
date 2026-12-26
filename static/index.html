@@ -3,106 +3,138 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>HangUp</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="style.css" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="HangUp listens to a phone call on speaker and warns an older family member, in their own language, when it sounds like a scam." />
+    <title>HangUp: a warning while the scammer is still talking</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HangUp" />
+    <meta property="og:title" content="HangUp warns your parents while the scammer is still talking" />
+    <meta property="og:description" content="HangUp listens to a phone call on speaker and warns an older family member, in their own language, when it sounds like a scam." />
+    <meta property="og:url" content="https://hangup.onrender.com/" />
+    <meta property="og:image" content="https://hangup.onrender.com/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/guardian/icon-192.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/home.css" />
+    <script>
+      // Someone who has set up one role goes straight to it. The brand links to #home, which shows this page.
+      if (!location.hash) {
+        const calls = Boolean(localStorage.getItem("code"));
+        const guards = JSON.parse(localStorage.getItem("guarding") ?? "[]").length > 0;
+        if (calls !== guards) location.replace(calls ? "/call/" : "/guardian/");
+      }
+    </script>
   </head>
-  <!-- data-view is idle, listening, low, medium or high. Page wording comes from strings.json. -->
-  <body data-view="idle">
+  <!-- Wording comes from site.json (data-site) and strings.json (data-text). -->
+  <body>
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <nav class="pages" aria-label="HangUp">
+        <a href="/call/" data-site="personRole"></a>
+        <a href="/guardian/" data-site="guardianRole"></a>
+      </nav>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
     <main>
-      <header>
-        <h1 lang="en">HangUp</h1>
-        <fieldset id="languages">
-          <legend class="sr-only">Language</legend>
-          <label lang="en"><input type="radio" name="language" value="en-IN" /><span>English</span></label>
-          <label lang="hi"><input type="radio" name="language" value="hi-IN" /><span>हिन्दी</span></label>
-          <label lang="te"><input type="radio" name="language" value="te-IN" /><span>తెలుగు</span></label>
-          <label lang="ta"><input type="radio" name="language" value="ta-IN" /><span>தமிழ்</span></label>
-          <label lang="bn"><input type="radio" name="language" value="bn-IN" /><span>বাংলা</span></label>
-          <label lang="gu"><input type="radio" name="language" value="gu-IN" /><span>ગુજરાતી</span></label>
-          <label lang="kn"><input type="radio" name="language" value="kn-IN" /><span>ಕನ್ನಡ</span></label>
-          <label lang="mr"><input type="radio" name="language" value="mr-IN" /><span>मराठी</span></label>
-          <label lang="pa"><input type="radio" name="language" value="pa-IN" /><span>ਪੰਜਾਬੀ</span></label>
-          <label lang="ml"><input type="radio" name="language" value="ml-IN" /><span>മലയാളം</span></label>
-          <label lang="or"><input type="radio" name="language" value="od-IN" /><span>ଓଡ଼ିଆ</span></label>
-        </fieldset>
-      </header>
-      <p id="mode" class="notice" lang="en" hidden></p>
-
-      <section id="panel">
-        <p id="status" hidden><span class="dot"></span><span data-text="status"></span></p>
-        <div aria-live="assertive">
-          <h2 id="headline"></h2>
-          <div id="match" hidden>
-            <p id="match-label"></p>
-            <p id="match-name"></p>
-            <p id="match-source"><span data-text="inTheNews"></span>: <a target="_blank" rel="noopener noreferrer"></a></p>
-          </div>
-          <div id="ask" hidden>
-            <p data-text="sayThis"></p>
-            <p id="question"></p>
-          </div>
-          <ul id="advice"></ul>
-        </div>
-        <ol id="steps"></ol>
-        <div id="risk" hidden>
-          <div class="meter" aria-hidden="true"><div id="bar"></div></div>
-          <p id="score"></p>
-        </div>
-        <p id="guardian-says" class="notice" role="status"></p>
-      </section>
-
-      <p id="hint" class="notice" role="status"></p>
-      <p id="error" class="notice" role="alert"></p>
-      <button id="toggle" type="button" disabled></button>
-      <button id="practice" class="second" type="button" hidden></button>
-      <form id="code-form" hidden>
-        <label for="code" data-text="code"></label>
-        <input id="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
-        <button type="submit" data-text="codeSave"></button>
-      </form>
-      <button id="change-code" class="link" type="button" data-text="codeChange" hidden></button>
-
-      <section id="guardians" class="paper" hidden>
-        <div>
-          <h3 data-text="guardianTitle"></h3>
-          <p data-text="guardianAbout"></p>
-        </div>
-        <ul id="guardian-list"></ul>
-        <form id="guardian-form">
-          <label for="ward" data-text="guardianWard"></label>
-          <input id="ward" type="text" maxlength="30" autocomplete="off" required />
-          <button type="submit" data-text="guardianInvite"></button>
-        </form>
-        <div id="invitation" hidden>
-          <p data-text="guardianScan"></p>
-          <svg id="qr" role="img" aria-label="QR code" shape-rendering="crispEdges"><path /></svg>
-          <button id="guardian-copy" class="second" type="button" data-text="guardianCopy"></button>
-          <p id="guardian-copied" role="status"></p>
-        </div>
-      </section>
-
-      <section id="why" hidden>
-        <h3 data-text="reasonsTitle"></h3>
-        <ul id="reasons"></ul>
-      </section>
-
-      <div class="paper">
-        <section>
-          <h3 data-text="transcriptTitle"></h3>
-          <p id="transcript" tabindex="0"></p>
+      <div class="hero">
+        <section class="pitch">
+          <h1 data-site="title"></h1>
+          <p class="lead" data-site="lead"></p>
+          <h2 id="choose" data-site="chooseTitle"></h2>
+          <nav class="roles" aria-labelledby="choose">
+            <a class="main lift" href="/call/">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.6 9.4 2l2 5-2.2 1.7a12.6 12.6 0 0 0 6.1 6.1L17 12.6l5 2-.6 2.8c-.3 1.7-1.8 2.9-3.5 2.8C10.3 19.7 4.3 13.7 3.8 6.1 3.7 4.4 4.9 2.9 6.6 2.6z" /></svg>
+              <span><strong data-site="personTitle"></strong><span data-site="personText"></span></span>
+              <svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </a>
+            <a class="lift" href="/guardian/">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.75" /><path d="M2 20c0-3.6 3.1-6 7-6s7 2.4 7 6M16 4.6a3.6 3.6 0 0 1 0 6.8M18.5 14.6c2.1.8 3.5 2.7 3.5 5.4" /></svg>
+              <span><strong data-site="guardianTitle"></strong><span data-site="guardianText"></span></span>
+              <svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </a>
+          </nav>
         </section>
-        <details id="tester" lang="en">
-          <summary>Test with a written call script</summary>
-          <form id="script-form">
-            <label for="script">Call script</label>
-            <textarea id="script" rows="5" maxlength="12000" required></textarea>
-            <button id="check" type="submit">Check script</button>
-          </form>
-        </details>
-        <footer data-text="privacy"></footer>
+
+        <!-- The saved practice call. data-view is listening, low, medium or high. -->
+        <section class="demo">
+          <figure id="call" class="lift" data-view="listening">
+            <p class="caller"><span data-site="unknown"></span><span id="time">0:00</span></p>
+            <div class="verdict">
+              <p id="headline"></p>
+              <p id="detail"></p>
+            </div>
+            <div class="words">
+              <h3 data-text="transcriptTitle"></h3>
+              <ol id="lines" lang="en"></ol>
+            </div>
+            <div class="found">
+              <h3 data-text="reasonsTitle"></h3>
+              <ul id="signs"></ul>
+            </div>
+          </figure>
+          <div class="controls">
+            <button id="hear" type="button" class="second"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" /></svg><span data-site="hear"></span></button>
+            <button id="replay" type="button" class="link" data-site="replay"></button>
+          </div>
+          <p class="note" data-text="practiceNote"></p>
+        </section>
       </div>
+
+      <section class="signals">
+        <h2 data-site="seeTitle"></h2>
+        <ul>
+          <li class="low lift"><h3 data-text="low"></h3><p data-site="blueText"></p></li>
+          <li class="medium lift"><h3 data-text="medium"></h3><p data-site="yellowText"></p></li>
+          <li class="high lift"><h3 data-text="high"></h3><p data-site="redText"></p></li>
+        </ul>
+      </section>
+
+      <section class="how">
+        <h2 data-site="howTitle"></h2>
+        <ol>
+          <li><p data-site="how1"></p><small lang="en">Saaras v4 by Sarvam AI</small></li>
+          <li><p data-site="how2"></p><small lang="en">Prism by Sarvam AI</small></li>
+          <li><p data-site="how3"></p><small lang="en">Sarvam 105B and Sarvam Translate</small></li>
+          <li><p data-site="how4"></p><small lang="en">Bulbul v4 flash by Sarvam AI</small></li>
+        </ol>
+      </section>
+
+      <section class="voices">
+        <div>
+          <h2 data-site="voiceTitle"></h2>
+          <p data-site="voiceAbout"></p>
+        </div>
+        <div id="voices"></div>
+      </section>
+
+      <section class="scams">
+        <div>
+          <h2 data-site="scamsTitle"></h2>
+          <p data-site="scamsAbout"></p>
+        </div>
+        <ul id="scams"></ul>
+      </section>
     </main>
-    <script src="app.js"></script>
+
+    <footer>
+      <p class="limits" data-site="limits"></p>
+      <p data-text="privacy"></p>
+      <nav lang="en">
+        <a href="/call/" data-site="personRole"></a>
+        <a href="/guardian/" data-site="guardianRole"></a>
+        <a href="/admin/">Admin</a>
+        <a href="https://github.com/atchyutbhallamudi/hangup" rel="noopener">GitHub</a>
+      </nav>
+    </footer>
+    <script type="module" src="/home.js"></script>
   </body>
 </html>
