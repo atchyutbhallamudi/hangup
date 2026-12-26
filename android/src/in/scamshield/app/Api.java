@@ -3,6 +3,7 @@ package in.scamshield.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -13,11 +14,13 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.Locale;
 
-/** Talks to the HangUp server, and keeps the app's three settings. */
+/** Talks to the HangUp server, and keeps the app's settings. */
 final class Api {
-    static final String DEFAULT_SERVER = "http://127.0.0.1:8000";
+    static final String DEFAULT_SERVER = "https://hangup.onrender.com";
+    private static final int WAKE_MS = 90_000; // a free server sleeps when idle, and needs about a minute to wake
     private static final String BOUNDARY = "hangup-clip";
 
     private Api() { }
@@ -40,12 +43,37 @@ final class Api {
         return settings(context).getString("server", DEFAULT_SERVER);
     }
 
+    /** An empty address means the usual server. */
+    static void saveServer(Context context, String typed) {
+        String address = typed.trim().replaceAll("/+$", "");
+        SharedPreferences.Editor edit = settings(context).edit();
+        (address.isEmpty() ? edit.remove("server") : edit.putString("server", address)).apply();
+    }
+
     static String language(Context context) {
         return settings(context).getString("language", "hi-IN");
     }
 
     static String code(Context context) {
         return settings(context).getString("code", "");
+    }
+
+    /** A secret that only this phone knows. Whoever has it can add and remove its guardians. */
+    private static synchronized String phoneKey(Context context) {
+        String key = settings(context).getString("phoneKey", "");
+        if (key.isEmpty()) {
+            key = randomId(32);
+            settings(context).edit().putString("phoneKey", key).apply();
+        }
+        return key;
+    }
+
+    static String randomId(int bytes) {
+        byte[] random = new byte[bytes];
+        new SecureRandom().nextBytes(random);
+        StringBuilder text = new StringBuilder();
+        for (byte part : random) text.append(String.format(Locale.ROOT, "%02x", part));
+        return text.toString();
     }
 
     /** People may type small letters, or spaces between the parts. */
@@ -63,9 +91,11 @@ final class Api {
         }
     }
 
-    /** Has "mode" (live, mock or missing_key) and "needs_code". */
+    /** Has "mode" (live, mock or missing_key), "needs_code" and "guardians". */
     static JSONObject health(Context context) throws IOException, JSONException {
-        return send(open(context, "/api/health"), null);
+        HttpURLConnection connection = open(context, "/api/health");
+        connection.setReadTimeout(WAKE_MS);
+        return send(connection, null);
     }
 
     /** Throws Refused if the code is wrong or has no minutes left today. It uses no minutes. */
@@ -73,10 +103,13 @@ final class Api {
         send(open(context, "/api/code"), null);
     }
 
-    static JSONObject analyze(Context context, byte[] wav, String history) throws IOException, JSONException {
+    /** The call id tells the guardians' phones which call this is. */
+    static JSONObject analyze(Context context, byte[] wav, String history, String call)
+            throws IOException, JSONException {
         ByteArrayOutputStream body = new ByteArrayOutputStream(wav.length + 1024);
         write(body, "--" + BOUNDARY + "\r\nContent-Disposition: form-data; name=\"history\"\r\n\r\n"
                 + history + "\r\n--" + BOUNDARY
+                + "\r\nContent-Disposition: form-data; name=\"call\"\r\n\r\n" + call + "\r\n--" + BOUNDARY
                 + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"clip.wav\"\r\n"
                 + "Content-Type: audio/wav\r\n\r\n");
         body.write(wav);
@@ -87,10 +120,39 @@ final class Api {
     }
 
     static JSONObject warning(Context context) throws IOException, JSONException {
-        HttpURLConnection connection = open(context, "/api/warning");
+        return post(context, "/api/warning", new JSONObject().put("language", language(context)));
+    }
+
+    /** What the guardians said about this call: asked, fine, scam or nobody. Null if nobody was asked. */
+    static JSONObject guardianAnswer(Context context, String call) throws IOException, JSONException {
+        return send(open(context, "/api/calls/" + call), null).optJSONObject("guardians");
+    }
+
+    /** Wipes what the guardians could read. */
+    static void endCall(Context context, String call) throws IOException, JSONException {
+        post(context, "/api/calls/" + call + "/end", new JSONObject());
+    }
+
+    /** Each has "id", "name" and "alerts". */
+    static JSONArray guardians(Context context) throws IOException, JSONException {
+        return send(open(context, "/api/guardians"), null).getJSONArray("guardians");
+    }
+
+    /** Has "link", and "qr" as rows of 1 (dark) and 0. */
+    static JSONObject invite(Context context, String name) throws IOException, JSONException {
+        return post(context, "/api/guardians/invite", new JSONObject().put("name", name));
+    }
+
+    static void removeGuardian(Context context, String id) throws IOException, JSONException {
+        HttpURLConnection connection = open(context, "/api/guardians/" + id);
+        connection.setRequestMethod("DELETE");
+        send(connection, null);
+    }
+
+    private static JSONObject post(Context context, String path, JSONObject body) throws IOException, JSONException {
+        HttpURLConnection connection = open(context, path);
         connection.setRequestProperty("Content-Type", "application/json");
-        String body = new JSONObject().put("language", language(context)).toString();
-        return send(connection, body.getBytes(StandardCharsets.UTF_8));
+        return send(connection, body.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private static HttpURLConnection open(Context context, String path) throws IOException {
@@ -98,6 +160,7 @@ final class Api {
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(30000);
         connection.setRequestProperty("X-Access-Code", code(context));
+        connection.setRequestProperty("X-Phone-Key", phoneKey(context));
         return connection;
     }
 
