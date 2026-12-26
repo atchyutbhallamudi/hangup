@@ -1,0 +1,162 @@
+[
+  {
+    "id": "digital-arrest",
+    "name": "Fake police call about a \"digital arrest\"",
+    "pattern": "A caller posing as police, CBI, customs or a judge says the listener is linked to a crime, keeps them on a call and makes them move money to be 'checked'.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-02-24",
+    "url": "https://www.freepressjournal.in/bhopal/mp-news-posing-as-cbi-officials-cybercriminals-swindle-25-crore-from-90-year-old-retired-air-force-officer-in-gwalior"
+  },
+  {
+    "id": "sim-block",
+    "name": "Fake call saying your phone number will be blocked",
+    "pattern": "A caller posing as the telecom authority says the listener's number will be blocked because of illegal use, then passes them to a fake officer.",
+    "publisher": "The Tribune",
+    "date": "2026-07-13",
+    "url": "https://www.tribuneindia.com/news/himachal/himachal-police-alert-public-over-fake-trai-calls/"
+  },
+  {
+    "id": "kyc-update",
+    "name": "Fake bank call asking you to update KYC",
+    "pattern": "A caller posing as a bank says KYC, PAN or Aadhaar must be updated now or the account will stop, and collects card details, an OTP or an app install.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-12-13",
+    "url": "https://www.freepressjournal.in/mumbai/maharashtra-cyber-police-warn-citizens-against-four-major-online-frauds-issue-safety-tips-to-prevent-financial-losses"
+  },
+  {
+    "id": "electricity-bill",
+    "name": "Fake call saying your electricity will be cut",
+    "pattern": "A caller says the electricity will be cut tonight over an unpaid bill, and asks for payment by link, app or a personal number.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-04-13",
+    "url": "https://www.freepressjournal.in/bhopal/bhopal-news-retired-government-employee-duped-of-1-lakh-on-pretext-of-electricity-bill-update"
+  },
+  {
+    "id": "fake-helpline",
+    "name": "Fake customer care call",
+    "pattern": "Someone posing as customer care for a bank, shop or tech company fixes a problem or a refund by asking for remote access, an OTP or a small payment.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-01-05",
+    "url": "https://www.freepressjournal.in/mumbai/navi-mumbai-cyber-fraud-59-year-old-woman-loses-11-lakh-after-fake-refrigerator-customer-care-scam-case-registered"
+  },
+  {
+    "id": "loan-fee",
+    "name": "Fake loan offer that asks for a fee first",
+    "pattern": "A caller offers an approved or government loan and asks for a processing fee, insurance or tax first.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-10-06",
+    "url": "https://www.freepressjournal.in/indore/fake-1-lakh-loan-bait-traps-two-indore-residents-53689-lost"
+  },
+  {
+    "id": "job-fee",
+    "name": "Fake job offer that asks for a fee first",
+    "pattern": "A caller offers a job, interview or work from home task, and asks for a registration, training or security fee first.",
+    "publisher": "The Tribune",
+    "date": "2026-12-16",
+    "url": "https://www.tribuneindia.com/news/gurugram/faridabad-police-bust-fake-job-call-centre-in-delhi-nab-7"
+  },
+  {
+    "id": "investment",
+    "name": "Fake investment offer that promises sure profit",
+    "pattern": "A caller promises high or guaranteed returns on shares, crypto, trading or a scheme, and pushes the listener to send money or bring in others.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-02-22",
+    "url": "https://www.freepressjournal.in/mumbai/mumbai-businessman-loses-343-crore-in-whatsapp-share-trading-scam-fake-apps-showed-44-crore-profit"
+  },
+  {
+    "id": "prize",
+    "name": "Fake call saying you won a prize or lottery",
+    "pattern": "A caller says the listener won a prize, lottery, trip or gift, and asks for tax, a fee or bank details to release it.",
+    "publisher": "The Siasat Daily",
+    "date": "2026-03-14",
+    "url": "https://www.siasat.com/hyderabad-elderly-man-duped-of-rs-4-4-lakh-in-kbc-fraud-3434694/"
+  },
+  {
+    "id": "relative-trouble",
+    "name": "Fake call saying a relative is in trouble",
+    "pattern": "A caller posing as a relative, friend, doctor or police officer says someone is hurt or arrested, and asks for money at once.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-01-09",
+    "url": "https://www.freepressjournal.in/indore/indore-cyber-crime-43-year-old-school-teacher-falls-victim-to-ai-voice-cloning-loses-97k"
+  },
+  {
+    "id": "sent-by-mistake",
+    "name": "Fake call saying money was sent to you by mistake",
+    "pattern": "A caller says money was sent to the listener by mistake and pressures them to send it back.",
+    "publisher": "The Free Press Journal",
+    "date": "2025-01-25",
+    "url": "https://www.freepressjournal.in/indore/even-iim-indore-associate-falls-prey-to-scamster-loses-40k"
+  },
+  {
+    "id": "marketplace-qr",
+    "name": "Fake buyer or seller from an online market",
+    "pattern": "A buyer or seller of an online listing asks the listener to scan a QR code, approve a request, share a code or pay in advance.",
+    "publisher": "The Free Press Journal",
+    "date": "2024-12-15",
+    "url": "https://www.freepressjournal.in/indore/indore-cyber-crime-roundup-245-lakh-lost-in-anydesk-scam-three-booked-for-tender-fraud-olx-seller-duped-of-20000"
+  },
+  {
+    "id": "friendship-money",
+    "name": "Online friend who starts asking for money",
+    "pattern": "Someone who built a friendship or romance with the listener asks for money for an emergency, travel, customs or a joint investment.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-07-25",
+    "url": "https://www.freepressjournal.in/mumbai/bhiwandi-cyber-fraud-26-year-old-woman-duped-of-2240-lakh-in-fake-london-gift-parcel-scam-case-registered"
+  },
+  {
+    "id": "fake-charity",
+    "name": "Fake call asking for a donation",
+    "pattern": "A caller collects donations for a disaster, patient, temple or environment cause, with emotional pressure and payment to a personal account.",
+    "publisher": null,
+    "date": null,
+    "url": null
+  },
+  {
+    "id": "tax-benefit",
+    "name": "Fake call about tax or a government benefit",
+    "pattern": "A caller posing as a tax or government office promises a refund, card or benefit, or threatens a penalty, and asks for identity numbers, bank details or a payment.",
+    "publisher": "The Tribune",
+    "date": "2026-12-17",
+    "url": "https://www.tribuneindia.com/news/bathinda/faridkot-warns-women-about-fake-calls-in-garb-of-maternity-benefits"
+  },
+  {
+    "id": "blackmail",
+    "name": "Call threatening to share private photos or videos",
+    "pattern": "A caller threatens to share private photos, videos or loan details with the listener's contacts unless they pay.",
+    "publisher": "The Free Press Journal",
+    "date": "2026-11-01",
+    "url": "https://www.freepressjournal.in/mumbai/mumbai-cyber-fraud-kanjurmarg-retiree-loses-1528-lakh-in-sextortion-scam-after-accepting-facebook-friend-request"
+  },
+  {
+    "id": "insurance-bonus",
+    "name": "Fake call about an insurance bonus",
+    "pattern": "A caller says a policy bonus, refund or unclaimed amount is waiting, and asks for a payment or bank details to release it.",
+    "publisher": "The Tribune",
+    "date": "2026-10-08",
+    "url": "https://www.tribuneindia.com/news/jalandhar/man-duped-of-%E2%82%B94-80-lakh-on-pretext-of-policy-bonus-in-hoshiarpur/"
+  },
+  {
+    "id": "bank-safe-account",
+    "name": "Fake bank call asking you to move your money to a safe account",
+    "pattern": "A caller posing as the bank's fraud team or manager says the listener's money is at risk, and asks them to move it to a safe account or read out a code.",
+    "publisher": null,
+    "date": null,
+    "url": null
+  },
+  {
+    "id": "pension-certificate",
+    "name": "Fake call about your pension",
+    "pattern": "A caller says a pension or life certificate has expired and the pension will stop, and asks for account details, Aadhaar or an OTP.",
+    "publisher": "Dainik Jagran MP CG (English)",
+    "date": "2026-02-19",
+    "url": "https://english.dainikjagranmpcg.com/states/madhya-pradesh/retired-air-force-officer-duped-of-%E2%82%B9987-lakh-in-cyber/article-14526"
+  },
+  {
+    "id": "reward-points",
+    "name": "Fake call about card reward points",
+    "pattern": "A caller offers credit card reward points, cashback or a higher limit, and asks for the card number, expiry date, CVV or an OTP.",
+    "publisher": "Dainik Jagran MP CG (English)",
+    "date": "2026-02-09",
+    "url": "https://english.dainikjagranmpcg.com/states/madhya-pradesh/reward-points-scam-costs-bank-employee-%E2%82%B9126-lakh-in-gwalior/article-13984"
+  }
+]

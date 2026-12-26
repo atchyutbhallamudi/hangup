@@ -2,7 +2,9 @@
 
 from sarvamai import AsyncSarvamAI
 
+from app.radar import PICK, pattern_questions, pick_question
 from app.risk import SIGNALS
+from app.trap import trap_questions
 
 
 class DetectionService:
@@ -21,16 +23,22 @@ class DetectionService:
         return result.transcript.strip(), result.language_code or "unknown"
 
     async def detect_signals(self, transcript: str) -> dict[str, float]:
-        """Prism: a probability of "yes" for each scam sign."""
+        """Prism: a probability of "yes" for each scam sign, reported scam and dodge."""
+        questions = {name: signal.question for name, signal in SIGNALS.items()}
+        questions |= pattern_questions() | trap_questions()
         result = await self._client.decisions.create(
             model="sarvam-prism",
             state={"phone_call_transcript": transcript},
             questions={
-                name: {"type": "noul", "instructions": signal.question}
-                for name, signal in SIGNALS.items()
-            },
+                name: {"type": "noul", "instructions": question}
+                for name, question in questions.items()
+            }
+            | {"pick": pick_question()},
         )
-        return {name: result.answers[name].noul for name in SIGNALS}
+        picked = result.answers["pick"].probabilities
+        return {name: result.answers[name].noul for name in questions} | {
+            PICK + name: chance for name, chance in picked.items()
+        }
 
 
 class MockDetectionService:
