@@ -34,9 +34,9 @@ import java.util.function.Consumer;
 
 /** One-time setup, done by a family member. During calls everything happens in ShieldService. */
 public class MainActivity extends Activity {
-    private static final int PAGE = Color.rgb(244, 246, 249);
-    private static final int LINE = Color.rgb(227, 231, 238);
-    private static final int SOFT = Color.rgb(90, 100, 114);
+    private static final int PAGE = Color.rgb(246, 247, 249);
+    private static final int LINE = Color.rgb(221, 226, 232);
+    private static final int SOFT = Color.rgb(83, 96, 113);
     private static final int SOFTER = Color.rgb(70, 80, 95);
     private static final int MOST_GUARDIANS = 2;
     private static final int GUARDIAN_MS = 3000; // how often to look if somebody used the invitation
@@ -77,7 +77,8 @@ public class MainActivity extends Activity {
 
         LinearLayout page = column();
         page.setPadding(dp(18), dp(18), dp(18), dp(18));
-        page.addView(readyCard(), below(0));
+        page.addView(brand(), below(0));
+        page.addView(readyCard(), below(14));
 
         LinearLayout steps = card();
         microphone = new Row(steps, "Microphone", v ->
@@ -124,11 +125,26 @@ public class MainActivity extends Activity {
         setContentView(scroll);
     }
 
+    /** The same logo and name as on the web page. */
+    private View brand() {
+        LinearLayout brand = new LinearLayout(this);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.icon);
+        brand.addView(logo, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        TextView name = Style.text(this, "HangUp", 24, 1.2f, Style.MEDIUM, Style.INK);
+        LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        beside.leftMargin = dp(10);
+        brand.addView(name, beside);
+        return brand;
+    }
+
     private View readyCard() {
         ready = new LinearLayout(this);
         ready.setGravity(Gravity.CENTER_VERTICAL);
         ready.setPadding(dp(20), dp(22), dp(20), dp(22));
-        ready.setBackground(Style.round(this, Style.CALM, 28));
+        ready.setBackground(Style.round(this, Style.CALM, 12));
         shield = new ShieldView(this);
         ready.addView(shield, new LinearLayout.LayoutParams(dp(58), dp(64)));
         LinearLayout words = column();
@@ -483,7 +499,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout card() {
         LinearLayout view = column();
-        view.setBackground(Style.round(this, Color.WHITE, 22));
+        view.setBackground(Style.round(this, Color.WHITE, 12));
         return view;
     }
 

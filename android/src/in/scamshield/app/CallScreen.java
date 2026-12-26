@@ -183,7 +183,7 @@ final class CallScreen {
         question.setPadding(dp(14), dp(10), dp(14), dp(10));
         // A speech bubble, because these are words for the person to say.
         GradientDrawable bubble = Style.round(context, Color.WHITE, 0);
-        float corner = dp(16);
+        float corner = dp(12);
         float sharp = dp(3);
         bubble.setCornerRadii(new float[] {corner, corner, corner, corner, corner, corner, sharp, sharp});
         question.setBackground(bubble);
@@ -192,7 +192,7 @@ final class CallScreen {
         advice = column();
         signs = column();
         signs.setPadding(dp(14), dp(12), dp(14), dp(12));
-        signs.setBackground(Style.round(context, Style.CAREFUL_DEEP, 16));
+        signs.setBackground(Style.round(context, Style.CAREFUL_DEEP, 10));
         act = Style.wideButton(context, v -> tapButton.run());
         act.setTag(new float[] {20, 1.2f});
 
@@ -200,7 +200,7 @@ final class CallScreen {
         // The chevron needs a full 48dp to touch, so the top row takes 6dp from the space around it.
         panel.setPadding(dp(PADDING), dp(PADDING - 6), dp(PADDING), dp(PADDING));
         panel.setClipToPadding(false);
-        panel.setBackground(Style.round(context, Style.CALM, 28));
+        panel.setBackground(Style.round(context, Style.CALM, 16));
         panel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout.LayoutParams wide = below(0);
         wide.rightMargin = dp(-8);

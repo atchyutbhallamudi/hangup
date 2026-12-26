@@ -54,16 +54,34 @@ the same key, so share that file privately with anyone else who builds the app. 
 | `MainActivity.java` | The setup screen |
 | `Style.java` | Colours and shapes |
 
+## Install it
+
+The computer is only needed to copy the app to the phone. After that the app runs by itself.
+
+**With a cable:** turn on USB debugging in the phone's Developer options, plug it in, and run
+`adb install -r android/hangup.apk`.
+
+**Over Wi-Fi, on Android 11 or newer:** connect the phone and the computer to the same Wi-Fi. In Developer
+options, turn on **Wireless debugging** and tap **Pair device with pairing code**. Then run these with the
+addresses and the code that the phone shows. The second address is on the main Wireless debugging screen.
+
+```bash
+adb pair 192.168.1.5:37123
+adb connect 192.168.1.5:41234
+adb install -r android/hangup.apk
+```
+
+Turn debugging off again when you are done.
+
 ## Try it
 
-1. Turn on USB debugging on the phone and plug it in.
-2. Run `adb install android/hangup.apk`
-3. Run `adb reverse tcp:8000 tcp:8000`, so the phone can reach the server on your computer.
-4. Start the server with a real key. See the main README.
-5. Open the app, allow the microphone and turn on HangUp in Accessibility. Under "Advanced settings", save
-   `http://127.0.0.1:8000` as the server address. Clear the box later to go back to the live server.
-6. Turn up the alarm volume. The spoken warning uses it.
-7. Use "Try it without a call" first, then a real call with someone who agrees to be part of the test.
+1. Open the app, allow the microphone, turn on HangUp in Accessibility and enter an access code.
+2. Turn up the alarm volume. The spoken warning uses it.
+3. Use "Try it without a call" first, then a real call with someone who agrees to be part of the test.
+
+To test with a server on your own computer instead of the live one, keep the phone connected, start the
+server with a real key (see the main README) and run `adb reverse tcp:8000 tcp:8000`. Under "Advanced
+settings", save `http://127.0.0.1:8000` as the server address. Clear the box later to go back.
 
 ## Known limits
 

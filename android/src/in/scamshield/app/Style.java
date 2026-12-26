@@ -13,15 +13,15 @@ import android.widget.TextView;
 
 /** Colours and shapes shared by the call panel and the setup screen. Sizes are in dp and sp. */
 final class Style {
-    static final int INK = Color.rgb(28, 36, 48);
-    static final int CALM = Color.rgb(223, 234, 247);
-    static final int CALM_DEEP = Color.rgb(31, 78, 140);
-    static final int CAREFUL = Color.rgb(255, 209, 102);
-    static final int CAREFUL_INK = Color.rgb(43, 32, 0);
-    static final int CAREFUL_DEEP = Color.rgb(243, 191, 71);
-    static final int SCAM = Color.rgb(179, 38, 30);
-    static final int SCAM_BRIGHT = Color.rgb(224, 56, 45);
-    static final int SCAM_DEEP = Color.rgb(140, 29, 24);
+    static final int INK = Color.rgb(22, 32, 46);
+    static final int CALM = Color.rgb(228, 236, 245);
+    static final int CALM_DEEP = Color.rgb(29, 58, 95);
+    static final int CAREFUL = Color.rgb(239, 194, 91);
+    static final int CAREFUL_INK = Color.rgb(22, 32, 46);
+    static final int CAREFUL_DEEP = Color.rgb(227, 179, 71);
+    static final int SCAM = Color.rgb(162, 36, 30);
+    static final int SCAM_BRIGHT = Color.rgb(192, 48, 40);
+    static final int SCAM_DEEP = Color.rgb(125, 26, 21);
     static final int SHADE = Color.argb(184, 12, 17, 27);
 
     static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
@@ -73,6 +73,6 @@ final class Style {
     static void paintButton(Button view, int colour) {
         view.setTextColor(Color.WHITE);
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(Color.argb(60, 255, 255, 255)),
-                round(view.getContext(), colour, 18), null));
+                round(view.getContext(), colour, 10), null));
     }
 }
