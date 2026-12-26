@@ -29,3 +29,6 @@ recordings/
 Thumbs.db
 .neon
 node_modules/
+
+# Scams from the news that wait for approval. The headlines can name real people.
+app/news.json

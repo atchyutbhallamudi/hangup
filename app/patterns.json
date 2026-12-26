@@ -3,9 +3,9 @@
     "id": "digital-arrest",
     "name": "Fake police call about a \"digital arrest\"",
     "pattern": "A caller posing as police, CBI, customs or a judge says the listener is linked to a crime, keeps them on a call and makes them move money to be 'checked'.",
-    "publisher": "The Free Press Journal",
-    "date": "2026-02-24",
-    "url": "https://www.freepressjournal.in/bhopal/mp-news-posing-as-cbi-officials-cybercriminals-swindle-25-crore-from-90-year-old-retired-air-force-officer-in-gwalior"
+    "publisher": "The Indian Express",
+    "date": "2026-12-25",
+    "url": "https://indianexpress.com/article/cities/mumbai/indian-number-cambodian-fraudster-mumbai-police-scammer-calls-11020599/"
   },
   {
     "id": "sim-block",
@@ -59,9 +59,9 @@
     "id": "investment",
     "name": "Fake investment offer that promises sure profit",
     "pattern": "A caller promises high or guaranteed returns on shares, crypto, trading or a scheme, and pushes the listener to send money or bring in others.",
-    "publisher": "The Free Press Journal",
-    "date": "2026-02-22",
-    "url": "https://www.freepressjournal.in/mumbai/mumbai-businessman-loses-343-crore-in-whatsapp-share-trading-scam-fake-apps-showed-44-crore-profit"
+    "publisher": "Hindustan Times",
+    "date": "2026-12-25",
+    "url": "https://www.hindustantimes.com/india-news/delhi-police-nabs-seven-from-four-states-in-2024-4-2-crore-online-stock-ipo-fraud-101798163799966.html"
   },
   {
     "id": "prize",
