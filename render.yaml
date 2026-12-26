@@ -7,8 +7,9 @@ services:
     region: singapore # the closest one to India, and it cannot be changed later
     branch: main # every push to main updates the live server
     buildCommand: pip install -r requirements.txt
-    # One worker only, because the daily minutes are counted in its memory.
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    # One worker only, because the daily minutes are counted in its memory. When a new version starts, the old
+    # one stops after at most 8 seconds. Without that, it would wait for guardian pages, which stay connected.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --timeout-graceful-shutdown 8
     healthCheckPath: /api/health
     envVars:
       # Render asks for these, and for DATABASE_URL, when you first set it up. Never write them in this file.

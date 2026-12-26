@@ -10,7 +10,7 @@ import logging
 import secrets
 import time
 from base64 import urlsafe_b64decode, urlsafe_b64encode
-from collections.abc import Coroutine
+from collections.abc import AsyncIterator, Coroutine
 from dataclasses import dataclass, field
 from hashlib import sha256
 
@@ -23,8 +23,10 @@ CALL_OVER_SECONDS = 45  # no new clip for this long means that the call is over
 FORGET_SECONDS = 10 * 60  # how long guardians can still see how a finished call ended
 FIND_SECONDS = 1  # a slow database must not hold up a warning
 HELP_SECONDS = 5  # after this, guardians get the English words instead of a translation
-RETRY_SECONDS = 10  # guardian pages ask often, so a failed translation waits before the next try
+RETRY_SECONDS = 10  # some guardian pages ask often, so a failed translation waits a little
 MOST_HELPERS = 4  # for one call at the same time, so that one family cannot hold up another
+MOST_PAGES = 3  # open at the same time for one guardian. A newer one closes the oldest.
+PAGE_SECONDS = 60 * 60  # then the page must connect again, so its key is checked again
 MOST_HELPERS_IN_ALL = 12  # for all calls, so that guardians never slow down the scam check
 
 logger = logging.getLogger("uvicorn.error")
@@ -78,6 +80,19 @@ class Call:
         self.failed.clear()
 
 
+@dataclass(eq=False)
+class Page:
+    """A guardian's open page, which waits to hear that something changed."""
+
+    person: str
+    news: asyncio.Event = field(default_factory=asyncio.Event)
+    closed: bool = False
+
+    def close(self) -> None:
+        self.closed = True
+        self.news.set()
+
+
 class Guardians:
     def __init__(self, store, push, briefing, secret: str, wording: dict[str, dict]):
         self.store = store
@@ -86,6 +101,7 @@ class Guardians:
         self._secret = secret.encode()
         self._wording = wording
         self._calls: dict[str, Call] = {}  # the latest call of each family
+        self._pages: dict[str, list[Page]] = {}  # open guardian pages of each family
         self._joining = asyncio.Lock()
         self._helpers = asyncio.Semaphore(MOST_HELPERS_IN_ALL)
         self._background: set[asyncio.Task] = set()
@@ -133,6 +149,10 @@ class Guardians:
         if call := self._calls.get(family):
             call.gone.add(guardian_id)
             call.choices.pop(guardian_id, None)
+        for page in self._pages.get(family, []):
+            if page.person == guardian_id:
+                page.close()
+        self._tell(family)
 
     # During a call
 
@@ -172,6 +192,7 @@ class Guardians:
         if risk["level"] != "low" and call.level != "high" and risk["level"] != call.level:
             call.level = risk["level"]
             self._alert(call)
+        self._tell(family)
         return call.answer()
 
     def _find(self, family: str) -> asyncio.Task[list[Guardian]]:
@@ -223,6 +244,7 @@ class Guardians:
     def _finish(self, family: str, call: Call) -> None:
         call.over = True
         call.wipe()
+        self._tell_if_asked(family, call)
         if call.timer:
             call.timer.cancel()
         call.timer = asyncio.get_running_loop().call_later(
@@ -235,6 +257,7 @@ class Guardians:
             call.timer.cancel()
         if self._calls.get(family) is call:
             del self._calls[family]
+            self._tell_if_asked(family, call)
 
     # What a guardian sees and does
 
@@ -295,3 +318,42 @@ class Guardians:
         if person.id in call.gone:  # removed while this answer was on its way
             raise Refused("callOver")
         call.choices[person.id] = (person.name, scam)
+        self._tell(person.family)
+
+    # Telling open pages at once
+
+    def _tell(self, family: str) -> None:
+        """Only that something changed. Each page then asks for the call itself."""
+        for page in self._pages.get(family, []):
+            page.news.set()
+
+    def _tell_if_asked(self, family: str, call: Call) -> None:
+        """Guardians must not learn about a call that they were never asked about."""
+        if call.asked is not None:
+            self._tell(family)
+
+    async def news(self, person: Guardian) -> AsyncIterator[None]:
+        """Yield once now, and then whenever this guardian's page should look again."""
+        page = Page(person.id)
+        pages = self._pages.setdefault(person.family, [])
+        own = [other for other in pages if other.person == person.id and not other.closed]
+        for other in own[: max(0, len(own) + 1 - MOST_PAGES)]:
+            other.close()
+        pages.append(page)
+        page.news.set()  # it may have missed something while it was connecting
+        ends = asyncio.get_running_loop().time() + PAGE_SECONDS
+        try:
+            while True:
+                try:
+                    async with asyncio.timeout_at(ends):
+                        await page.news.wait()
+                except TimeoutError:
+                    return
+                if page.closed:
+                    return
+                page.news.clear()  # several changes at once become one
+                yield
+        finally:
+            pages.remove(page)
+            if not pages and self._pages.get(person.family) is pages:
+                del self._pages[person.family]
