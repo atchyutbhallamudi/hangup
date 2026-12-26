@@ -20,7 +20,7 @@ from pywebpush import WebPushException
 from requests import TooManyRedirects
 
 from app import guardians as rules
-from app import main, push
+from app import main, push, reliable
 from app.briefing import MockBriefingService
 from app.guardian_api import make_router
 from app.guardians import Guardians, Refused, fingerprint
@@ -97,8 +97,8 @@ def say(server, monkeypatch):
             return {"any": 1}
 
         fake = SimpleNamespace(transcribe=transcribe, detect_signals=detect_signals)
-        monkeypatch.setattr(main, "detection", fake)
-        monkeypatch.setattr(main, "score_risk", lambda _: risk)
+        monkeypatch.setattr(main, "detection", reliable.Reliable(fake))
+        monkeypatch.setattr(reliable, "score_risk", lambda _: risk)
         data = {"history": "\n".join(history), "call": call}
         answer = server.client.post("/api/analyze", files=CLIP, data=data, headers=phone)
         history.append(text)

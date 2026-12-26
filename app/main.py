@@ -5,10 +5,23 @@ import hmac
 import json
 import logging
 import secrets
+import time
+from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from httpx import HTTPError
@@ -16,12 +29,14 @@ from pydantic import BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
 from app.access import Usage, Visitor, make_code, read_code
+from app.backup import SecondOpinion
 from app.briefing import BriefingService, MockBriefingService
 from app.config import Settings, load_settings
 from app.guardian_api import Family, make_router
 from app.guardians import Guardians
 from app.push import Push
 from app.radar import PATTERNS
+from app.reliable import Reliable, Times, Unavailable, Unscored
 from app.risk import score_risk
 from app.sarvam import DetectionService, MockDetectionService
 from app.store import MemoryStore, PostgresStore
@@ -31,18 +46,22 @@ STATIC = Path(__file__).parent.parent / "static"
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 MAX_TRANSCRIPT_CHARS = 12_000
 WRONG_PASSWORD_SECONDS = 1
+STEPS = ("speech", "decision", "second")  # as they are called in app/reliable.py
 NO_MINUTES = "This access code has no minutes left today."
 
 logger = logging.getLogger("uvicorn.error")
 settings = load_settings()
 app = FastAPI(title="HangUp")
 usage = Usage()
+unscored = Unscored()
+clip_times = Times()  # a whole clip, from the moment it has arrived until the answer is ready
+started = datetime.now(UTC)
 password_check = asyncio.Lock()  # one password at a time, so guessing is slow
 
 if settings.mock:
-    detection, voice = MockDetectionService(), MockWarningService()
+    detection, voice = Reliable(MockDetectionService()), MockWarningService()
 elif settings.api_key:
-    detection = DetectionService(settings.api_key)
+    detection = Reliable(DetectionService(settings.api_key), SecondOpinion(settings.api_key))
     voice = WarningService(settings.api_key, settings.tts_model)
 else:
     detection = voice = None
@@ -145,6 +164,12 @@ async def network_error(_: Request, error: HTTPError) -> JSONResponse:
     return JSONResponse({"detail": "Could not reach Sarvam. Check your internet."}, status_code=502)
 
 
+@app.exception_handler(Unavailable)
+async def sarvam_too_slow(_: Request, error: Unavailable) -> JSONResponse:
+    logger.error("Sarvam: %s", error)
+    return JSONResponse({"detail": str(error)}, status_code=502)
+
+
 @app.get("/api/health")
 async def health() -> dict:
     mode = "mock" if settings.mock else "live" if settings.api_key else "missing_key"
@@ -161,6 +186,17 @@ async def scams() -> list[dict]:
     """The scams that the app knows and the news report about each, for the home page."""
     shown = ("id", "name", "publisher", "date", "url")
     return [{key: pattern[key] for key in shown} for pattern in PATTERNS.values()]
+
+
+@app.get("/api/timings")
+async def timings() -> dict:
+    """How fast the checks are since this server started. Only numbers, never words or names."""
+    steps = {name: getattr(detection, name) for name in STEPS} if detection else {}
+    return {
+        "since": started.isoformat(timespec="seconds"),
+        "steps": {name: step.report() for name, step in steps.items()},
+        "clip": clip_times.report(),
+    }
 
 
 @app.get("/api/code")
@@ -201,8 +237,21 @@ async def ask_guardians(family: str, call: str, heard: str, transcript: str, ris
         return None
 
 
+@contextmanager
+def lap(laps: dict[str, float], name: str, times: Times | None = None):
+    """Note how long a part took, also when it fails."""
+    began = time.perf_counter()
+    try:
+        yield
+    finally:
+        laps[name] = time.perf_counter() - began
+        if times:
+            times.add(laps[name])
+
+
 @app.post("/api/analyze")
 async def analyze(
+    response: Response,
     person: AnyVisitor,
     family: Family,
     file: Annotated[UploadFile, File()],
@@ -223,16 +272,36 @@ async def analyze(
 
     # Browsers send "audio/webm;codecs=opus"; Sarvam expects plain "audio/webm".
     content_type = (file.content_type or "audio/webm").split(";")[0]
-    text, language = await detector.transcribe(audio, content_type, history)
-    transcript = "\n".join(part for part in (history.strip(), text) if part)
-    transcript = transcript[-MAX_TRANSCRIPT_CHARS:]
-    risk = score_risk(await detector.detect_signals(transcript) if transcript else {})
+    laps = {}
+    # Another phone must not get these words, even if it knew the id of this call.
+    own_call = f"{family} {call}" if call else ""
+    with lap(laps, "clip", clip_times):
+        with lap(laps, "speech"):
+            text, language = await detector.transcribe(audio, content_type, history)
+        missed = unscored.of(own_call)
+        heard = "\n".join(part for part in (missed, text) if part)
+        transcript = "\n".join(part for part in (history.strip(), heard) if part)
+        transcript = transcript[-MAX_TRANSCRIPT_CHARS:]
+        try:
+            with lap(laps, "decision"):
+                risk, checked_by = await detector.judge(transcript)
+        except Exception:
+            unscored.keep(own_call, heard[-MAX_TRANSCRIPT_CHARS:])
+            raise
+        unscored.forget(own_call)
+        with lap(laps, "guardians"):
+            answer = await ask_guardians(family, call, heard, transcript, risk)
+    # Browsers show these in their developer tools, next to the request.
+    response.headers["Server-Timing"] = ", ".join(
+        f"{name};dur={seconds * 1000:.0f}" for name, seconds in laps.items()
+    )
     return {
         "text": text,
         "language": language,
         "transcript": transcript,
         "risk": risk,
-        "guardians": await ask_guardians(family, call, text, transcript, risk),
+        "checked_by": checked_by,
+        "guardians": answer,
     }
 
 
