@@ -75,6 +75,8 @@ main > section h2 + p { margin-top: 0.75rem; max-width: 34rem; color: var(--mute
 .how li::before { content: counter(step); color: var(--accent); font-weight: 600; }
 .how li p { font-size: 1.0625rem; font-weight: 500; line-height: 1.5; }
 .how small { color: var(--muted); font-size: 0.875rem; }
+.how .more { margin-top: 1.75rem; font-weight: 500; }
+.how .more a { display: inline-block; padding: 0.6rem 0; }
 
 .voices { gap: 2rem; }
 #voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.625rem; }

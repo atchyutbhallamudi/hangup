@@ -27,11 +27,36 @@ so expect worse results on real calls.
 
 See [docs/architecture.md](docs/architecture.md) for the design, who owns which files, and the build plan.
 
+https://hangup.onrender.com/how/ plays a real run of a made-up Hindi call and shows what each model answered
+and how long it took. Half of the clips were checked within 0.50 seconds, and 95 of 100 within 0.89 seconds.
+We measured that on December 26, 2026 with 40 clips, from a laptop in India.
+
+## When Sarvam is slow or down
+
+A warning that comes late is no warning. So every request during a call has a time limit, and all of them
+together fit in one 8-second clip.
+
+| If this happens | HangUp does this |
+|---|---|
+| Saaras takes more than 2 seconds | It asks once more. After that, the phone says that it is not protecting the call |
+| Prism takes more than 1.5 seconds | It asks Sarvam 105B instead, with a limit of 1.25 seconds |
+| 105B does not answer either | It looks for the words scammers use |
+| Nothing could check the words | It keeps them for the next clip, and wipes them after 45 seconds |
+| A model fails 3 times in a row | It rests for 5 seconds, then one request finds out if it works again |
+
+The backups are weaker than Prism, so they can turn the screen yellow and ask the guardians, but never red:
+
+- **Sarvam 105B** warned on all 10 of our scam scripts and on 1 of the 10 normal ones.
+- **The word rules** warned on 9 of the 10 scam scripts and on 2 of the 10 normal ones. But we wrote them with
+  those scripts in view. Of 5 scam calls that we had kept apart, they caught only 1. So when they find
+  nothing, the phone does not say that the call is fine.
+
 ## The pages
 
 | Address | For | Look |
 |---|---|---|
 | `/` | Everyone. It plays the practice call and asks how you will use HangUp | |
+| `/how/` | Anyone who wants to see how a call is checked, step by step, with real times. In English only | |
 | `/call/` | The person who gets the calls | Neutral, then blue, yellow or red with the call |
 | `/guardian/` | A family member who helps to decide. The QR code opens this page | Neutral, then yellow or red with the call |
 | `/admin/` | Whoever runs the server | Neutral, with a navy top bar |
@@ -96,7 +121,8 @@ answers and a saved voice, which costs nothing.
 The server keeps no list of codes. Each code carries its own name, minutes and signature.
 
 To make the practice call again after changing its lines, the questions or a warning message, run
-`.venv\Scripts\python -m app.practice`. This uses a few credits.
+`.venv\Scripts\python -m app.practice`. This uses a few credits. To record the run on the `/how/` page again,
+run `.venv\Scripts\python -m app.recording "a laptop in India"`, with the place where you are.
 
 ## Guardians
 
@@ -154,9 +180,14 @@ far). It returns:
     "match": null,
     "ask": null,
     "dodged": false
-  }
+  },
+  "checked_by": "prism"
 }
 ```
+
+`checked_by` is `prism`, or the backup that stood in for it: `sarvam-105b` or `words`. If nothing could check
+the clip, the server answers `502`. The `Server-Timing` header holds the milliseconds of each step, and
+`GET /api/timings` has the times since the server started, as numbers only.
 
 `level` is `low`, `medium` or `high`. `POST /api/analyze-text` takes `{"text": "..."}` and returns only
 `risk`. `POST /api/warning` takes `{"language": "hi-IN"}` and returns `text` and `audio`.
@@ -180,6 +211,8 @@ other requests.
 ## Privacy and limits
 
 - Audio goes to Sarvam AI for processing. This app does not save recordings or transcripts.
+- If a clip was heard but could not be checked, the server keeps its words in memory for the next clip, for at
+  most 45 seconds.
 - When a call turns yellow or red, linked guardians can read a summary and what is said from then on. The
   server keeps this in memory only and wipes it when the call ends.
 - The database holds the names people typed, the guardian's language, where to send their alerts, and

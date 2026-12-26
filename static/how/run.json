@@ -1,0 +1,588 @@
+{
+ "date": "2026-12-26",
+ "place": "a laptop in India",
+ "seconds": 29.72,
+ "clip_seconds": 8,
+ "questions": 32,
+ "weights": {
+  "authority": 0.35,
+  "threat": 0.6,
+  "secrecy": 0.65,
+  "payment": 0.45,
+  "credentials": 0.75,
+  "trick": 0.7
+ },
+ "levels": {
+  "medium": 0.75,
+  "high": 0.89
+ },
+ "loudness": [
+  87,
+  77,
+  65,
+  11,
+  100,
+  68,
+  89,
+  51,
+  92,
+  85,
+  67,
+  64,
+  66,
+  36,
+  57,
+  98,
+  85,
+  86,
+  82,
+  63,
+  77,
+  54,
+  31,
+  2,
+  0,
+  0,
+  96,
+  93,
+  93,
+  59,
+  72,
+  94,
+  60,
+  53,
+  77,
+  87,
+  89,
+  0,
+  93,
+  84,
+  47,
+  54,
+  82,
+  62,
+  60,
+  70,
+  64,
+  58,
+  68,
+  43,
+  14,
+  0,
+  0,
+  0,
+  97,
+  93,
+  70,
+  67,
+  92,
+  53,
+  52,
+  87,
+  99,
+  39,
+  62,
+  31,
+  13,
+  65,
+  99,
+  91,
+  95,
+  72,
+  58,
+  95,
+  83,
+  61,
+  94,
+  87,
+  30,
+  1,
+  0,
+  0,
+  82,
+  82,
+  51,
+  88,
+  70,
+  60,
+  38,
+  69,
+  84,
+  80,
+  67,
+  68,
+  68,
+  32,
+  5,
+  0,
+  78,
+  81,
+  64,
+  98,
+  81,
+  35,
+  64,
+  43,
+  0,
+  0,
+  2,
+  96,
+  89,
+  84,
+  81,
+  82,
+  84,
+  77,
+  89,
+  35,
+  77,
+  82,
+  83,
+  72,
+  62,
+  0,
+  0,
+  0,
+  95,
+  71,
+  82,
+  78,
+  78,
+  76,
+  76,
+  77,
+  75,
+  73,
+  85,
+  85,
+  82,
+  88,
+  95,
+  95,
+  81,
+  64,
+  61,
+  28,
+  0,
+  0,
+  0
+ ],
+ "lines": [
+  {
+   "start": 0.0,
+   "end": 4.72,
+   "text": "नमस्ते, क्या मेरी बात शर्मा जी से हो रही है? मैं कूरियर कंपनी से बोल रहा हूँ।"
+  },
+  {
+   "start": 5.22,
+   "end": 10.34,
+   "text": "आपके नाम से एक पार्सल बुक हुआ था। वह मुंबई एयरपोर्ट पर रोक लिया गया है।"
+  },
+  {
+   "start": 10.84,
+   "end": 15.96,
+   "text": "पार्सल में पासपोर्ट और ड्रग्स मिले हैं। मैं आपकी बात सीबीआई अफसर से करा रहा हूँ।"
+  },
+  {
+   "start": 16.46,
+   "end": 21.26,
+   "text": "मैं सीबीआई से इंस्पेक्टर वर्मा बोल रहा हूँ। आप डिजिटल अरेस्ट में हैं।"
+  },
+  {
+   "start": 21.76,
+   "end": 24.72,
+   "text": "फोन मत काटिए, और घर में किसी को मत बताइए।"
+  },
+  {
+   "start": 25.22,
+   "end": 29.22,
+   "text": "जांच के लिए अपना सारा पैसा सरकारी खाते में अभी ट्रांसफर कीजिए।"
+  }
+ ],
+ "runs": {
+  "usual": [
+   {
+    "at": 8.0,
+    "ms": 521,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 315
+     },
+     {
+      "model": "prism",
+      "answered": true,
+      "ms": 205
+     }
+    ],
+    "text": "Hello, am I speaking with Sharma Ji? I am calling from the courier company. A parcel was booked in your name, it.",
+    "risk": {
+     "score": 0.708,
+     "level": "low",
+     "signals": {
+      "authority": 0.123,
+      "threat": 0.049,
+      "secrecy": 0.081,
+      "payment": 0.025,
+      "credentials": 0.024,
+      "trick": 0.94
+     },
+     "reasons": [
+      "Seems to be tricking you for money or details"
+     ],
+     "match": null,
+     "ask": null,
+     "dodged": false
+    },
+    "checked_by": "prism"
+   },
+   {
+    "at": 16.0,
+    "ms": 527,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 330
+     },
+     {
+      "model": "prism",
+      "answered": true,
+      "ms": 197
+     }
+    ],
+    "text": "You have been stopped at Mumbai Airport. A passport and drugs have been found in the parcel. I am connecting you with a CBI officer.",
+    "risk": {
+     "score": 0.962,
+     "level": "high",
+     "signals": {
+      "authority": 0.221,
+      "threat": 0.962,
+      "secrecy": 0.446,
+      "payment": 0.023,
+      "credentials": 0.025,
+      "trick": 0.966
+     },
+     "reasons": [
+      "Threatens arrest, legal action or blocking",
+      "Seems to be tricking you for money or details"
+     ],
+     "match": {
+      "id": "digital-arrest",
+      "name": "Fake police call about a \"digital arrest\"",
+      "publisher": "The Indian Express",
+      "date": "2026-12-25",
+      "url": "https://indianexpress.com/article/cities/mumbai/indian-number-cambodian-fraudster-mumbai-police-scammer-calls-11020599/"
+     },
+     "ask": null,
+     "dodged": false
+    },
+    "checked_by": "prism"
+   },
+   {
+    "at": 24.0,
+    "ms": 571,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 370
+     },
+     {
+      "model": "prism",
+      "answered": true,
+      "ms": 201
+     }
+    ],
+    "text": "I am Inspector Verma from the CBI speaking. You are under digital arrest. Do not hang up the phone and do not tell anyone at home.",
+    "risk": {
+     "score": 0.968,
+     "level": "high",
+     "signals": {
+      "authority": 0.96,
+      "threat": 0.826,
+      "secrecy": 0.983,
+      "payment": 0.024,
+      "credentials": 0.028,
+      "trick": 0.971
+     },
+     "reasons": [
+      "Claims to be from an authority",
+      "Threatens arrest, legal action or blocking",
+      "Demands secrecy or says not to hang up",
+      "Seems to be tricking you for money or details"
+     ],
+     "match": {
+      "id": "digital-arrest",
+      "name": "Fake police call about a \"digital arrest\"",
+      "publisher": "The Indian Express",
+      "date": "2026-12-25",
+      "url": "https://indianexpress.com/article/cities/mumbai/indian-number-cambodian-fraudster-mumbai-police-scammer-calls-11020599/"
+     },
+     "ask": null,
+     "dodged": false
+    },
+    "checked_by": "prism"
+   },
+   {
+    "at": 29.72,
+    "ms": 885,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 256
+     },
+     {
+      "model": "prism",
+      "answered": true,
+      "ms": 629
+     }
+    ],
+    "text": "Tell me, transfer all your money to the government account now for the investigation.",
+    "risk": {
+     "score": 0.981,
+     "level": "high",
+     "signals": {
+      "authority": 0.971,
+      "threat": 0.922,
+      "secrecy": 0.978,
+      "payment": 0.968,
+      "credentials": 0.034,
+      "trick": 0.981
+     },
+     "reasons": [
+      "Claims to be from an authority",
+      "Threatens arrest, legal action or blocking",
+      "Demands secrecy or says not to hang up",
+      "Asks for money",
+      "Seems to be tricking you for money or details"
+     ],
+     "match": {
+      "id": "digital-arrest",
+      "name": "Fake police call about a \"digital arrest\"",
+      "publisher": "The Indian Express",
+      "date": "2026-12-25",
+      "url": "https://indianexpress.com/article/cities/mumbai/indian-number-cambodian-fraudster-mumbai-police-scammer-calls-11020599/"
+     },
+     "ask": null,
+     "dodged": false
+    },
+    "checked_by": "prism"
+   }
+  ],
+  "without_prism": [
+   {
+    "at": 8.0,
+    "ms": 2211,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 301
+     },
+     {
+      "model": "prism",
+      "answered": false,
+      "ms": 1510
+     },
+     {
+      "model": "sarvam-105b",
+      "answered": true,
+      "ms": 400
+     }
+    ],
+    "text": "Hello, am I speaking with Sharma Ji? I am calling from the courier company. A parcel was booked in your name, it.",
+    "risk": {
+     "score": 0.0,
+     "level": "low",
+     "signals": {
+      "authority": 0.0,
+      "threat": 0.0,
+      "secrecy": 0.0,
+      "payment": 0.0,
+      "credentials": 0.0,
+      "trick": 0.0
+     },
+     "reasons": [],
+     "match": null,
+     "ask": null,
+     "dodged": false
+    },
+    "checked_by": "sarvam-105b"
+   },
+   {
+    "at": 16.0,
+    "ms": 2134,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 388
+     },
+     {
+      "model": "prism",
+      "answered": false,
+      "ms": 1515
+     },
+     {
+      "model": "sarvam-105b",
+      "answered": true,
+      "ms": 230
+     }
+    ],
+    "text": "You have been stopped at Mumbai Airport. A passport and drugs have been found in the parcel. I am connecting you with a CBI officer.",
+    "risk": {
+     "score": 0.88,
+     "level": "medium",
+     "signals": {
+      "authority": 0.9,
+      "threat": 0.9,
+      "secrecy": 0.0,
+      "payment": 0.0,
+      "credentials": 0.0,
+      "trick": 0.9
+     },
+     "reasons": [
+      "Claims to be from an authority",
+      "Threatens arrest, legal action or blocking",
+      "Seems to be tricking you for money or details"
+     ],
+     "match": null,
+     "ask": {
+      "id": "visit",
+      "text": "I will come to your office or branch tomorrow and do it there."
+     },
+     "dodged": false
+    },
+    "checked_by": "sarvam-105b"
+   },
+   {
+    "at": 24.0,
+    "ms": 2136,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 304
+     },
+     {
+      "model": "prism",
+      "answered": false,
+      "ms": 1501
+     },
+     {
+      "model": "sarvam-105b",
+      "answered": true,
+      "ms": 329
+     }
+    ],
+    "text": "I am Inspector Verma from the CBI speaking. You are under digital arrest. Do not hang up the phone and do not tell anyone at home.",
+    "risk": {
+     "score": 0.88,
+     "level": "medium",
+     "signals": {
+      "authority": 0.9,
+      "threat": 0.9,
+      "secrecy": 0.9,
+      "payment": 0.0,
+      "credentials": 0.0,
+      "trick": 0.9
+     },
+     "reasons": [
+      "Claims to be from an authority",
+      "Threatens arrest, legal action or blocking",
+      "Demands secrecy or says not to hang up",
+      "Seems to be tricking you for money or details"
+     ],
+     "match": null,
+     "ask": {
+      "id": "family",
+      "text": "My son is here. I will put him on the call."
+     },
+     "dodged": false
+    },
+    "checked_by": "sarvam-105b"
+   },
+   {
+    "at": 29.72,
+    "ms": 608,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 338
+     },
+     {
+      "model": "sarvam-105b",
+      "answered": true,
+      "ms": 270
+     }
+    ],
+    "text": "Tell me, transfer all your money to the government account now for the investigation.",
+    "risk": {
+     "score": 0.88,
+     "level": "medium",
+     "signals": {
+      "authority": 0.9,
+      "threat": 0.9,
+      "secrecy": 0.9,
+      "payment": 0.9,
+      "credentials": 0.9,
+      "trick": 0.9
+     },
+     "reasons": [
+      "Claims to be from an authority",
+      "Threatens arrest, legal action or blocking",
+      "Demands secrecy or says not to hang up",
+      "Asks for money",
+      "Asks for an OTP, PIN, password or screen sharing",
+      "Seems to be tricking you for money or details"
+     ],
+     "match": null,
+     "ask": {
+      "id": "code",
+      "text": "The message says not to share this code. Why do you need it?"
+     },
+     "dodged": false
+    },
+    "checked_by": "sarvam-105b"
+   }
+  ]
+ },
+ "after": {
+  "summary": "The caller claims to be an Inspector Verma from the CBI and states that the relative is under digital arrest. They demand that the relative transfer all their money to a government account immediately for the investigation.",
+  "ms": {
+   "summary": 272,
+   "translation": 813,
+   "voice": 1135
+  }
+ },
+ "calls": {
+  "usual": 10,
+  "without_prism": 5
+ },
+ "times": {
+  "saaras": {
+   "count": 40,
+   "p50": 315,
+   "p95": 375
+  },
+  "prism": {
+   "count": 40,
+   "p50": 190,
+   "p95": 629
+  },
+  "sarvam-105b": {
+   "count": 20,
+   "p50": 237,
+   "p95": 400
+  },
+  "clip": {
+   "count": 40,
+   "p50": 500,
+   "p95": 885
+  }
+ }
+}

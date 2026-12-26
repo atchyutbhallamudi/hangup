@@ -1,9 +1,19 @@
 import json
 import re
+import wave
 from pathlib import Path
 
 from app.practice import LINES
-from app.risk import SIGNALS
+from app.recording import LINES as RECORDED_LINES
+from app.reliable import (
+    DECISION_SECONDS,
+    FAILURES,
+    KEEP_SECONDS,
+    REST_SECONDS,
+    SECOND_SECONDS,
+    SPEECH_SECONDS,
+)
+from app.risk import HIGH, MEDIUM, SIGNALS, score_risk
 from app.warning import WARNINGS
 
 STATIC = Path(__file__).parent.parent / "static"
@@ -28,6 +38,7 @@ def test_pages_only_use_wording_that_exists():
         "index.html": ENGLISH,
         "call/index.html": ENGLISH,
         "guardian/index.html": GUARDIAN["en-IN"],
+        "how/index.html": {},
         "404.html": {},
     }
     for file, words in wording.items():
@@ -39,7 +50,7 @@ def test_pages_only_use_wording_that_exists():
 def test_every_page_chooses_its_colours_before_it_is_drawn():
     """Without this, a dark page would flash white, or stay white."""
     pages = list(STATIC.rglob("*.html"))
-    assert len(pages) == 5
+    assert len(pages) == 6
     for page in pages:
         head = page.read_text(encoding="utf-8").split("</head>")[0]
         script = head.index("/theme.js")
@@ -67,6 +78,41 @@ def test_practice_call_is_up_to_date():
     reasons = {reason for step in steps for reason in step["risk"]["reasons"]}
     assert reasons <= {signal.reason for signal in SIGNALS.values()}
     assert {file.stem for file in (STATIC / "practice").glob("*.mp3")} == WARNINGS.keys()
+
+
+def test_the_recorded_run_is_up_to_date():
+    """If this fails, run: python -m app.recording "where you are" """
+    run = json.loads((STATIC / "how" / "run.json").read_text(encoding="utf-8"))
+    assert run["weights"] == {name: signal.weight for name, signal in SIGNALS.items()}
+    assert run["levels"] == {"medium": MEDIUM, "high": HIGH}
+    assert [line["text"] for line in run["lines"]] == [text for _, text in RECORDED_LINES]
+    with wave.open(str(STATIC / "how" / "call.wav")) as sound:
+        assert round(sound.getnframes() / sound.getframerate(), 2) == run["seconds"]
+    readme = (STATIC.parent / "README.md").read_text(encoding="utf-8")
+    for part in ("p50", "p95"):
+        assert f"{run['times']['clip'][part] / 1000:.2f} seconds" in readme
+    for name, steps in run["runs"].items():
+        for step in steps:
+            if step["checked_by"] == "prism":  # the page works the sum out again
+                assert score_risk(step["risk"]["signals"])["score"] <= step["risk"]["score"]
+            else:
+                assert step["risk"]["level"] != "high", name
+
+
+def test_the_how_page_knows_every_sign_and_the_real_time_limits():
+    script = (STATIC / "how" / "how.js").read_text(encoding="utf-8")
+    page = (STATIC / "how" / "index.html").read_text(encoding="utf-8")
+    assert all(f"  {name}: " in script for name in SIGNALS)
+    assert f"Saaras takes more than {SPEECH_SECONDS} seconds" in page
+    assert f"Prism takes more than {DECISION_SECONDS} seconds" in page
+    assert f"It gets {SECOND_SECONDS} seconds" in page
+    assert f"fails {FAILURES} times in a row" in page
+    assert f"rest for {REST_SECONDS:.0f} seconds" in page
+    assert f"after {KEEP_SECONDS:.0f} seconds" in page
+    readme = (STATIC.parent / "README.md").read_text(encoding="utf-8")
+    assert f"Saaras takes more than {SPEECH_SECONDS} seconds" in readme
+    assert f"Prism takes more than {DECISION_SECONDS} seconds" in readme
+    assert f"a limit of {SECOND_SECONDS} seconds" in readme
 
 
 def test_every_language_has_all_the_wording():
