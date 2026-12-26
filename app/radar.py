@@ -29,12 +29,15 @@ CLEARLY_AHEAD = 0.70
 AMBER_MATCH = 0.90
 
 
-def pattern_questions() -> dict[str, str]:
-    return {
-        KEY + name: f"Is the caller running this scam? {pattern['pattern']} "
+def fit_question(pattern: str) -> str:
+    return (
+        f"Is the caller running this scam? {pattern} "
         "Answer no for a genuine call about the same subject."
-        for name, pattern in PATTERNS.items()
-    }
+    )
+
+
+def pattern_questions() -> dict[str, str]:
+    return {KEY + name: fit_question(p["pattern"]) for name, p in PATTERNS.items()}
 
 
 def pick_question() -> dict:
