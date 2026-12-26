@@ -81,45 +81,54 @@ class Step:
         return self._in_a_row >= FAILURES
 
     async def run[T](self, ask: Callable[[], Awaitable[T]]) -> T:
-        for tries_left in reversed(range(self._tries)):
-            try:
-                return await self._try(ask)
-            except (TimeoutError, HTTPError) as error:
-                if not tries_left:
-                    raise Unavailable(f"{self._name} did not answer in time.") from error
-        raise AssertionError("a step needs at least one try")
-
-    async def _try[T](self, ask: Callable[[], Awaitable[T]]) -> T:
         checking = self.resting
         if checking:
             if self._checking or self._clock() < self._rests_until:
                 self.refused += 1
                 raise Unavailable(f"{self._name} is not answering at the moment.")
             self._checking = True
-        began = self._clock()
         try:
-            async with asyncio.timeout(self._seconds):
-                answer = await ask()
-        except (TimeoutError, HTTPError):
-            self._note(began, worked=False)
-            raise
+            answer = await self._ask(ask)
+        except (TimeoutError, HTTPError) as error:
+            self._count_failure()
+            raise Unavailable(f"{self._name} did not answer in time.") from error
         except ApiError as error:
             # "Wrong key" or "no credits" is an answer too, and a rest would not change it.
-            self._note(began, worked=not is_broken(error.status_code))
+            if is_broken(error.status_code):
+                self._count_failure()
+            else:
+                self._in_a_row = 0
             raise
         else:
-            self._note(began, worked=True)
+            self._in_a_row = 0
             return answer
         finally:  # also when the phone hung up and this request was cancelled
             if checking:
                 self._checking = False
 
-    def _note(self, began: float, worked: bool) -> None:
-        self.times.add(self._clock() - began)
-        if worked:
-            self._in_a_row = 0
-            return
-        self.failed += 1
+    async def _ask[T](self, ask: Callable[[], Awaitable[T]]) -> T:
+        """Ask as often as allowed, and note how long each try took."""
+        for tries_left in reversed(range(self._tries)):
+            began = self._clock()
+            try:
+                async with asyncio.timeout(self._seconds):
+                    answer = await ask()
+            except (TimeoutError, HTTPError):
+                self.failed += 1
+                self.times.add(self._clock() - began)
+                if not tries_left:
+                    raise
+            except ApiError as error:
+                self.failed += is_broken(error.status_code)
+                self.times.add(self._clock() - began)
+                raise
+            else:
+                self.times.add(self._clock() - began)
+                return answer
+        raise AssertionError("a step needs at least one try")
+
+    def _count_failure(self) -> None:
+        """Once for each clip, or two clips of one caller could start a rest for everyone."""
         self._in_a_row += 1
         if self.resting:
             self._rests_until = self._clock() + REST_SECONDS
@@ -167,11 +176,11 @@ class Reliable:
         except PROBLEMS as problem:
             if self._second:
                 try:
-                    return await self.second.run(
-                        lambda: self._second.ask(transcript)
-                    ), "sarvam-105b"
+                    risk = await self.second.run(lambda: self._second.ask(transcript))
                 except PROBLEMS:
-                    pass  # the words are next
+                    risk = None
+                if risk:
+                    return risk, "sarvam-105b"
             if risk := check_words(transcript):
                 return risk, "words"
             raise problem
