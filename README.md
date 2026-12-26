@@ -14,7 +14,7 @@ so expect worse results on real calls.
 1. The browser records the call in 8-second clips.
 2. **Saaras** (`saaras:v4`) turns speech in Indian languages into English text.
 3. **Prism** (`sarvam-prism`) gives a probability for six yes/no questions, such as "Does someone
-   demand secrecy?"
+   demand secrecy?" It also compares the call with 20 kinds of scam, most of them from news reports.
 4. `app/risk.py` combines the answers into one risk score, with reasons.
 5. When the risk is high, **Bulbul** (`bulbul:v4-flash`) speaks a warning.
 6. When the app is not sure, it asks the person's **guardians**. See below.
