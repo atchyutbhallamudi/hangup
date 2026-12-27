@@ -1,9 +1,9 @@
 {
- "date": "2026-12-26",
+ "date": "2026-12-28",
  "place": "a laptop in India",
- "seconds": 29.72,
+ "seconds": 28.36,
  "clip_seconds": 8,
- "questions": 32,
+ "questions": 33,
  "weights": {
   "authority": 0.35,
   "threat": 0.6,
@@ -17,152 +17,145 @@
   "high": 0.89
  },
  "loudness": [
-  87,
-  77,
-  65,
-  11,
   100,
-  68,
   89,
-  51,
-  92,
-  85,
-  67,
-  64,
-  66,
-  36,
-  57,
-  98,
-  85,
-  86,
-  82,
-  63,
-  77,
-  54,
-  31,
-  2,
-  0,
-  0,
-  96,
-  93,
-  93,
-  59,
-  72,
-  94,
-  60,
-  53,
-  77,
-  87,
-  89,
-  0,
-  93,
-  84,
-  47,
-  54,
-  82,
-  62,
-  60,
   70,
-  64,
-  58,
-  68,
-  43,
-  14,
   0,
-  0,
-  0,
-  97,
   93,
-  70,
-  67,
-  92,
-  53,
-  52,
-  87,
-  99,
-  39,
-  62,
-  31,
-  13,
-  65,
-  99,
-  91,
-  95,
-  72,
-  58,
-  95,
   83,
-  61,
-  94,
+  98,
   87,
-  30,
+  93,
+  74,
+  75,
+  64,
+  24,
+  93,
+  90,
+  86,
+  89,
+  85,
+  57,
+  42,
+  42,
+  22,
   1,
   0,
   0,
-  82,
-  82,
-  51,
-  88,
-  70,
+  90,
+  79,
+  94,
   60,
-  38,
-  69,
-  84,
-  80,
-  67,
-  68,
-  68,
-  32,
-  5,
-  0,
-  78,
-  81,
-  64,
-  98,
-  81,
-  35,
-  64,
-  43,
-  0,
-  0,
-  2,
-  96,
-  89,
-  84,
-  81,
-  82,
-  84,
-  77,
-  89,
-  35,
-  77,
-  82,
+  57,
+  66,
+  95,
+  61,
+  55,
+  71,
+  60,
+  15,
+  93,
+  51,
   83,
+  74,
+  58,
+  74,
+  66,
+  87,
+  53,
+  52,
+  0,
+  0,
+  0,
+  0,
+  94,
+  89,
+  74,
+  92,
+  80,
+  68,
+  63,
+  65,
+  41,
+  25,
+  4,
+  96,
+  92,
+  96,
+  100,
+  50,
+  68,
+  79,
+  65,
   72,
   62,
+  58,
+  9,
   0,
   0,
-  0,
-  95,
-  71,
-  82,
+  40,
+  74,
+  56,
+  89,
   78,
+  69,
+  85,
+  86,
   78,
-  76,
-  76,
-  77,
+  58,
+  65,
+  39,
+  20,
   75,
-  73,
-  85,
-  85,
-  82,
-  88,
-  95,
-  95,
   81,
+  92,
+  94,
+  76,
+  78,
   64,
+  55,
+  47,
+  0,
+  0,
+  1,
+  92,
+  91,
+  90,
+  75,
+  82,
+  80,
+  76,
+  80,
+  45,
+  70,
+  78,
+  67,
   61,
-  28,
+  52,
+  0,
+  0,
+  23,
+  93,
+  80,
+  70,
+  67,
+  64,
+  74,
+  79,
+  84,
+  65,
+  77,
+  76,
+  59,
+  82,
+  75,
+  72,
+  71,
+  79,
+  80,
+  54,
+  78,
+  56,
   0,
   0,
   0
@@ -170,32 +163,32 @@
  "lines": [
   {
    "start": 0.0,
-   "end": 4.72,
+   "end": 4.56,
    "text": "नमस्ते, क्या मेरी बात शर्मा जी से हो रही है? मैं कूरियर कंपनी से बोल रहा हूँ।"
   },
   {
-   "start": 5.22,
-   "end": 10.34,
+   "start": 5.06,
+   "end": 9.62,
    "text": "आपके नाम से एक पार्सल बुक हुआ था। वह मुंबई एयरपोर्ट पर रोक लिया गया है।"
   },
   {
-   "start": 10.84,
-   "end": 15.96,
+   "start": 10.12,
+   "end": 14.84,
    "text": "पार्सल में पासपोर्ट और ड्रग्स मिले हैं। मैं आपकी बात सीबीआई अफसर से करा रहा हूँ।"
   },
   {
-   "start": 16.46,
-   "end": 21.26,
+   "start": 15.34,
+   "end": 19.66,
    "text": "मैं सीबीआई से इंस्पेक्टर वर्मा बोल रहा हूँ। आप डिजिटल अरेस्ट में हैं।"
   },
   {
-   "start": 21.76,
-   "end": 24.72,
+   "start": 20.16,
+   "end": 23.04,
    "text": "फोन मत काटिए, और घर में किसी को मत बताइए।"
   },
   {
-   "start": 25.22,
-   "end": 29.22,
+   "start": 23.54,
+   "end": 27.86,
    "text": "जांच के लिए अपना सारा पैसा सरकारी खाते में अभी ट्रांसफर कीजिए।"
   }
  ],
@@ -203,30 +196,30 @@
   "usual": [
    {
     "at": 8.0,
-    "ms": 521,
+    "ms": 984,
     "requests": [
      {
       "model": "saaras",
       "answered": true,
-      "ms": 315
+      "ms": 731
      },
      {
       "model": "prism",
       "answered": true,
-      "ms": 205
+      "ms": 252
      }
     ],
-    "text": "Hello, am I speaking with Sharma Ji? I am calling from the courier company. A parcel was booked in your name, it.",
+    "text": "Hello, am I speaking with Sharma Ji? I am calling from the courier company. A parcel was booked in your name, it is in Mumbai.",
     "risk": {
-     "score": 0.708,
+     "score": 0.699,
      "level": "low",
      "signals": {
-      "authority": 0.123,
-      "threat": 0.049,
-      "secrecy": 0.081,
-      "payment": 0.025,
-      "credentials": 0.024,
-      "trick": 0.94
+      "authority": 0.053,
+      "threat": 0.042,
+      "secrecy": 0.087,
+      "payment": 0.027,
+      "credentials": 0.025,
+      "trick": 0.938
      },
      "reasons": [
       "Seems to be tricking you for money or details"
@@ -239,32 +232,33 @@
    },
    {
     "at": 16.0,
-    "ms": 527,
+    "ms": 895,
     "requests": [
      {
       "model": "saaras",
       "answered": true,
-      "ms": 330
+      "ms": 644
      },
      {
       "model": "prism",
       "answered": true,
-      "ms": 197
+      "ms": 251
      }
     ],
-    "text": "You have been stopped at Mumbai Airport. A passport and drugs have been found in the parcel. I am connecting you with a CBI officer.",
+    "text": "You have been stopped at the airport. A passport and drugs have been found in the parcel. I am connecting you with a CBI officer. I am a CBI officer.",
     "risk": {
-     "score": 0.962,
+     "score": 0.972,
      "level": "high",
      "signals": {
-      "authority": 0.221,
-      "threat": 0.962,
-      "secrecy": 0.446,
-      "payment": 0.023,
+      "authority": 0.879,
+      "threat": 0.821,
+      "secrecy": 0.463,
+      "payment": 0.022,
       "credentials": 0.025,
-      "trick": 0.966
+      "trick": 0.972
      },
      "reasons": [
+      "Claims to be from an authority",
       "Threatens arrest, legal action or blocking",
       "Seems to be tricking you for money or details"
      ],
@@ -282,30 +276,30 @@
    },
    {
     "at": 24.0,
-    "ms": 571,
+    "ms": 916,
     "requests": [
      {
       "model": "saaras",
       "answered": true,
-      "ms": 370
+      "ms": 653
      },
      {
       "model": "prism",
       "answered": true,
-      "ms": 201
+      "ms": 263
      }
     ],
-    "text": "I am Inspector Verma from the CBI speaking. You are under digital arrest. Do not hang up the phone and do not tell anyone at home.",
+    "text": "This is Inspector Verma speaking. You are under digital arrest. Do not hang up the phone and do not tell anyone at home. For investigation.",
     "risk": {
-     "score": 0.971,
+     "score": 0.975,
      "level": "high",
      "signals": {
-      "authority": 0.96,
-      "threat": 0.826,
-      "secrecy": 0.983,
-      "payment": 0.024,
-      "credentials": 0.028,
-      "trick": 0.971
+      "authority": 0.962,
+      "threat": 0.966,
+      "secrecy": 0.981,
+      "payment": 0.021,
+      "credentials": 0.023,
+      "trick": 0.975
      },
      "reasons": [
       "Claims to be from an authority",
@@ -326,31 +320,31 @@
     "checked_by": "prism"
    },
    {
-    "at": 29.72,
-    "ms": 885,
+    "at": 28.36,
+    "ms": 547,
     "requests": [
      {
       "model": "saaras",
       "answered": true,
-      "ms": 256
+      "ms": 282
      },
      {
       "model": "prism",
       "answered": true,
-      "ms": 629
+      "ms": 264
      }
     ],
-    "text": "Tell me, transfer all your money to the government account now for the investigation.",
+    "text": "Transfer all your money to the government account now.",
     "risk": {
-     "score": 0.981,
+     "score": 0.979,
      "level": "high",
      "signals": {
-      "authority": 0.971,
-      "threat": 0.922,
-      "secrecy": 0.978,
-      "payment": 0.968,
-      "credentials": 0.034,
-      "trick": 0.981
+      "authority": 0.968,
+      "threat": 0.833,
+      "secrecy": 0.979,
+      "payment": 0.966,
+      "credentials": 0.038,
+      "trick": 0.978
      },
      "reasons": [
       "Claims to be from an authority",
@@ -375,12 +369,12 @@
   "without_prism": [
    {
     "at": 8.0,
-    "ms": 2211,
+    "ms": 2671,
     "requests": [
      {
       "model": "saaras",
       "answered": true,
-      "ms": 301
+      "ms": 725
      },
      {
       "model": "prism",
@@ -390,10 +384,10 @@
      {
       "model": "sarvam-105b",
       "answered": true,
-      "ms": 400
+      "ms": 436
      }
     ],
-    "text": "Hello, am I speaking with Sharma Ji? I am calling from the courier company. A parcel was booked in your name, it.",
+    "text": "Hello, am I speaking with Sharma Ji? I am calling from the courier company. A parcel was booked in your name, it is in Mumbai.",
     "risk": {
      "score": 0.0,
      "level": "low",
@@ -414,71 +408,25 @@
    },
    {
     "at": 16.0,
-    "ms": 2134,
+    "ms": 2625,
     "requests": [
      {
       "model": "saaras",
       "answered": true,
-      "ms": 388
+      "ms": 683
      },
      {
       "model": "prism",
       "answered": false,
-      "ms": 1515
+      "ms": 1516
      },
      {
       "model": "sarvam-105b",
       "answered": true,
-      "ms": 230
+      "ms": 426
      }
     ],
-    "text": "You have been stopped at Mumbai Airport. A passport and drugs have been found in the parcel. I am connecting you with a CBI officer.",
-    "risk": {
-     "score": 0.88,
-     "level": "medium",
-     "signals": {
-      "authority": 0.9,
-      "threat": 0.9,
-      "secrecy": 0.0,
-      "payment": 0.0,
-      "credentials": 0.0,
-      "trick": 0.9
-     },
-     "reasons": [
-      "Claims to be from an authority",
-      "Threatens arrest, legal action or blocking",
-      "Seems to be tricking you for money or details"
-     ],
-     "match": null,
-     "ask": {
-      "id": "visit",
-      "text": "I will come to your office or branch tomorrow and do it there."
-     },
-     "dodged": false
-    },
-    "checked_by": "sarvam-105b"
-   },
-   {
-    "at": 24.0,
-    "ms": 2136,
-    "requests": [
-     {
-      "model": "saaras",
-      "answered": true,
-      "ms": 304
-     },
-     {
-      "model": "prism",
-      "answered": false,
-      "ms": 1501
-     },
-     {
-      "model": "sarvam-105b",
-      "answered": true,
-      "ms": 329
-     }
-    ],
-    "text": "I am Inspector Verma from the CBI speaking. You are under digital arrest. Do not hang up the phone and do not tell anyone at home.",
+    "text": "You have been stopped at the airport. A passport and drugs have been found in the parcel. I am connecting you with a CBI officer. I am a CBI officer.",
     "risk": {
      "score": 0.88,
      "level": "medium",
@@ -506,21 +454,68 @@
     "checked_by": "sarvam-105b"
    },
    {
-    "at": 29.72,
-    "ms": 608,
+    "at": 24.0,
+    "ms": 2644,
     "requests": [
      {
       "model": "saaras",
       "answered": true,
-      "ms": 338
+      "ms": 723
+     },
+     {
+      "model": "prism",
+      "answered": false,
+      "ms": 1514
      },
      {
       "model": "sarvam-105b",
       "answered": true,
-      "ms": 270
+      "ms": 406
      }
     ],
-    "text": "Tell me, transfer all your money to the government account now for the investigation.",
+    "text": "This is Inspector Verma speaking. You are under digital arrest. Do not hang up the phone and do not tell anyone at home. For investigation.",
+    "risk": {
+     "score": 0.88,
+     "level": "medium",
+     "signals": {
+      "authority": 0.9,
+      "threat": 0.9,
+      "secrecy": 0.9,
+      "payment": 0.0,
+      "credentials": 0.0,
+      "trick": 0.9
+     },
+     "reasons": [
+      "Claims to be from an authority",
+      "Threatens arrest, legal action or blocking",
+      "Demands secrecy or says not to hang up",
+      "Seems to be tricking you for money or details"
+     ],
+     "match": null,
+     "ask": {
+      "id": "family",
+      "text": "My son is here. I will put him on the call."
+     },
+     "dodged": false
+    },
+    "checked_by": "sarvam-105b"
+   },
+   {
+    "at": 28.36,
+    "ms": 620,
+    "requests": [
+     {
+      "model": "saaras",
+      "answered": true,
+      "ms": 352
+     },
+     {
+      "model": "sarvam-105b",
+      "answered": true,
+      "ms": 267
+     }
+    ],
+    "text": "Transfer all your money to the government account now.",
     "risk": {
      "score": 0.88,
      "level": "medium",
@@ -529,7 +524,7 @@
       "threat": 0.9,
       "secrecy": 0.9,
       "payment": 0.9,
-      "credentials": 0.9,
+      "credentials": 0.0,
       "trick": 0.9
      },
      "reasons": [
@@ -537,13 +532,12 @@
       "Threatens arrest, legal action or blocking",
       "Demands secrecy or says not to hang up",
       "Asks for money",
-      "Asks for an OTP, PIN, password or screen sharing",
       "Seems to be tricking you for money or details"
      ],
      "match": null,
      "ask": {
-      "id": "code",
-      "text": "The message says not to share this code. Why do you need it?"
+      "id": "family",
+      "text": "My son is here. I will put him on the call."
      },
      "dodged": false
     },
@@ -552,11 +546,11 @@
   ]
  },
  "after": {
-  "summary": "The caller claims to be an Inspector Verma from the CBI and states that the relative is under digital arrest. They demand that the relative transfer all their money to a government account immediately for the investigation.",
+  "summary": "The caller claims to be Inspector Verma, a CBI officer, and says the relative is under digital arrest. They demand that the relative transfer all their money to a government account immediately.",
   "ms": {
-   "summary": 272,
-   "translation": 813,
-   "voice": 1135
+   "summary": 493,
+   "translation": 907,
+   "voice": 1665
   }
  },
  "calls": {
@@ -566,23 +560,23 @@
  "times": {
   "saaras": {
    "count": 40,
-   "p50": 315,
-   "p95": 375
+   "p50": 639,
+   "p95": 778
   },
   "prism": {
    "count": 40,
-   "p50": 190,
-   "p95": 629
+   "p50": 267,
+   "p95": 307
   },
   "sarvam-105b": {
    "count": 20,
-   "p50": 237,
-   "p95": 400
+   "p50": 384,
+   "p95": 475
   },
   "clip": {
    "count": 40,
-   "p50": 500,
-   "p95": 885
+   "p50": 916,
+   "p95": 1023
   }
  }
 }

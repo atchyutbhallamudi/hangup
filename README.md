@@ -70,8 +70,8 @@ See [docs/architecture.md](docs/architecture.md) for the design, who owns which 
 [![A timeline of a call: speech to English, scam signs, and what the phone shows](docs/images/how.png)](https://hangup.onrender.com/how/)
 
 https://hangup.onrender.com/how/ plays a real run of a made-up Hindi call and shows what each model answered
-and how long it took. Half of the clips were checked within 0.50 seconds, and 95 of 100 within 0.89 seconds.
-We measured that on December 26, 2026 with 40 clips, from a laptop in India.
+and how long it took. Half of the clips were checked within 0.92 seconds, and 95 of 100 within 1.02 seconds.
+We measured that on December 28, 2026 with 40 clips, from a laptop in India.
 
 ## When Sarvam is slow or down
 
