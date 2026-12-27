@@ -20,6 +20,9 @@ from app.reliable import PROBLEMS, Unavailable
 
 MAX_STORY_CHARS = 4000
 LISTEN_SECONDS = 15
+# Dictate writes "yes" in Tamil for a muted microphone. A lone "yes" says nothing about a scam, so
+# it never goes into a complaint.
+HEARD_IN_SILENCE = {"ஆமாம்", "ஆமா", "yes"}
 BAD_CLIP = {400, 413, 415, 422}  # for example longer than 30 seconds
 DRAFT_SECONDS = 15
 TRANSLATE_SECONDS = 8
@@ -288,9 +291,10 @@ class StoryService:
             if error.status_code in BAD_CLIP:
                 raise NotHeard("This recording could not be used.") from error
             raise
-        if not result.text.strip():
+        text = result.text.strip()
+        if not text or text.strip(".!, ").lower() in HEARD_IN_SILENCE:
             raise NotHeard("No words were heard.")
-        return result.text.strip()
+        return text
 
     async def ask(self, story: str) -> dict[str, float]:
         result = await self._client.decisions.create(

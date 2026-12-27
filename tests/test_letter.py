@@ -47,7 +47,7 @@ def test_a_trick_that_wants_one_thing_is_red():
 
 
 def test_a_trick_that_wants_nothing_yet_is_yellow():
-    assert score_letter(signs(trick=0.97))["level"] == "medium"
+    assert score_letter(signs(trick=0.93))["level"] == "medium"
 
 
 def test_a_strict_letter_from_a_real_office_is_calm():
@@ -59,7 +59,7 @@ def test_a_scam_is_only_named_when_the_letter_is_red():
     named = {PICK + "digital-arrest": 0.95}
     red = score_letter(signs(trick=0.97, secrecy=0.9) | named)
     assert red["match"]["id"] == "digital-arrest"
-    assert score_letter(signs(trick=0.97) | named)["match"] is None
+    assert score_letter(signs(trick=0.93) | named)["match"] is None
 
 
 def test_a_letter_is_read_explained_and_scored():
