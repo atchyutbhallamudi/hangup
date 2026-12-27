@@ -1,7 +1,8 @@
-"""Puts scam names and trap questions into every language the app speaks, with Sarvam Translate.
+"""Puts scam names, trap questions and the newer screens into every language the app speaks.
 
-The screens look words up by id in static/scams.json. Run this after adding a scam to patterns.json
-or a question to trap.py. It only translates what is missing, so corrections made by hand are kept:
+The screens look words up by id in static/scams.json. Run this after adding a scam to patterns.json,
+a question to trap.py, or words to letter.py or story.py. Sarvam Translate only does what is
+missing, so corrections made by hand are kept:
 
     .venv\\Scripts\\python -m app.wording
 """
@@ -14,7 +15,9 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
 from app.config import load_settings
+from app.letter import WORDS as LETTER_WORDS
 from app.radar import PATTERNS
+from app.story import WORDS as STORY_WORDS
 from app.trap import TRAPS
 from app.warning import WARNINGS
 
@@ -28,6 +31,8 @@ def english() -> dict[str, dict[str, str]]:
     return {
         "names": {name: pattern["name"] for name, pattern in PATTERNS.items()},
         "questions": {name: say for name, (say, _) in TRAPS.items()},
+        "letter": LETTER_WORDS,
+        "story": STORY_WORDS,
     }
 
 
