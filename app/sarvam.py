@@ -3,7 +3,7 @@
 from sarvamai import AsyncSarvamAI
 
 from app.radar import PICK, pattern_questions, pick_question
-from app.risk import SIGNALS
+from app.risk import ASKS, ASKS_QUESTION, SIGNALS
 from app.trap import trap_questions
 
 
@@ -25,7 +25,7 @@ class DetectionService:
     async def detect_signals(self, transcript: str) -> dict[str, float]:
         """Prism: a probability of "yes" for each scam sign, reported scam and dodge."""
         questions = {name: signal.question for name, signal in SIGNALS.items()}
-        questions |= pattern_questions() | trap_questions()
+        questions |= pattern_questions() | trap_questions() | {ASKS: ASKS_QUESTION}
         result = await self._client.decisions.create(
             model="sarvam-prism",
             state={"phone_call_transcript": transcript},

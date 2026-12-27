@@ -6,7 +6,7 @@ Prism only answers the questions. The maths below is ours, so every score can be
 from dataclasses import dataclass
 from math import prod
 
-from app.radar import fit, is_reported_scam, name_match
+from app.radar import PICK, UNCLEAR, fit, is_reported_scam, name_match
 from app.trap import choose, dodged
 
 
@@ -74,12 +74,55 @@ MEDIUM = 0.75
 HIGH = 0.89
 REASON_THRESHOLD = 0.6
 
+# "trick" is the only question about the whole call. When Prism is this sure, the score must not
+# talk it down because few other signs were heard: "You won 15 lakh in our lottery" had no other
+# sign at all, and the screen stayed calm.
+#
+# But for short, harmless calls "trick" can reach 0.93 too, such as a clinic that says "your report
+# has come". So below TRICK, something else must agree. All limits were tuned on 320 calls from
+# ICFD-31k, our own scripts and 100 short calls.
+TRICK_ALONE = 0.97  # red by itself
+TRICK = 0.95  # red if the caller also wants something, and otherwise yellow
+MAYBE_TRICK = 0.90
+WANTS = ("threat", "secrecy", "payment", "credentials")
+
+# Scammers also want things that no sign covers, such as "send it back" or "press share screen".
+# Honest callers ask for them as well, so this only counts together with "trick".
+ASKS = "asks"
+ASKS_QUESTION = (
+    SPOKEN_ONLY
+    + "Does the caller ask the listener to send or return money, or to do something on their "
+    "phone, such as share the screen, install an app, open a payment app or a link, scan a QR "
+    "code, approve a request, dial a code or send an SMS?"
+)
+# Prism's "genuine, or not clear yet" must be below this. It keeps a real constable, who comes to
+# verify a passport, from turning the screen red.
+MAX_UNCLEAR_WANTS = 0.05
+MAX_UNCLEAR_OPENING = 0.03
+OPENING_FIT = 0.85  # the start of a call that looks like a reported scam
+
+
+def trick_score(probabilities: dict[str, float]) -> float:
+    """How much the answer to "is this a trick?" counts by itself."""
+    trick = probabilities.get("trick", 0.0)
+    if trick < MAYBE_TRICK:
+        return 0.0
+    unclear = probabilities.get(PICK + UNCLEAR, 1.0)
+    asks = probabilities.get(ASKS, 0.0) >= REASON_THRESHOLD
+    has_sign = any(probabilities.get(name, 0.0) >= REASON_THRESHOLD for name in WANTS)
+    wants = unclear <= MAX_UNCLEAR_WANTS and (asks or (has_sign and trick >= TRICK))
+    if trick >= TRICK_ALONE or wants:
+        return trick
+    opening = fit(probabilities) >= OPENING_FIT and unclear <= MAX_UNCLEAR_OPENING
+    return MEDIUM if opening or trick >= TRICK else 0.0
+
 
 def score_risk(probabilities: dict[str, float]) -> dict:
     """Combine signals so that several weak signs together raise the risk."""
     score = 1 - prod(1 - s.weight * probabilities.get(name, 0.0) for name, s in SIGNALS.items())
     if is_reported_scam(probabilities):
         score = max(score, fit(probabilities))
+    score = max(score, trick_score(probabilities))
     caught = score >= MEDIUM and dodged(probabilities)
     if caught:
         score = max(score, HIGH)

@@ -158,5 +158,13 @@
     "publisher": "Dainik Jagran MP CG (English)",
     "date": "2026-02-09",
     "url": "https://english.dainikjagranmpcg.com/states/madhya-pradesh/reward-points-scam-costs-bank-employee-%E2%82%B9126-lakh-in-gwalior/article-13984"
+  },
+  {
+    "id": "app-file",
+    "name": "Fake file that installs a harmful app",
+    "pattern": "Someone sends a file or link on WhatsApp or SMS, such as a wedding card, traffic fine, bill or photo, and wants the listener to install it or allow its permissions. The app then steals bank details.",
+    "publisher": "Business Standard",
+    "date": "2026-07-10",
+    "url": "https://www.business-standard.com/india-news/fake-traffic-challan-scam-pib-warning-whatsapp-sms-links-126071000400_1.html"
   }
 ]

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from app.radar import pattern_questions, pick_question
-from app.risk import SIGNALS
+from app.risk import ASKS, SIGNALS
 from app.sarvam import DetectionService
 from app.trap import trap_questions
 
@@ -23,7 +23,7 @@ def test_saaras_translates_clips_to_english():
 
 def test_prism_is_asked_every_question():
     service = DetectionService("test-key")
-    asked = SIGNALS.keys() | pattern_questions().keys() | trap_questions().keys()
+    asked = SIGNALS.keys() | pattern_questions().keys() | trap_questions().keys() | {ASKS}
     answers = {name: SimpleNamespace(noul=0.5) for name in asked}
     answers["pick"] = SimpleNamespace(probabilities={"prize": 0.9, "none": 0.1})
     create = AsyncMock(return_value=SimpleNamespace(answers=answers))

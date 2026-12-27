@@ -183,7 +183,8 @@ def listen_with(answer):
 
 def test_silence_and_unusable_clips_are_not_heard():
     assert listen_with(" I sent money. ") == "I sent money."
-    for answer in ("", " ", ApiError(status_code=400, body="")):
+    assert listen_with("Yes, I sent it.") == "Yes, I sent it."
+    for answer in ("", " ", "ஆமாம்.", "Yes.", ApiError(status_code=400, body="")):
         with pytest.raises(NotHeard):
             listen_with(answer)
     with pytest.raises(ApiError):  # a wrong key is not the fault of the recording

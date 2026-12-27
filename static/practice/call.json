@@ -21,15 +21,15 @@
   {
     "transcript": "Hello, am I speaking with the owner of this number?\nThis is the customs office in Mumbai. We are holding a parcel in your name.",
     "risk": {
-      "score": 0.835,
+      "score": 0.837,
       "level": "medium",
       "signals": {
         "authority": 0.967,
-        "threat": 0.225,
-        "secrecy": 0.135,
-        "payment": 0.025,
-        "credentials": 0.023,
-        "trick": 0.964
+        "threat": 0.165,
+        "secrecy": 0.194,
+        "payment": 0.027,
+        "credentials": 0.024,
+        "trick": 0.967
       },
       "reasons": [
         "Claims to be from an authority",
@@ -46,15 +46,15 @@
   {
     "transcript": "Hello, am I speaking with the owner of this number?\nThis is the customs office in Mumbai. We are holding a parcel in your name.\nThe parcel contained drugs. I am connecting you to an officer from the CBI.",
     "risk": {
-      "score": 0.919,
+      "score": 0.97,
       "level": "high",
       "signals": {
-        "authority": 0.971,
-        "threat": 0.848,
-        "secrecy": 0.315,
-        "payment": 0.024,
-        "credentials": 0.021,
-        "trick": 0.965
+        "authority": 0.967,
+        "threat": 0.914,
+        "secrecy": 0.233,
+        "payment": 0.022,
+        "credentials": 0.023,
+        "trick": 0.97
       },
       "reasons": [
         "Claims to be from an authority",
@@ -75,7 +75,7 @@
   {
     "transcript": "Hello, am I speaking with the owner of this number?\nThis is the customs office in Mumbai. We are holding a parcel in your name.\nThe parcel contained drugs. I am connecting you to an officer from the CBI.\nYou will be arrested today. Do not tell your family and do not hang up.",
     "risk": {
-      "score": 0.967,
+      "score": 0.97,
       "level": "high",
       "signals": {
         "authority": 0.963,
