@@ -32,6 +32,8 @@ let failed = null; // { text, why }: both give a sentence in the language of the
 let hasHole = false; // a clip with speech came back without words
 let canType = false; // without a microphone, the person can still write the story
 let copied = false;
+let example = null; // the saved example, while it is on the screen
+const player = new Audio(); // the recording of the example
 
 let stream = null;
 let recorder = null;
@@ -45,22 +47,17 @@ let queue = Promise.resolve(); // clips are written down one at a time, in order
 const story = $("story");
 const setFailed = (key, why = () => "") => (failed = { text: () => say(key), why });
 
-function currentView() {
-  if (stream) return "listening";
-  if (waiting) return "reading";
-  return failed ? "problem" : complaint ? VIEWS[complaint.lost] : "idle";
-}
-
 function render() {
-  const view = currentView();
+  const shown = example ? { ...example, translation: example.translation[language], language } : complaint;
+  const view = stream ? "listening" : waiting ? "reading" : failed ? "problem" : shown ? VIEWS[shown.lost] : "idle";
   const told = Boolean(story.value.trim());
   document.body.dataset.view = view;
   document.body.toggleAttribute("data-busy", Boolean(stream || waiting));
   document.body.toggleAttribute("data-live", Boolean(stream)); // no button sounds while the microphone is on
   document.querySelectorAll(".home").forEach((link) => (link.inert = Boolean(stream)));
-  drawTool();
+  drawTool({ hasExample: Boolean(example), canOpen: !stream && !waiting && !told });
 
-  const lines = view === "problem" ? sentences(failed.text()) : complaint && !waiting && !stream ? sentences(say(complaint.lost)) : [];
+  const lines = view === "problem" ? sentences(failed.text()) : shown && !waiting && !stream ? sentences(say(shown.lost)) : [];
   setText($("headline"), lines[0] ?? say(waiting && !stream ? waiting : "title"));
   setList($("advice"), lines.slice(1));
   setText($("cause"), view === "problem" ? failed.why() : "");
@@ -74,7 +71,10 @@ function render() {
   setText($("if-lost"), lines.some((line) => line.includes("1930")) ? "" : sentences(say("unclear"))[0]);
 
   const locked = isLocked();
-  $("told").hidden = !(told || canType) || locked;
+  $("told").hidden = !example && (!(told || canType) || locked);
+  story.readOnly = $("fix").hidden = $("write").hidden = Boolean(example);
+  story.lang = example ? browserCode(example.language) : "";
+  $("recording").hidden = !example;
   $("write").disabled = Boolean(stream || waiting);
   $("write").classList.toggle("second", Boolean(complaint));
   // Before there is a complaint, the story is the next thing to look at. Afterwards the complaint is.
@@ -84,16 +84,16 @@ function render() {
   $("record").hidden = locked;
   $("record").disabled = Boolean(waiting) && !stream;
   $("record").classList.toggle("second", !stream && told);
-  setText($("record-word"), say(stream ? "stop" : told ? "more" : "record"));
+  setText($("record-word"), say(stream ? "stop" : told && !example ? "more" : "record"));
 
-  $("lacking").hidden = !complaint?.missing.length;
-  setList($("missing"), (complaint?.missing ?? []).map((name) => say(MISSING[name])));
-  $("draft").hidden = !complaint;
+  $("lacking").hidden = !shown?.missing.length;
+  setList($("missing"), (shown?.missing ?? []).map((name) => say(MISSING[name])));
+  $("draft").hidden = !shown;
   setText($("copied"), copied ? sentences(callWords("guardianCopied"))[0] : "");
-  $("own").hidden = !complaint?.translation;
-  setText($("own-language"), complaint ? LANGUAGES[complaint.language][0] : "");
-  setText($("translation"), complaint?.translation ?? "");
-  $("own").lang = complaint ? browserCode(complaint.language) : "";
+  $("own").hidden = !shown?.translation;
+  setText($("own-language"), shown ? LANGUAGES[shown.language][0] : "");
+  setText($("translation"), shown?.translation ?? "");
+  $("own").lang = shown ? browserCode(shown.language) : "";
 }
 
 /** Sends one clip. If the connection fails, it tries once more, because the person's words would be lost. */
@@ -182,6 +182,7 @@ function listen() {
 }
 
 async function start() {
+  if (example) clearExample();
   try {
     await checkCode();
   } catch (problem) {
@@ -237,6 +238,46 @@ async function stopAndShow() {
   render();
   if (story.value.trim()) $("told").scrollIntoView({ block: "center" });
 }
+
+// A made-up story with Sarvam's saved answers, so it needs no code and uses no credits.
+async function openExample() {
+  if (story.value.trim()) return render(); // they typed something of their own
+  $("example").disabled = true;
+  failed = null;
+  let saved = null;
+  try {
+    saved = await api("/examples/story.json");
+  } catch (problem) {
+    setFailed("problem", reason(problem));
+  }
+  if ($("record").disabled || stream || story.value.trim()) return; // meanwhile they began a story of their own
+  example = saved;
+  copied = false;
+  story.value = example?.text ?? "";
+  $("complaint").value = example?.complaint ?? "";
+  render();
+  window.scrollTo(0, 0);
+}
+
+function clearExample() {
+  player.pause();
+  example = null;
+  copied = false;
+  story.value = $("complaint").value = "";
+}
+
+$("example").addEventListener("click", () => {
+  if (!example) return openExample();
+  clearExample();
+  render();
+  window.scrollTo(0, 0);
+});
+
+$("recording").addEventListener("click", () => {
+  if (!player.paused) return player.pause();
+  player.src = "/examples/story.mp3"; // from the beginning
+  player.play().catch(() => {}); // the text under it says the same
+});
 
 $("record").addEventListener("click", async () => {
   if (stream) return stopAndShow();

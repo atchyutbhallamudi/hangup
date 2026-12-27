@@ -38,7 +38,7 @@ flowchart LR
 | `app/store.py` (database), `app/push.py` (alerts), `app/briefing.py` (summary, translation) | |
 | `app/reliable.py` (time limits, rests, times), `app/backup.py` (what stands in for Prism) | |
 | `app/recording.py` (records the run on the `how/` page) | |
-| `app/practice.py` (makes the practice call) | Accuracy test script (planned) |
+| `app/practice.py` (makes the practice call), `app/examples.py` (makes the example letter and story) | Accuracy test script (planned) |
 | `tests/test_api.py`, `tests/test_access.py`, `tests/test_guardians.py` | |
 | `tests/test_warning.py`, `tests/test_reliable.py`, `tests/test_backup.py` | |
 | `tests/test_page.py` | |
@@ -75,7 +75,9 @@ weights and level limits can change freely, because they do not affect the shape
 
 The page shows each reason in all 11 languages. After changing a reason in `app/risk.py`, add its
 wording to `static/strings.json`. A test fails until it is there. The practice call holds saved results,
-so also run `python -m app.practice` after changing the questions, weights or limits.
+so also run `python -m app.practice` after changing the questions, weights or limits. The example letter and
+story hold saved results too: run `python -m app.examples` after changing the questions or instructions in
+`app/letter.py` and `app/story.py`, or the spoken warning about a letter.
 
 The names of scams and the questions to ask are in `static/scams.json`. The page, the guardian page and the
 Android app all load it from the server, so a new scam needs no new app. The README explains `match`, `ask`

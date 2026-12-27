@@ -39,16 +39,21 @@ async def make_call(api_key: str) -> None:
     print([(step["risk"]["level"], step["risk"]["score"]) for step in steps])
 
 
-async def make_voice(client: AsyncSarvamAI, language: str) -> None:
-    speaker, text = WARNINGS[language]
+async def record(client: AsyncSarvamAI, language: str, text: str) -> bytes:
+    """Bulbul says the text, in the voice that also warns about calls. The sound is an MP3 file."""
     result = await client.text_to_speech.convert(
         text=text,
         language_code=language,
-        speaker=speaker,
+        speaker=WARNINGS[language][0],
         model=VOICE,
         output_audio_codec="mp3",
     )
-    (FOLDER / f"{language}.mp3").write_bytes(base64.b64decode(result.audios[0]))
+    return base64.b64decode(result.audios[0])
+
+
+async def make_voice(client: AsyncSarvamAI, language: str) -> None:
+    sound = await record(client, language, WARNINGS[language][1])
+    (FOLDER / f"{language}.mp3").write_bytes(sound)
 
 
 async def main() -> None:

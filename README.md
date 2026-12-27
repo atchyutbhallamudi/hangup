@@ -6,7 +6,8 @@ HangUp listens to a phone call on speaker. When the call sounds like a scam, it 
 their own language, and brings their family into the call while it is still going on.
 
 **Try it:** open https://hangup.onrender.com. A made-up scam call plays on the home page, and you can hear
-the warning in 11 languages. It needs no access code.
+the warning in 11 languages. The pages for [a letter](https://hangup.onrender.com/letter/) and
+[a complaint](https://hangup.onrender.com/story/) have a button "See an example". None of this needs an access code.
 The first visit can take a minute to load, because the free server sleeps when nobody uses it.
 
 | Amma's phone | Her son's phone, during the call | The same warning in Hindi |
@@ -146,7 +147,8 @@ It starts in **practice mode** with fake answers, so no API key is needed. To us
 
 Checking calls costs Sarvam credits, so a server with a real key only does it for people with an access
 code. Anyone else can still open the page and watch a practice call: a made-up scam call with saved
-answers and a saved voice, which costs nothing.
+answers and a saved voice, which costs nothing. The pages for a letter and for a complaint have a made-up
+example with saved answers too.
 
 1. Set `CODE_SECRET` and `ADMIN_PASSWORD`. [.env.example](.env.example) explains both.
 2. Open `/admin`, enter the admin password, and type a name and how many minutes a day that person gets.
@@ -164,7 +166,8 @@ answers and a saved voice, which costs nothing.
 The server keeps no list of codes. Each code carries its own name, minutes and signature.
 
 To make the practice call again after changing its lines, the questions or a warning message, run
-`.venv\Scripts\python -m app.practice`. This uses a few credits. To record the run on the `/how/` page again,
+`.venv\Scripts\python -m app.practice`. To make the example letter and the example story again, run
+`.venv\Scripts\python -m app.examples`. Both use a few credits. To record the run on the `/how/` page again,
 run `.venv\Scripts\python -m app.recording "a laptop in India"`, with the place where you are.
 
 ## Guardians
