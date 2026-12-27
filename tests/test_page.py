@@ -3,7 +3,10 @@ import re
 import wave
 from pathlib import Path
 
+from app.examples import STORY_LANGUAGE
+from app.letter import QUESTIONS as LETTER_QUESTIONS
 from app.letter import WORDS as LETTER_WORDS
+from app.letter import score_letter, spoken_warning
 from app.practice import LINES
 from app.recording import LINES as RECORDED_LINES
 from app.reliable import (
@@ -126,6 +129,33 @@ def test_practice_call_is_up_to_date():
     reasons = {reason for step in steps for reason in step["risk"]["reasons"]}
     assert reasons <= {signal.reason for signal in SIGNALS.values()}
     assert {file.stem for file in (STATIC / "practice").glob("*.mp3")} == WARNINGS.keys()
+
+
+def test_the_example_letter_is_up_to_date():
+    """If this fails, run: python -m app.examples"""
+    letter = json.loads((STATIC / "examples" / "letter.json").read_text(encoding="utf-8"))
+    risk = letter["risk"]
+    assert "MADE-UP EXAMPLE" in letter["text"]
+    assert risk["signals"].keys() == LETTER_QUESTIONS.keys()
+    now = score_letter(risk["signals"])
+    assert (now["level"], now["reasons"]) == (risk["level"], risk["reasons"])
+    assert risk["level"] == "high"
+    assert letter["summary"].keys() == WARNINGS.keys() and all(letter["summary"].values())
+    assert letter["spoken"] == {language: spoken_warning(language) for language in WARNINGS}
+    assert (STATIC / "examples" / "letter.jpg").is_file()
+    sounds = {file.stem for file in (STATIC / "examples").glob("*.mp3")}
+    assert sounds == WARNINGS.keys() | {"story"}
+
+
+def test_the_example_story_is_up_to_date():
+    """If this fails, run: python -m app.examples"""
+    story = json.loads((STATIC / "examples" / "story.json").read_text(encoding="utf-8"))
+    assert story["language"] == STORY_LANGUAGE
+    assert story["lost"] == "money"
+    assert story["complaint"].endswith(story["text"])
+    assert set(story["missing"]) <= set(NEEDED[story["lost"]])
+    assert story["translation"].keys() == WARNINGS.keys() - {"en-IN"}
+    assert all("54" in text for text in story["translation"].values())
 
 
 def test_the_recorded_run_is_up_to_date():

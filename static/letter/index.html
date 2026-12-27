@@ -33,6 +33,7 @@
       <div class="now">
         <section id="panel">
           <div aria-live="assertive">
+            <p id="example-note" class="notice" data-site="exampleNote" hidden></p>
             <svg id="alert" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2zM12 10v4.5M12 17.4v.1" /></svg>
             <h1 id="headline"></h1>
             <p id="about" data-word="letter.about"></p>
@@ -61,6 +62,7 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" /></svg>
             <span data-site="hear"></span>
           </button>
+          <button id="example" type="button" data-site="example" hidden></button>
           <button id="change-code" class="link" type="button" data-text="codeChange" hidden></button>
         </div>
       </div>
@@ -72,7 +74,7 @@
             <input id="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-help" required />
             <button type="submit" data-text="codeSave"></button>
           </div>
-          <p id="code-help" data-site="codeHelp"></p>
+          <p id="code-help"></p>
         </form>
 
         <section id="says" class="paper" hidden>

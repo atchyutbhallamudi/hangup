@@ -59,14 +59,23 @@ function forgetCode() {
   localStorage.removeItem("code");
 }
 
-/** Shows the words and the code form. Each page then shows its own parts. */
-export function drawTool() {
+/**
+ * Shows the words, the code form and the example button. Each page then shows its own parts.
+ * hasExample: the example is on the screen. canOpen: there is nothing of the person's own that it would replace.
+ */
+export function drawTool({ hasExample, canOpen }) {
+  $("example").dataset.site = hasExample ? "exampleEnd" : "example";
   showLanguage(language, site);
   showWords(language, scams);
   for (const element of document.querySelectorAll("[data-text]")) setText(element, callWords(element.dataset.text));
-  $("code-form").hidden = !isLocked();
-  $("change-code").hidden = !needsCode || isLocked() || document.body.hasAttribute("data-busy");
-  setText($("error"), codeWrong ? callWords("codeWrong") : "");
+  $("example-note").hidden = !hasExample;
+  $("example").hidden = !hasExample && !canOpen;
+  $("example").disabled = false;
+  $("example").classList.toggle("second", hasExample || !isLocked()); // the main button for a visitor without a code
+  $("code-form").hidden = !isLocked() || hasExample;
+  setText($("code-help"), sentences(site[language].codeHelp)[0]); // the second sentence is about the practice call
+  $("change-code").hidden = !needsCode || isLocked() || hasExample || document.body.hasAttribute("data-busy");
+  setText($("error"), codeWrong && !hasExample ? callWords("codeWrong") : "");
 }
 
 export async function startTool(name, render) {
