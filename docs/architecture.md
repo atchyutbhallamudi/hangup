@@ -28,7 +28,9 @@ flowchart LR
 
 | Application | Detection |
 |---|---|
-| `static/` (the web pages: home, `how/`, `call/`, `guardian/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
+| `static/` (the web pages: home, `how/`, `call/`, `guardian/`, `letter/`, `story/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
+| | `app/letter.py`, `app/letter_api.py` (checking a letter) |
+| | `app/story.py`, `app/story_api.py` (from a story to a complaint) |
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
 | `app/warning.py` (Bulbul) | `tests/test_detection.py` |
 | `app/access.py` (access codes and daily limit) | `tests/test_risk.py` |
@@ -82,9 +84,14 @@ and `dodged`.
 Each page has its own HTML, CSS and script. They share `static/style.css` (colours for light and dark, buttons,
 top bar), `static/theme.js` (chooses light or dark before the page is drawn), `static/site.js` (language menu,
 fonts, dark mode and sound buttons) and `static/site.json` (words for the home page and the top bar).
+The letter and story pages also share `static/tool.js` (access code and requests) and `static/tool.css`, and use
+the call page's `call.css`, so red and yellow look the same everywhere. Their words are in `static/scams.json`. An
+error has its own look with a warning sign, so nobody takes it for a calm result. The story page sends its
+recording in clips that end when the person takes a breath, so no number is cut in two. It leaves out clips
+without speech, because Dictate can hear words in silence, and those would end up in the complaint.
 `static/404.html` is sent for every address that does not exist. `static/preview.png` is the picture that
 WhatsApp and other apps show with a link.
-The pages are neutral, so blue, yellow and red always say something about a call. The type is Instrument Sans,
+The pages are neutral, so blue, yellow and red always say something about a call, a letter or what to do now. The type is Instrument Sans,
 with Noto Sans for the Indian scripts. It comes from Google Fonts, so Google sees that a
 browser asked for it. The page never waits for it, and shows the system's own fonts until then.
 

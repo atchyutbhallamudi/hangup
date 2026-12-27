@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>HangUp: tell us what happened</title>
+    <meta name="description" content="After a scam, speak in your own language. HangUp says what to do first and drafts a complaint for 1930 or cybercrime.gov.in." />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/guardian/icon-192.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/call/call.css" />
+    <link rel="stylesheet" href="/tool.css" />
+  </head>
+  <!-- data-view is idle, listening, reading (waiting for the server), low, medium, high or problem. Wording comes from
+       "story" in scams.json (data-word), strings.json (data-text) and site.json (data-site). -->
+  <body class="story" data-view="idle">
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand home" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role back">
+        <a class="home" href="/call/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg><span data-site="personRole"></span></a>
+      </p>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
+    <main>
+      <p id="mode" class="notice" lang="en" hidden></p>
+      <div class="now">
+        <section id="panel">
+          <div id="hearing" class="hearing" hidden>
+            <div id="meter" aria-hidden="true"></div>
+            <p id="clock"></p>
+          </div>
+          <div aria-live="assertive">
+            <svg id="alert" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2zM12 10v4.5M12 17.4v.1" /></svg>
+            <h1 id="headline"></h1>
+            <p id="about" data-word="story.about"></p>
+            <ul id="advice"></ul>
+            <p id="cause"></p>
+          </div>
+          <div id="progress" aria-hidden="true"></div>
+        </section>
+
+        <p id="error" class="notice" role="alert"></p>
+        <!-- Calling cannot wait for a form, so this is always above the complaint. -->
+        <div id="urgent">
+          <p id="if-lost"></p>
+          <a class="dial lift" href="tel:1930" aria-describedby="if-lost"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.6 9.4 2l2 5-2.2 1.7a12.6 12.6 0 0 0 6.1 6.1L17 12.6l5 2-.6 2.8c-.3 1.7-1.8 2.9-3.5 2.8C10.3 19.7 4.3 13.7 3.8 6.1 3.7 4.4 4.9 2.9 6.6 2.6z" /></svg>1930</a>
+        </div>
+        <form id="told" class="paper" hidden>
+          <label for="story" data-word="story.yourWords"></label>
+          <p id="fix" data-word="story.fix"></p>
+          <textarea id="story" rows="6" maxlength="4000" aria-describedby="fix" required></textarea>
+          <button id="write" type="submit" data-word="story.write"></button>
+        </form>
+        <p id="privacy" data-word="story.privacy"></p>
+        <div class="actions">
+          <button id="record" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /><path class="stop" d="M7 7h10v10H7z" /></svg>
+            <span id="record-word"></span>
+          </button>
+          <button id="change-code" class="link" type="button" data-text="codeChange" hidden></button>
+        </div>
+      </div>
+
+      <div class="papers">
+        <form id="code-form" class="paper" hidden>
+          <label for="code" data-text="code"></label>
+          <div class="row">
+            <input id="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-help" required />
+            <button type="submit" data-text="codeSave"></button>
+          </div>
+          <p id="code-help" data-site="codeHelp"></p>
+        </form>
+
+        <section id="lacking" class="paper" hidden>
+          <h2 data-word="story.missing"></h2>
+          <ul id="missing"></ul>
+        </section>
+
+        <section id="draft" class="paper" hidden>
+          <h2 id="draft-title" data-word="story.draft"></h2>
+          <p id="check" data-word="story.check"></p>
+          <textarea id="complaint" lang="en" rows="14" aria-labelledby="draft-title" aria-describedby="check"></textarea>
+          <button id="copy" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8.5h10.5V21H9zM15 8.5V3H4.5v12.5H9" /></svg><span data-word="story.copy"></span></button>
+          <p id="copied" role="status"></p>
+        </section>
+
+        <section id="own" class="paper" hidden>
+          <h2 id="own-language"></h2>
+          <p id="translation"></p>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/story/story.js"></script>
+  </body>
+</html>

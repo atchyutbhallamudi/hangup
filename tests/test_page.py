@@ -3,6 +3,7 @@ import re
 import wave
 from pathlib import Path
 
+from app.letter import WORDS as LETTER_WORDS
 from app.practice import LINES
 from app.recording import LINES as RECORDED_LINES
 from app.reliable import (
@@ -14,6 +15,8 @@ from app.reliable import (
     SPEECH_SECONDS,
 )
 from app.risk import HIGH, MEDIUM, SIGNALS, score_risk
+from app.story import NEEDED
+from app.story import WORDS as STORY_WORDS
 from app.warning import WARNINGS
 
 STATIC = Path(__file__).parent.parent / "static"
@@ -21,6 +24,8 @@ STRINGS = json.loads((STATIC / "strings.json").read_text(encoding="utf-8"))
 ENGLISH = STRINGS["en-IN"]
 GUARDIAN = json.loads((STATIC / "guardian" / "strings.json").read_text(encoding="utf-8"))
 SITE = json.loads((STATIC / "site.json").read_text(encoding="utf-8"))
+SCAMS = json.loads((STATIC / "scams.json").read_text(encoding="utf-8"))
+SCREENS = {"letter": LETTER_WORDS, "story": STORY_WORDS}
 
 
 def test_page_has_every_warning_language():
@@ -38,6 +43,8 @@ def test_pages_only_use_wording_that_exists():
         "index.html": ENGLISH,
         "call/index.html": ENGLISH,
         "guardian/index.html": GUARDIAN["en-IN"],
+        "letter/index.html": ENGLISH,
+        "story/index.html": ENGLISH,
         "how/index.html": {},
         "404.html": {},
     }
@@ -47,10 +54,51 @@ def test_pages_only_use_wording_that_exists():
         assert set(re.findall(r'data-site="(\w+)"', page)) <= SITE["en-IN"].keys(), file
 
 
+def test_the_letter_and_story_pages_only_use_wording_that_exists():
+    for page in STATIC.rglob("*.html"):
+        for word in re.findall(r'data-word="([\w.]+)"', page.read_text(encoding="utf-8")):
+            group, key = word.split(".")
+            assert key in SCREENS[group], (page, word)
+    # Some words are chosen while the page runs, for example by what was lost.
+    levels = {"low", "medium", "high", "lowAdvice", "mediumAdvice", "highAdvice"}
+    assert levels | {"title", "reading", "unreadable", "problem"} <= LETTER_WORDS.keys()
+    script = (STATIC / "story" / "story.js").read_text(encoding="utf-8")
+    missing = dict(re.findall(r'^  (\w+): "(missing\w+)",$', script, re.MULTILINE))
+    assert missing.keys() == {name for names in NEEDED.values() for name in names}
+    lost = set(re.findall(r'(\w+): "(?:low|medium|high)"', script))
+    assert lost == NEEDED.keys()
+    used = {"title", "yourWords", "writing", "notHeard", "notAStory", "problem", "stop", "record"}
+    assert used | lost | set(missing.values()) <= STORY_WORDS.keys()
+
+
+def test_the_letter_and_story_words_are_right_in_every_language():
+    """The pages split them into sentences, and always show the first one of "unclear"."""
+    for group, english in SCREENS.items():
+        assert SCAMS[group].keys() == english.keys()
+        for key, text in english.items():
+            words = SCAMS[group][key]
+            assert words.keys() == WARNINGS.keys() and words["en-IN"] == text, (group, key)
+            is_label = text[-1] not in ".?!"
+            for language, said in words.items():
+                for name in ("1930", "cybercrime.gov.in", "sancharsaathi.gov.in"):
+                    assert (name in said) == (name in text), (language, key, name)
+                assert "|" not in said and not (is_label and said[-1] in ".।"), (language, key)
+    for said in SCAMS["story"]["unclear"].values():
+        assert "1930" in re.split(r"(?<=[.!?।])\s+", said)[0]
+
+
+def test_people_see_the_privacy_line_and_1930_first():
+    letter = (STATIC / "letter" / "index.html").read_text(encoding="utf-8")
+    assert letter.index("letter.privacy") < letter.index('id="choose"')
+    story = (STATIC / "story" / "index.html").read_text(encoding="utf-8")
+    assert story.index("story.privacy") < story.index('id="record"')
+    assert story.index('href="tel:1930"') < story.index('id="complaint"')
+
+
 def test_every_page_chooses_its_colours_before_it_is_drawn():
     """Without this, a dark page would flash white, or stay white."""
     pages = list(STATIC.rglob("*.html"))
-    assert len(pages) == 6
+    assert len(pages) == 8
     for page in pages:
         head = page.read_text(encoding="utf-8").split("</head>")[0]
         script = head.index("/theme.js")

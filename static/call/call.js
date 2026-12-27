@@ -1,4 +1,4 @@
-import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage } from "/site.js";
+import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage, showWords } from "/site.js";
 
 const CLIP_MS = 8000; // Sarvam accepts clips of up to 30 seconds
 const QUIET_CLIPS = 2; // this many clips in a row without words means we cannot hear the call
@@ -115,6 +115,7 @@ function render() {
   const cannotHear = stream && quietClips >= QUIET_CLIPS && view !== "high";
 
   showLanguage(language, site);
+  showWords(language, scams);
   document.body.dataset.view = view;
   document.body.toggleAttribute("data-live", Boolean(stream) || practising);
   // Leaving this page during a call would stop the listening.
@@ -148,6 +149,7 @@ function render() {
   $("practice").hidden = Boolean(stream);
   $("practice").classList.toggle("second", !locked || practising); // the main button for a visitor without a code
   $("tester").hidden = locked || practising || Boolean(stream);
+  $("tools").hidden = practising || Boolean(stream) || !scams.letter;
   $("guardians").hidden = !guardians || locked || practising || Boolean(stream);
   if (guardians) renderGuardians(words);
   $("check").disabled = Boolean(stream);

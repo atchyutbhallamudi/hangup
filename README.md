@@ -30,6 +30,22 @@ It is our answer to the New Year resolution **Call Family More**, for the Sarvam
 scripts it caught all 10 scams, with no false alarms on the 10 normal calls. We tuned it on those scripts,
 so expect worse results on real calls.
 
+## Before and after a call
+
+| A letter that worries you | After a scam |
+|---|---|
+| <img src="docs/images/letter.png" width="250" alt="A red screen says: This letter looks like a scam. Do not pay. Do not call the number in the letter. Do not share an OTP. Show it to your family."> | <img src="docs/images/story.png" width="250" alt="A red screen says: Call 1930 now. The sooner you call, the better the chance to stop the money. Below it is a button that calls 1930."> |
+
+- **Check a letter:** scammers also send fake arrest warrants, court orders and prize letters. Take a photo or
+  choose a PDF, and HangUp says in your language what the letter wants and if it looks like a scam. On 28 made-up
+  letters that were not used to build it, 13 of the 14 scams turned red and one turned yellow, and none of the 14
+  genuine ones gave a warning. We have not tested real letters. See [docs/letters.md](docs/letters.md).
+- **Tell us what happened:** speak in your own language. HangUp first says what cannot wait, such as "Call 1930
+  now", and then drafts a complaint for the police. You check it, correct it and copy it, because HangUp sends
+  nothing. Our code throws away any number that you did not say. See [docs/stories.md](docs/stories.md).
+
+A letter without warning signs is never called genuine, and an error never looks like a calm result.
+
 ## How it works
 
 1. The browser records the call in 8-second clips.
@@ -43,6 +59,10 @@ so expect worse results on real calls.
 7. It also alerts the person's **guardians**. **Sarvam 105B** sums up the call for them, and **Mayura**
    (`mayura:v1`) puts every new line into their language. See [Guardians](#guardians).
 8. If the call matches a known scam, the screen shows its name and the news report behind it.
+
+For a letter, **Document AI** reads the page, Prism looks for the signs of a scam, and 105B says in simple words
+what the letter wants. For a complaint, **Dictate** writes down the story, Prism finds out what was lost, 105B
+picks out the facts, and **Sarvam Translate** (`sarvam-translate:v1`) makes a copy in the person's language.
 
 See [docs/architecture.md](docs/architecture.md) for the design, who owns which files, and the build plan.
 
@@ -80,6 +100,8 @@ The backups are weaker than Prism, so they can turn the screen yellow and ask th
 | `/how/` | Anyone who wants to see how a call is checked, step by step, with real times. In English only | |
 | `/call/` | The person who gets the calls | Neutral, then blue, yellow or red with the call |
 | `/guardian/` | A family member who helps to decide. The QR code opens this page | Neutral, then yellow or red with the call |
+| `/letter/` | Anyone with a letter that worries them | Neutral, then pale blue, yellow or red with the letter |
+| `/story/` | Someone who was called by a scammer, or their family | Red if a call to 1930 or the bank cannot wait |
 | `/admin/` | Whoever runs the server | Neutral, with a navy top bar |
 
 Each page names your role at the top. Someone who has set up one role goes straight to that page.
@@ -238,9 +260,14 @@ field of `/api/analyze`. The answer then has `guardians`: `null` if nobody was a
 `fine`, `scam` or `nobody`) and the guardian's `name`. [app/guardian_api.py](app/guardian_api.py) has the
 other requests.
 
+`POST /api/letter`, `POST /api/story/listen` and `POST /api/story/complaint` need the same code, and each request
+counts as one clip. [docs/letters.md](docs/letters.md) and [docs/stories.md](docs/stories.md) describe them.
+
 ## Privacy and limits
 
 - Audio goes to Sarvam AI for processing. This app does not save recordings or transcripts.
+- Letters go to Sarvam AI too, and its documentation says that it keeps documents for up to 45 days. This app does
+  not save letters, stories or complaints. The pages say so before anyone chooses a file or speaks.
 - If a clip was heard but could not be checked, the server keeps its words in memory for the next clip, for at
   most 45 seconds.
 - When a call turns yellow or red, linked guardians can read a summary and what is said from then on. The

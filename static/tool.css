@@ -1,0 +1,58 @@
+/* Added to call.css for "Check a letter" and "Tell us what happened". The panel means the same as during a call.
+   An error gets its own look with a warning sign, so nobody takes it for a calm result. */
+body[data-view="problem"] { --stage: var(--note); --on-stage: var(--ink); --soft: var(--ink); }
+body[data-view="problem"] #headline { font-size: var(--long-words, clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem)); }
+#alert { width: 2.75rem; height: 2.75rem; margin-bottom: 1rem; stroke-width: 1.5; }
+#alert[hidden] { display: none; }
+
+.back a { margin-left: 0; gap: 0.35rem; text-decoration: none; }
+.back a:hover { text-decoration: underline; }
+.back .icon { width: 1rem; height: 1rem; }
+
+#about { margin-top: 1rem; font-size: 1.25rem; line-height: 1.45; }
+#office { margin-top: 1.25rem; }
+#cause { margin-top: 0.75rem; font-size: 1rem; }
+#cause:empty { display: none; }
+#privacy { color: var(--soft); font-size: 1rem; }
+body[data-view="medium"] .actions button:not(.second, .link) { background: var(--dark); }
+body[data-view="high"] .actions button:not(.second, .link) { background: #fff; color: var(--dark); }
+
+/* A quiet line that moves while the server works. */
+#progress { position: relative; height: 0.25rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+#progress::before { content: ""; position: absolute; inset: 0 65% 0 0; border-radius: inherit; background: var(--accent); animation: work 1.4s ease-in-out infinite alternate; }
+@keyframes work { to { transform: translateX(186%); } }
+
+#summary { white-space: pre-line; overflow-wrap: anywhere; max-height: 16rem; overflow-y: auto; }
+#sent { justify-items: center; }
+#photo { max-width: 100%; max-height: 22rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+#file-name { color: var(--muted); overflow-wrap: anywhere; }
+#file-name:empty { display: none; }
+
+/* Your story and the complaint */
+#hearing p { font-variant-numeric: tabular-nums; }
+#urgent { display: grid; gap: 0.75rem; font-weight: 500; }
+.dial { justify-self: start; display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.5rem; min-width: 11rem; padding: 0.6rem 1.5rem; border: 1px solid var(--alarm); border-radius: 0.5rem; color: var(--alarm); background: var(--paper); font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; text-decoration: none; }
+body:is([data-view="medium"], [data-view="high"]) .dial { justify-self: stretch; border-color: transparent; background: #fff; color: var(--red); }
+.story[data-view="high"] #advice li:first-child { font-size: inherit; font-weight: 500; }
+textarea { display: block; min-height: 9rem; line-height: 1.55; resize: vertical; field-sizing: content; max-height: 32rem; }
+#told > p, #draft > p { color: var(--muted); }
+#told button, #copy { justify-self: start; }
+#told button { min-height: 3.25rem; }
+#translation { white-space: pre-line; overflow-wrap: anywhere; color: var(--muted); }
+#lacking ul { display: grid; gap: 0.5rem; }
+#lacking li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; font-weight: 500; }
+#lacking li::before { content: ""; width: 0.4rem; height: 0.4rem; margin-top: 0.6em; border-radius: 50%; background: var(--edge); }
+#copied:empty { display: none; }
+
+body.story[data-live] #headline { font-size: var(--long-words, clamp(2rem, 1.5rem + 2vw, 2.875rem)); } /* it stays as it was before the tap */
+
+@media (min-width: 60rem) {
+  .now { align-self: start; min-height: 0; }
+  /* While there is nothing on the right, the panel is alone in the middle. */
+  main:not(:has(.papers > :not([hidden]))) { grid-template-columns: minmax(0, 44rem); justify-content: center; }
+  body[data-view="problem"] .now { border-color: var(--note-line); }
+}
+#record .stop { display: none; fill: currentColor; }
+[data-live] #record .stop { display: inline; }
+[data-live] #record .start { display: none; }
+#if-lost:empty { display: none; }

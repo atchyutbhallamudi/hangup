@@ -30,6 +30,12 @@ html:not(:lang(en)) h1 { font-size: var(--long-words, clamp(1.75rem, 1.2rem + 1.
 .roles .main span span { color: #e3ebf5; }
 .roles .go { width: 1.125rem; height: 1.125rem; }
 
+.tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; }
+.tools a { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.6rem 1.125rem; border: 1px solid var(--line); border-radius: 0.75rem; font-weight: 600; line-height: 1.35; text-decoration: none; }
+.tools a:hover { background: var(--ground); border-color: var(--edge); }
+.tools span { min-width: 0; }
+.tools .icon { width: 1.25rem; height: 1.25rem; color: var(--accent); }
+
 /* The practice call. Only the verdict changes colour. */
 .demo { align-content: center; gap: 1rem; }
 #call { border: 1px solid var(--line); border-radius: 0.875rem; background: var(--paper); box-shadow: 0 1px 2px #16202e0f, 0 18px 40px -18px #16202e3d; }

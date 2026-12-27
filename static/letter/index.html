@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>HangUp: check a letter</title>
+    <meta name="description" content="Take a photo of a letter, notice or message that worries you. HangUp says if it looks like a scam." />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/guardian/icon-192.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/call/call.css" />
+    <link rel="stylesheet" href="/tool.css" />
+  </head>
+  <!-- data-view is idle, reading, low, medium, high or problem. Wording comes from "letter" in scams.json (data-word),
+       strings.json (data-text) and site.json (data-site). -->
+  <body data-view="idle">
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role back">
+        <a href="/call/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg><span data-site="personRole"></span></a>
+      </p>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
+    <main>
+      <p id="mode" class="notice" lang="en" hidden></p>
+      <div class="now">
+        <section id="panel">
+          <div aria-live="assertive">
+            <svg id="alert" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2zM12 10v4.5M12 17.4v.1" /></svg>
+            <h1 id="headline"></h1>
+            <p id="about" data-word="letter.about"></p>
+            <div id="match" hidden>
+              <p id="match-label" data-text="knownScam"></p>
+              <p id="match-name"></p>
+              <p id="match-source"><span data-text="inTheNews"></span>: <a target="_blank" rel="noopener noreferrer"></a></p>
+            </div>
+            <ul id="advice"></ul>
+            <p id="office" data-word="letter.ask"></p>
+            <p id="cause"></p>
+          </div>
+          <div id="progress" aria-hidden="true"></div>
+        </section>
+
+        <p id="error" class="notice" role="alert"></p>
+        <p id="privacy" data-word="letter.privacy"></p>
+        <div class="actions">
+          <button id="choose" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></svg>
+            <span data-word="letter.choose"></span>
+          </button>
+          <!-- Without "capture", a phone offers its camera, its photos and its files. -->
+          <input id="file" type="file" accept="image/jpeg,image/png,application/pdf" hidden />
+          <button id="hear" type="button" class="second" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" /></svg>
+            <span data-site="hear"></span>
+          </button>
+          <button id="change-code" class="link" type="button" data-text="codeChange" hidden></button>
+        </div>
+      </div>
+
+      <div class="papers">
+        <form id="code-form" class="paper" hidden>
+          <label for="code" data-text="code"></label>
+          <div class="row">
+            <input id="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-help" required />
+            <button type="submit" data-text="codeSave"></button>
+          </div>
+          <p id="code-help" data-site="codeHelp"></p>
+        </form>
+
+        <section id="says" class="paper" hidden>
+          <h2 data-word="letter.says"></h2>
+          <p id="summary" tabindex="0"></p>
+        </section>
+
+        <section id="why" class="paper" hidden>
+          <h2 data-word="letter.signs"></h2>
+          <ul id="reasons"></ul>
+        </section>
+
+        <figure id="sent" class="paper" hidden>
+          <img id="photo" alt="" />
+          <figcaption id="file-name"></figcaption>
+        </figure>
+      </div>
+    </main>
+    <footer data-site="limits"></footer>
+    <script type="module" src="/letter/letter.js"></script>
+  </body>
+</html>
