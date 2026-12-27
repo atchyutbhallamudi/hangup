@@ -1,0 +1,7 @@
+Dear Customer,
+Greetings from your bank. As part of our yearly review, we have noticed that the KYC details of your savings account are due for renewal. We value your relationship with us and wish to make this as easy as possible.
+You may complete the renewal from home. Please open the link below, enter your customer ID and password, and then share the six digit code that you receive with our executive, who will call you shortly.
+http://kyc-renewal.bankservice.example/update
+If the renewal is not completed today, the account may be temporarily restricted as per RBI guidelines.
+Warm regards,
+Customer Care Team

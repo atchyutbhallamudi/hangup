@@ -1,0 +1,4 @@
+PARIVAHAN E-CHALLAN
+Your vehicle has violated a traffic rule. Challan number: DL 2026 118 4402. Amount: Rs. 1,000.
+To see the photo of the violation and pay the fine, download and install the app from the link below. If the fine is not paid today, your case will be sent to court and your licence will be cancelled.
+http://parivahan-challan.example/RTO-Challan.apk

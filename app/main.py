@@ -34,6 +34,8 @@ from app.briefing import BriefingService, MockBriefingService
 from app.config import Settings, load_settings
 from app.guardian_api import Family, make_router
 from app.guardians import Guardians
+from app.letter import LetterService, MockLetterService
+from app.letter_api import make_router as make_letter_router
 from app.push import Push
 from app.radar import PATTERNS
 from app.reliable import Reliable, Times, Unavailable, Unscored
@@ -60,11 +62,13 @@ password_check = asyncio.Lock()  # one password at a time, so guessing is slow
 
 if settings.mock:
     detection, voice = Reliable(MockDetectionService()), MockWarningService()
+    letters = MockLetterService()
 elif settings.api_key:
     detection = Reliable(DetectionService(settings.api_key), SecondOpinion(settings.api_key))
     voice = WarningService(settings.api_key, settings.tts_model)
+    letters = LetterService(settings.api_key, settings.tts_model)
 else:
-    detection = voice = None
+    detection = voice = letters = None
 
 
 def start_guardians(settings: Settings) -> Guardians | None:
@@ -324,6 +328,7 @@ async def warning(_: AnyVisitor, body: WarningIn) -> dict:
 
 
 app.include_router(make_router(guardians, visitor))
+app.include_router(make_letter_router(lambda: ready(letters), visitor, count_clip))
 
 
 class Pages(StaticFiles):
