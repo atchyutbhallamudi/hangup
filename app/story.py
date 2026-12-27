@@ -119,7 +119,7 @@ WORDS = {
     "your card or passbook. If money has gone from your account, call 1930.",
     "nothing": "You did the right thing. You can report the call on sancharsaathi.gov.in.",
     "unclear": "If you lost money, call 1930 now. Tell us more about what happened.",
-    "missing": "Try to find these before you call",
+    "missing": "These help, but do not wait to find them",
     "missingWhen": "The date and time",
     "missingAmount": "How much money you lost",
     "missingBank": "The name of your bank",

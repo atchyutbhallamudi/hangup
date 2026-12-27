@@ -1,4 +1,4 @@
-import { $, LANGUAGES, browserCode, languageMenu, newsSource, readJson, setText, showLanguage } from "/site.js";
+import { $, LANGUAGES, browserCode, languageMenu, newsSource, readJson, setText, showLanguage, showWords } from "/site.js";
 
 const LINE_MS = 3200; // how long each line of the practice call stays on screen
 const CLIP_SECONDS = 8; // the app checks a call every 8 seconds, so each line moves the call's clock this much
@@ -22,6 +22,7 @@ const scamName = (id, english) => scams.names[id]?.[language] ?? english;
 
 function render() {
   showLanguage(language, site);
+  showWords(language, scams);
   for (const element of document.querySelectorAll("[data-text]")) setText(element, words[language][element.dataset.text]);
   renderCall();
   renderVoices();

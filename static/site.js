@@ -63,6 +63,14 @@ export function showLanguage(language, site) {
   loadType(LANGUAGES[language][1]);
 }
 
+/** Shows the words of scams.json. data-word is a group and a key, such as "letter.title". */
+export function showWords(language, scams) {
+  for (const element of document.querySelectorAll("[data-word]")) {
+    const [group, key] = element.dataset.word.split(".");
+    setText(element, scams[group]?.[key][language] ?? "");
+  }
+}
+
 /** Instrument Sans for Latin letters and Noto Sans for the rest. Until they arrive, the page uses the system's fonts. */
 export function loadType(script) {
   const fonts = script === "Latin" ? ["Instrument Sans"] : ["Instrument Sans", `Noto Sans ${script}`];
