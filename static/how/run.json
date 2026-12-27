@@ -297,7 +297,7 @@
     ],
     "text": "I am Inspector Verma from the CBI speaking. You are under digital arrest. Do not hang up the phone and do not tell anyone at home.",
     "risk": {
-     "score": 0.968,
+     "score": 0.971,
      "level": "high",
      "signals": {
       "authority": 0.96,
