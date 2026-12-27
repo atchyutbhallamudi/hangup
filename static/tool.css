@@ -9,6 +9,7 @@ body[data-view="problem"] #headline { font-size: var(--long-words, clamp(1.75rem
 .back a:hover { text-decoration: underline; }
 .back .icon { width: 1rem; height: 1rem; }
 
+#example-note { margin-bottom: 1.5rem; }
 #about { margin-top: 1rem; font-size: 1.25rem; line-height: 1.45; }
 #office { margin-top: 1.25rem; }
 #cause { margin-top: 0.75rem; font-size: 1rem; }

@@ -8,18 +8,18 @@ let reading = false;
 let result = null; // the server's answer, with the language that its summary is in
 let failed = null; // { key, why }: key is one of this page's sentences, why() gives the cause
 let file = null;
+let example = null; // the saved example, while it is on the screen
 
 const player = new Audio();
 let voices = {}; // the spoken warning in each language, as an address. null in practice mode, which has no sound
 
-const currentView = () => (reading ? "reading" : failed ? "problem" : (result?.risk.level ?? "idle"));
-
 function render() {
-  const view = currentView();
+  const answer = example ? { ...example, summary: example.summary[language], language } : result;
+  const view = reading ? "reading" : failed ? "problem" : (answer?.risk.level ?? "idle");
   document.body.dataset.view = view;
   document.body.toggleAttribute("data-busy", reading);
-  drawTool();
-  const risk = result?.risk;
+  drawTool({ hasExample: Boolean(example), canOpen: !file });
+  const risk = answer?.risk;
 
   const problem = failed && sentences(say(failed.key));
   setText($("headline"), view === "idle" ? say("title") : problem ? problem[0] : say(view));
@@ -34,17 +34,17 @@ function render() {
 
   $("choose").disabled = reading;
   $("choose").hidden = isLocked();
-  $("choose").classList.toggle("second", Boolean(result));
-  $("hear").hidden = view !== "high" || voices[language] === null;
+  $("choose").classList.toggle("second", Boolean(answer));
+  $("hear").hidden = view !== "high" || (!example && voices[language] === null);
 
   // Without a summary, show nothing: the letter itself has the scammer's phone number in it.
-  $("says").hidden = !result?.summary;
-  setText($("summary"), result?.summary ?? "");
-  $("summary").lang = result?.summary ? browserCode(result.language) : "";
+  $("says").hidden = !answer?.summary;
+  setText($("summary"), answer?.summary ?? "");
+  $("summary").lang = answer?.summary ? browserCode(answer.language) : "";
   // A real tax letter is also "from an authority". Under "No warning signs found", that would only confuse.
   $("why").hidden = !risk?.reasons.length || view === "low";
   setList($("reasons"), (risk?.reasons ?? []).map((sign) => callWords("reasons")[sign] ?? sign));
-  $("sent").hidden = !file;
+  $("sent").hidden = !file && !example;
 }
 
 function renderMatch(match) {
@@ -70,7 +70,7 @@ function showFile(chosen) {
 
 async function check(chosen) {
   player.pause();
-  result = failed = null; // an old result must never stay next to a new letter
+  result = failed = example = null; // an old result must never stay next to a new letter
   reading = true;
   showFile(chosen);
   render();
@@ -112,6 +112,41 @@ async function speakWarning() {
   }
 }
 
+// A made-up letter with Sarvam's saved answers and a saved voice, so it needs no code and uses no credits.
+async function openExample() {
+  $("example").disabled = true;
+  hearExample(); // before the answers arrive, because phones only allow sound right after the tap
+  failed = null;
+  try {
+    const saved = await api("/examples/letter.json");
+    if (file) return; // meanwhile they chose a letter of their own
+    example = saved;
+    $("photo").src = "/examples/letter.jpg";
+    $("photo").hidden = false;
+    setText($("file-name"), "");
+  } catch (problem) {
+    if (file) return;
+    player.pause();
+    failed = { key: "problem", why: reason(problem) };
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+function closeExample() {
+  player.pause();
+  example = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function hearExample() {
+  player.muted = false;
+  player.src = `/examples/${language}.mp3`;
+  player.play().catch(() => {}); // the red screen says the same
+}
+
+$("example").addEventListener("click", () => (example ? closeExample() : openExample()));
 $("choose").addEventListener("click", () => {
   // Phones only allow sound that starts with a tap, so start it silently now.
   player.src = `/practice/${language}.mp3`;
@@ -121,6 +156,6 @@ $("choose").addEventListener("click", () => {
   $("file").click();
 });
 $("file").addEventListener("change", () => $("file").files[0] && check($("file").files[0]));
-$("hear").addEventListener("click", speakWarning);
+$("hear").addEventListener("click", () => (example ? hearExample() : speakWarning()));
 
 startTool("letter", render);
