@@ -30,12 +30,12 @@ flowchart LR
 
 | Application | Detection |
 |---|---|
-| `static/` (the web pages: home, `family/`, `how/`, `call/`, `guardian/`, `letter/`, `story/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
+| `static/` (the web pages: home, `family/`, `how/`, `app/`, `code/`, `call/`, `guardian/`, `letter/`, `story/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
 | | `app/letter.py`, `app/letter_api.py` (checking a letter) |
 | | `app/story.py`, `app/story_api.py` (from a story to a complaint) |
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
 | `app/warning.py` (Bulbul) | `tests/test_detection.py` |
-| `app/access.py` (access codes and daily limit) | `tests/test_risk.py` |
+| `app/access.py` (access codes and daily limit), `app/code_requests.py` (people who ask for one) | `tests/test_risk.py` |
 | `app/guardians.py` (guardians during a call), `app/guardian_api.py` (their web addresses) | |
 | `app/store.py` (database), `app/push.py` (alerts), `app/briefing.py` (summary, translation) | |
 | `app/reliable.py` (time limits, rests, times), `app/backup.py` (what stands in for Prism) | |
@@ -44,7 +44,7 @@ flowchart LR
 | `app/practice.py` (makes the practice call), `app/examples.py` (makes the example letter and story) | Accuracy test script (planned) |
 | `tests/test_api.py`, `tests/test_access.py`, `tests/test_guardians.py` | |
 | `tests/test_warning.py`, `tests/test_family_voice.py`, `tests/test_reliable.py`, `tests/test_backup.py` | |
-| `tests/test_page.py` | |
+| `tests/test_page.py`, `tests/test_code_requests.py` | |
 | `.github/workflows/tests.yml` (runs all checks on every push) | |
 | Call scripts in `tests/calls/` | |
 
@@ -100,7 +100,11 @@ The home page has two videos in `static/demo/`. In `story.mp4` the phones and th
 answers are real. `phone.mp4` is our own acted call, filmed on a real phone. The second where each of their steps
 starts is in `static/index.html`.
 
-On a first visit `static/tour.js` points an arrow at five things, one after the other, and says what to click. It
+`app/` offers the Android app, with drawings made of HTML and CSS, so they stay sharp and need no pictures. Its words
+are in `static/app/strings.json`, which `code/` uses too. The names of the app's buttons stay in English there, because
+the app is in English. A test checks that they match the app.
+
+On a first visit `static/tour.js` points an arrow at six things, one after the other, and says what to click. It
 does not come back after that, and people who have set up the app never see it. The button "Show me around" starts it.
 
 `static/404.html` is sent for every address that does not exist. `static/preview.png` is the picture that
@@ -110,6 +114,15 @@ with Noto Sans for the Indian scripts. It comes from Google Fonts, so Google see
 browser asked for it. The page never waits for it, and shows the system's own fonts until then.
 
 The application can be built in practice mode (`MOCK_SARVAM=true`) without waiting for detection.
+
+## Requests for an access code
+
+- The browser that asks gets a long random ticket and looks for the answer with it. The database only holds a
+  fingerprint of the ticket, so nobody can get someone else's code from it.
+- The database never holds a code. When the admin says yes, it keeps the minutes, and the server makes the code from the
+  name, the number of the request and the minutes.
+- Only the first answer counts, because a code that was given cannot be taken back that way. `BLOCKED_CODES` does that.
+- Admin alerts use the same Web Push as the guardians' alerts, at most one a minute.
 
 ## Guardians
 

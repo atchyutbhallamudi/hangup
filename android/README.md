@@ -78,6 +78,18 @@ adb install -r android/hangup.apk
 
 Turn debugging off again when you are done.
 
+## Put a new version on the website
+
+People download the app from https://hangup.onrender.com/app/. That file is `static/app/HangUp.apk`.
+
+1. Raise `versionCode` and `versionName` in `AndroidManifest.xml`, and build the app.
+2. Try it on a phone.
+3. Copy `android/hangup.apk` to `static/app/HangUp.apk`. It must be signed with the same key as before, or phones refuse
+   the update.
+4. Change the version and the size in `static/app/index.html`. A test fails until they are right.
+
+Version 0.9 is on the website, but we have not tried it on a phone yet.
+
 ## Try it
 
 1. Open the app, allow the microphone, turn on HangUp in Accessibility and enter an access code.
@@ -96,5 +108,6 @@ settings", save `http://127.0.0.1:8000` as the server address. Clear the box lat
 - WhatsApp calls have been tested on one phone only.
 - A native speaker has not checked the wording in most languages yet.
 - In India, Google Play Protect may block this app if the APK is opened from a chat or a browser,
-  because scammers misuse accessibility services.
+  because scammers misuse accessibility services. Never ask people to switch that protection off. The page `/app/`
+  offers the web page on a second phone instead.
 - Plain HTTP only works for a test server on `127.0.0.1`. Any other address needs HTTPS.

@@ -1,6 +1,7 @@
 import json
 import re
 import wave
+import zipfile
 from pathlib import Path
 
 from app.examples import STORY_LANGUAGE
@@ -29,6 +30,7 @@ STRINGS = json.loads((STATIC / "strings.json").read_text(encoding="utf-8"))
 ENGLISH = STRINGS["en-IN"]
 GUARDIAN = json.loads((STATIC / "guardian" / "strings.json").read_text(encoding="utf-8"))
 FAMILY = json.loads((STATIC / "family" / "strings.json").read_text(encoding="utf-8"))
+APP = json.loads((STATIC / "app" / "strings.json").read_text(encoding="utf-8"))
 SITE = json.loads((STATIC / "site.json").read_text(encoding="utf-8"))
 SCAMS = json.loads((STATIC / "scams.json").read_text(encoding="utf-8"))
 SCREENS = {"letter": LETTER_WORDS, "story": STORY_WORDS}
@@ -52,6 +54,8 @@ def test_pages_only_use_wording_that_exists():
         "family/index.html": FAMILY["en-IN"],
         "letter/index.html": ENGLISH,
         "story/index.html": ENGLISH,
+        "app/index.html": APP["en-IN"],
+        "code/index.html": APP["en-IN"],
         "how/index.html": {},
         "404.html": {},
     }
@@ -105,7 +109,7 @@ def test_people_see_the_privacy_line_and_1930_first():
 def test_every_page_chooses_its_colours_before_it_is_drawn():
     """Without this, a dark page would flash white, or stay white."""
     pages = list(STATIC.rglob("*.html"))
-    assert len(pages) == 9
+    assert len(pages) == 11
     for page in pages:
         head = page.read_text(encoding="utf-8").split("</head>")[0]
         script = head.index("/theme.js")
@@ -204,11 +208,41 @@ def test_the_tour_has_its_words_and_things_to_point_at():
     steps = re.findall(
         r'^  \["([#.])(\w+)", "(\w+)"\],$', (STATIC / "tour.js").read_text(encoding="utf-8"), re.M
     )
-    assert len(steps) == 5
+    assert len(steps) == 6
     for kind, name, words in steps:
         assert re.search(rf'id="{name}"' if kind == "#" else rf'class="[^"]*\b{name}\b', page), name
         assert {words, f"{words}Text"} <= SITE["en-IN"].keys()
     assert {"next", "back", "done"} <= SITE["en-IN"].keys()
+
+
+def test_the_android_app_on_the_site_is_the_one_the_page_describes():
+    """If this fails, see "Put a new version on the website" in android/README.md."""
+    file = STATIC / "app" / "HangUp.apk"
+    with zipfile.ZipFile(file) as app:
+        assert app.testzip() is None
+        assert {"AndroidManifest.xml", "classes.dex"} <= set(app.namelist())
+        built = app.read("AndroidManifest.xml")
+    manifest = (STATIC.parent / "android" / "AndroidManifest.xml").read_text(encoding="utf-8")
+    version = re.search(r'versionName="([\d.]+)"', manifest).group(1)
+    assert any(version.encode(code) in built for code in ("utf-8", "utf-16-le"))
+    page = (STATIC / "app" / "index.html").read_text(encoding="utf-8")
+    assert f"HangUp {version}, {file.stat().st_size / 1000:.0f} KB" in page
+
+
+def test_the_install_steps_name_the_buttons_of_the_app():
+    """The app is in English, so the names in quotation marks stay in English in every language."""
+    source = STATIC.parent / "android" / "src" / "in" / "scamshield" / "app" / "MainActivity.java"
+    java = source.read_text(encoding="utf-8")
+    phone = {"Download anyway", "Install", "Downloaded apps", "Restricted setting"}
+    phone |= {"Allow restricted settings"}  # these belong to Android and the browser
+    for key, english in APP["en-IN"].items():
+        names = re.findall(r"“([^”]+)”", english)
+        for language, words in APP.items():
+            assert sorted(re.findall(r"“([^”]+)”", words[key])) == sorted(names), (language, key)
+        for name in set(names) - phone:
+            assert f'"{name}"' in java, name
+    # Nobody should learn to switch off a protection because of us.
+    assert "leave this protection on" in APP["en-IN"]["playText"]
 
 
 def test_the_call_for_visitors_is_up_to_date():
@@ -280,7 +314,7 @@ def test_every_language_has_all_the_wording():
 
 def test_the_other_pages_have_all_the_wording():
     """A missing sentence for guardians would silently stop an alert."""
-    for wording in (GUARDIAN, FAMILY, SITE):
+    for wording in (GUARDIAN, FAMILY, APP, SITE):
         assert wording.keys() == STRINGS.keys()
         for language, words in wording.items():
             assert words.keys() == wording["en-IN"].keys(), language
@@ -288,7 +322,7 @@ def test_the_other_pages_have_all_the_wording():
 
 
 def test_names_stay_in_every_translation():
-    for wording in (STRINGS, GUARDIAN, FAMILY, SITE):
+    for wording in (STRINGS, GUARDIAN, FAMILY, APP, SITE):
         for language, words in wording.items():
             for key, english in wording["en-IN"].items():
                 if isinstance(english, str):

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>HangUp: get the Android app</title>
+    <meta name="description" content="Download HangUp for Android and set it up step by step. It warns you during a call that sounds like a scam." />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/guardian/icon-192.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/app/app.css" />
+  </head>
+  <!-- Wording comes from strings.json in this folder (data-text) and site.json (data-site).
+       The app itself is in English, so the names of its buttons stay in English in every language. -->
+  <body>
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role"><span data-site="getApp"></span></p>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
+    <main>
+      <section class="get">
+        <div class="pitch">
+          <h1 data-site="appTitle"></h1>
+          <p class="lead" data-text="appLead"></p>
+          <div class="buttons">
+            <!-- android/README.md says how to replace this file. -->
+            <a class="button" href="/app/HangUp.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4.5 20h15" /></svg><span data-text="download"></span></a>
+            <a class="button second" href="/code/" data-site="requestCode"></a>
+          </div>
+          <p class="file" lang="en">HangUp 0.9, 75 KB, for Android 8 or newer</p>
+        </div>
+        <figure class="scan">
+          <img src="/app/qr.svg" alt="hangup.onrender.com/app" width="176" height="176" />
+          <figcaption data-text="scan"></figcaption>
+        </figure>
+        <p class="notice" data-text="trust"></p>
+      </section>
+
+      <section class="how">
+        <h2 data-text="stepsTitle"></h2>
+        <p data-text="drawings"></p>
+        <!-- The ring (class "tap") shows what to press. -->
+        <ol>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <p class="address">hangup.onrender.com</p>
+                <div class="sheet"><strong>File might be harmful</strong><p>Do you want to download HangUp.apk anyway?</p><p class="answers"><span>Cancel</span><span class="tap">Download anyway</span></p></div>
+              </div>
+            </div>
+            <h3 data-text="fileTitle"></h3>
+            <p data-text="fileText"></p>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <div class="sheet"><p class="name"><img src="/logo.svg" alt="" /><strong>HangUp</strong></p><p>Do you want to install this app?</p><p class="answers"><span>Cancel</span><span class="tap">Install</span></p></div>
+              </div>
+            </div>
+            <h3 data-text="installTitle"></h3>
+            <p data-text="installText"></p>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <p class="name"><img src="/logo.svg" alt="" /><strong>HangUp</strong></p>
+                <p class="state"><strong>Not ready yet</strong>Allow the microphone first.</p>
+                <ul class="rows"><li class="tap"><i></i>Microphone<b>Allow</b></li><li><i></i>Shield<b>Turn on</b></li></ul>
+              </div>
+            </div>
+            <h3 data-text="micTitle"></h3>
+            <p data-text="micText"></p>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <p class="title">Accessibility</p>
+                <p class="small">Downloaded apps</p>
+                <ul class="rows"><li><img src="/logo.svg" alt="" />HangUp<span class="toggle tap"></span></li></ul>
+              </div>
+            </div>
+            <h3 data-text="shieldTitle"></h3>
+            <p data-text="shieldText"></p>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <p class="title">App info<span class="dots"></span></p>
+                <p class="menu tap">Allow restricted settings</p>
+                <p class="name middle"><img src="/logo.svg" alt="" /><strong>HangUp</strong></p>
+              </div>
+            </div>
+            <h3 data-text="blockedTitle"></h3>
+            <p data-text="blockedText"></p>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <div class="sheet"><strong>Access code</strong><p class="typed">NAME-30-•••••</p><p class="answers"><span>Request a code</span><span class="tap">Save</span></p></div>
+              </div>
+            </div>
+            <h3 data-text="enterTitle"></h3>
+            <p data-text="enterText"></p>
+            <a class="button second" href="/code/" data-site="requestCode"></a>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <p class="state calm"><strong>Ready for calls</strong>During a call, tap the shield on the right.</p>
+                <ul class="rows"><li>Warn in<b>English</b></li><li class="tap">Guardians<b>Add</b></li></ul>
+              </div>
+            </div>
+            <h3 data-text="guardTitle"></h3>
+            <p data-text="guardText"></p>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen">
+                <ul class="rows"><li>Warn in<b>English</b></li><li>Guardians<b>Ravi</b></li></ul>
+                <p class="main tap">Try it without a call</p>
+              </div>
+            </div>
+            <h3 data-text="tryTitle"></h3>
+            <p data-text="tryText"></p>
+          </li>
+          <li>
+            <div class="phone" aria-hidden="true" lang="en">
+              <div class="screen calling">
+                <p class="caller"><strong>Unknown number</strong>00:42</p>
+                <p class="check tap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.2 7.5 10 4.4-1.8 7.5-5.4 7.5-10V5.6zM8.8 11.8l2.3 2.3 4.2-4.4" /></svg>Check call</p>
+              </div>
+            </div>
+            <h3 data-text="callTitle"></h3>
+            <p data-text="callText"></p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="help">
+        <h2 data-text="helpTitle"></h2>
+        <ul>
+          <li>
+            <h3 data-text="playTitle"></h3>
+            <p data-text="playText"></p>
+            <a class="button second" href="/call/" data-text="openBrowser"></a>
+          </li>
+          <li><h3 data-text="appleTitle"></h3><p data-text="appleText"></p><a class="button second" href="/call/" data-text="openBrowser"></a></li>
+          <li><h3 data-text="sleepTitle"></h3><p data-text="sleepText"></p></li>
+          <li><h3 data-text="noShieldTitle"></h3><p data-text="noShieldText"></p></li>
+        </ul>
+      </section>
+    </main>
+    <footer data-site="limits"></footer>
+    <script type="module" src="/app/app.js"></script>
+  </body>
+</html>

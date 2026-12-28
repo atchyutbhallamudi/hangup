@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>HangUp: request an access code</title>
+    <meta name="description" content="Ask for an access code, so that HangUp can check your real calls." />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/guardian/icon-192.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/code/code.css" />
+  </head>
+  <!-- Wording comes from /app/strings.json (data-text) and site.json (data-site).
+       code.js shows one part of the page: ask, waiting, ready, refused or free. -->
+  <body>
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <p class="role"><span data-site="requestCode"></span></p>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
+    <main>
+      <div aria-live="polite">
+        <section data-part="ask" hidden>
+          <h1 data-site="requestCode"></h1>
+          <p class="lead" data-text="askText"></p>
+        </section>
+        <section data-part="waiting" hidden>
+          <h1 data-text="sent"></h1>
+          <p class="lead" data-text="sentText"></p>
+        </section>
+        <section data-part="ready" hidden>
+          <h1 data-text="ready"></h1>
+          <p id="code"></p>
+          <p class="lead" id="minutes"></p>
+        </section>
+        <section data-part="refused" hidden>
+          <h1 data-text="refused"></h1>
+        </section>
+        <section data-part="free" hidden>
+          <h1 data-site="noCode"></h1>
+        </section>
+      </div>
+
+      <form id="form" class="paper" data-part="ask" hidden>
+        <label for="name" data-text="name"></label>
+        <input id="name" type="text" maxlength="40" autocomplete="name" pattern=".*\S.*" required />
+        <label for="who" data-text="who"></label>
+        <textarea id="who" rows="3" maxlength="300"></textarea>
+        <p class="small" data-text="keep"></p>
+        <button id="send" type="submit" data-text="send"></button>
+      </form>
+
+      <div class="buttons" data-part="ready" hidden>
+        <button id="use" type="button" data-text="useHere"></button>
+        <button id="copy" type="button" class="second" data-text="copy"></button>
+        <p id="copied" role="status"></p>
+        <p data-text="useApp"></p>
+        <a href="/app/" data-site="getApp"></a>
+      </div>
+      <div class="buttons" data-part="refused" hidden>
+        <button id="again" type="button" data-text="again"></button>
+      </div>
+      <div class="buttons" data-part="free" hidden>
+        <a class="button" href="/call/" data-text="openBrowser"></a>
+      </div>
+      <p id="error" class="notice" role="alert"></p>
+
+      <nav class="paper" data-part="ask waiting refused" aria-labelledby="meanwhile" hidden>
+        <h2 id="meanwhile" data-text="meanwhile"></h2>
+        <a href="/family/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 9 20H4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 4 4zM15 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 20 20h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15 4zM6 17h1M17 17h1" /></svg><span data-site="tryGuardian"></span></a>
+        <a href="/#watch"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span data-site="watch"></span></a>
+      </nav>
+    </main>
+    <footer data-site="limits"></footer>
+    <script type="module" src="/code/code.js"></script>
+  </body>
+</html>

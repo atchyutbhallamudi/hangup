@@ -54,7 +54,7 @@
             <a id="see" class="lift" href="#watch"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span><strong data-site="watch"></strong> <small data-site="storyTime"></small></span></a>
             <a id="try" class="lift" href="/family/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 9 20H4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 4 4zM15 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 20 20h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15 4zM6 17h1M17 17h1" /></svg><span><strong data-site="tryGuardian"></strong> <small data-site="noCode"></small></span></a>
           </nav>
-          <button id="around" type="button" class="link" data-site="showAround"></button>
+          <p class="also"><button id="around" type="button" class="link" data-site="showAround"></button><a href="/app/" data-site="getApp"></a></p>
         </div>
 
         <!-- The saved practice call, on a phone. data-view is listening, low, medium or high. -->
@@ -140,6 +140,14 @@
           <a class="lift" href="/letter/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8.5 13h7M8.5 16.5h5" /></svg><span><strong data-word="letter.title"></strong><span data-site="letterText"></span></span><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>
           <a class="lift" href="/story/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg><span><strong data-word="story.title"></strong><span data-word="story.about"></span></span><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>
         </nav>
+        <div id="app">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8A1.5 1.5 0 0 1 17.5 4v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2" /></svg>
+          <div>
+            <h3 data-site="appTitle"></h3>
+            <p data-site="getAppText"></p>
+          </div>
+          <p class="buttons"><a class="button" href="/app/" data-site="getApp"></a><a class="button second" href="/code/" data-site="requestCode"></a></p>
+        </div>
       </section>
 
       <section class="signals">
@@ -203,6 +211,8 @@
         <a href="/family/" data-site="tryGuardian"></a>
         <a href="/letter/" data-word="letter.title"></a>
         <a href="/story/" data-word="story.title"></a>
+        <a href="/app/" data-site="getApp"></a>
+        <a href="/code/" data-site="requestCode"></a>
         <a href="/how/">How it works</a>
         <a href="/admin/">Admin</a>
         <a href="https://github.com/atchyutbhallamudi/hangup" rel="noopener">GitHub</a>

@@ -11,6 +11,17 @@ h1 { font-size: 1.75rem; }
 #sign-in p:not(.notice) { color: var(--muted); }
 #desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .paper { align-content: start; gap: 0.6rem; }
+#asked { grid-column: 1 / -1; }
+#waiting form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.5rem; padding: 1rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#waiting form > p { flex: 1 1 14rem; }
+#waiting p:first-child { flex: 0 1 12rem; }
+#asked :is(small, .about) { display: block; color: var(--muted); font-size: 0.9375rem; }
+.about:empty { display: none; }
+#waiting div { display: grid; grid-template-columns: 6rem auto auto; gap: 0.25rem 0.6rem; align-items: end; margin-left: auto; }
+#waiting label { grid-column: 1 / -1; margin: 0; font-size: 0.875rem; font-weight: 500; }
+#waiting form button { margin: 0; }
+#answers li { padding: 0.7rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#none, #alerts-on { color: var(--muted); }
 label { margin-top: 0.5rem; }
 form button[type="submit"] { margin-top: 0.75rem; }
 #made { display: grid; gap: 0.6rem; margin-top: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }

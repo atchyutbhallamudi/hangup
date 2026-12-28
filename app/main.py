@@ -4,6 +4,7 @@ import asyncio
 import hmac
 import json
 import logging
+import mimetypes
 import secrets
 import time
 from contextlib import contextmanager
@@ -31,6 +32,8 @@ from sarvamai.core.api_error import ApiError
 from app.access import Usage, Visitor, make_code, read_code
 from app.backup import SecondOpinion
 from app.briefing import BriefingService, MockBriefingService
+from app.code_requests import AdminIn
+from app.code_requests import make_router as make_code_router
 from app.config import Settings, load_settings
 from app.family_voice import MESSAGES, FamilyVoiceService, MockFamilyVoiceService
 from app.guardian_api import Family, make_router
@@ -99,10 +102,6 @@ class ScriptIn(BaseModel):
 
 class WarningIn(BaseModel):
     language: Literal[*WARNINGS] = "hi-IN"
-
-
-class AdminIn(BaseModel):
-    password: str = Field(max_length=200)
 
 
 class CodeIn(AdminIn):
@@ -350,8 +349,13 @@ async def warning(_: AnyVisitor, family: Family, body: WarningIn) -> dict:
 
 
 app.include_router(make_router(guardians, visitor))
+app.include_router(make_code_router(guardians, lambda: settings.code_secret, check_admin))
 app.include_router(make_letter_router(lambda: ready(letters), visitor, count_clip))
 app.include_router(make_story_router(lambda: ready(stories), visitor, count_clip))
+
+
+# Without this, a server that does not know Android apps sends the download as text.
+mimetypes.add_type("application/vnd.android.package-archive", ".apk")
 
 
 class Pages(StaticFiles):

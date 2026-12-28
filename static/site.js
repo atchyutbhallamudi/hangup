@@ -141,7 +141,7 @@ async function tap() {
 
 // This runs before the button does its work, so "Start listening" still has a sound.
 const withSound = ({ target }) => {
-  if (target.closest("button, summary, .roles a")) tap().catch(() => {});
+  if (target.closest("button, .button, summary, .roles a")) tap().catch(() => {});
 };
 document.addEventListener("click", withSound, { capture: true });
 

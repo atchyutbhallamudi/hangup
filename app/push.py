@@ -40,7 +40,7 @@ class Push:
         point = self._key.public_key.public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
         self.public_key = b64urlencode(point)
 
-    async def send(self, subscription: str, message: dict) -> bool:
+    async def send(self, subscription: str, message: dict, seconds: int = SECONDS_TO_LIVE) -> bool:
         """Return False if this phone no longer accepts alerts."""
 
         def work() -> bool:
@@ -52,7 +52,7 @@ class Push:
                     json.dumps(message),
                     vapid_private_key=self._key,
                     vapid_claims={"sub": CONTACT},
-                    ttl=SECONDS_TO_LIVE,
+                    ttl=seconds,
                     headers={"Urgency": "high"},
                     timeout=10,
                     requests_session=session,

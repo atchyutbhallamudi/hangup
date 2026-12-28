@@ -1,4 +1,4 @@
-"""Who guards whom, and what guardians chose to add: a phone number and a warning in their voice.
+"""Who guards whom, what guardians chose to add, and who asked for an access code.
 
 This is all that is saved: never what was said in a call, and never a recording. The only sound is
 the finished warning from app/family_voice.py. It goes when the guardian deletes it or leaves.
@@ -8,6 +8,7 @@ import asyncio
 import threading
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 
 from psycopg import Connection
 from psycopg.rows import class_row
@@ -33,9 +34,20 @@ CREATE TABLE IF NOT EXISTS voices (
     language text NOT NULL,
     sound text NOT NULL
 );
+CREATE TABLE IF NOT EXISTS code_requests (
+    number int GENERATED ALWAYS AS IDENTITY (START WITH 101) PRIMARY KEY,
+    ticket text NOT NULL UNIQUE,
+    name text NOT NULL,
+    about text NOT NULL,
+    minutes int,
+    created timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS admin_alerts (push text PRIMARY KEY);
 """
 COLUMNS = "id, family, ward, name, language, key, invite, push, phone"
 VOICES = "FROM voices JOIN guardians ON guardians.id = voices.guardian"
+REQUEST = "number, ticket, name, about, minutes, created"
+KEEP_REQUESTS = timedelta(days=30)
 
 
 @dataclass(frozen=True)
@@ -61,12 +73,32 @@ class Voice:
     sound: str = ""  # base64 WAV. Empty in a list, because it is large.
 
 
+@dataclass(frozen=True)
+class CodeRequest:
+    """Someone who would like an access code."""
+
+    number: int
+    ticket: str  # fingerprint of a secret that only their browser knows
+    name: str
+    about: str  # who they are, in their own words
+    minutes: int | None  # a day. None means nobody has answered yet, and 0 means no.
+    created: datetime
+
+
+@dataclass(frozen=True)
+class Alert:
+    push: str  # where to send alerts for the admin, as JSON
+
+
 class MemoryStore:
     """For your own computer and for tests. It forgets everything when the server stops."""
 
     def __init__(self):
         self._people: dict[str, Guardian] = {}
         self._voices: dict[str, Voice] = {}
+        self._requests: list[CodeRequest] = []
+        self._admin: list[str] = []
+        self._number = 100
 
     async def add(self, guardian: Guardian) -> bool:
         if any(person.invite == guardian.invite for person in self._people.values()):
@@ -122,6 +154,43 @@ class MemoryStore:
                 guardian_id, "", "", "", "", f"removed-{guardian_id}", person.invite
             )
 
+    async def add_code_request(self, ticket: str, name: str, about: str, most: int) -> bool:
+        """False if so many people are waiting already."""
+        if sum(request.minutes is None for request in await self.code_requests()) >= most:
+            return False
+        self._number += 1
+        now = datetime.now(UTC)
+        self._requests.append(CodeRequest(self._number, ticket, name, about, None, now))
+        return True
+
+    async def code_request(self, ticket: str) -> CodeRequest | None:
+        return next((request for request in self._requests if request.ticket == ticket), None)
+
+    async def code_requests(self) -> list[CodeRequest]:
+        """The newest first. Old ones are deleted here."""
+        oldest = datetime.now(UTC) - KEEP_REQUESTS
+        self._requests = [request for request in self._requests if request.created > oldest]
+        return self._requests[::-1]
+
+    async def answer_code_request(self, number: int, minutes: int) -> None:
+        """Only the first answer counts, because the person may have the code already."""
+        self._requests = [
+            replace(request, minutes=minutes)
+            if request.number == number and request.minutes is None
+            else request
+            for request in self._requests
+        ]
+
+    async def add_admin_alert(self, push: str) -> None:
+        if push not in self._admin:
+            self._admin.append(push)
+
+    async def admin_alerts(self) -> list[str]:
+        return list(self._admin)
+
+    async def remove_admin_alert(self, push: str) -> None:
+        self._admin.remove(push)
+
 
 class PostgresStore:
     """The same, in a Postgres database. The table is made the first time it is needed."""
@@ -152,7 +221,7 @@ class PostgresStore:
                 self._ready = True
         return self._pool.connection()
 
-    async def _run[T](self, sql: str, *values: str, kind: type[T] = Guardian) -> list[T]:
+    async def _run[T](self, sql: str, *values, kind: type[T] = Guardian) -> list[T]:
         def work() -> list[T]:
             with (
                 self._connection() as connection,
@@ -253,3 +322,48 @@ class PostgresStore:
                     connection.execute("DELETE FROM voices WHERE guardian = %s", (guardian_id,))
 
         await asyncio.to_thread(work)
+
+    async def add_code_request(self, ticket: str, name: str, about: str, most: int) -> bool:
+        await self._forget_requests()
+        added = await self._run(
+            "INSERT INTO code_requests (ticket, name, about) SELECT %s, %s, %s "
+            "WHERE (SELECT count(*) FROM code_requests WHERE minutes IS NULL) < %s "
+            f"RETURNING {REQUEST}",
+            ticket,
+            name,
+            about,
+            most,
+            kind=CodeRequest,
+        )
+        return bool(added)
+
+    async def code_request(self, ticket: str) -> CodeRequest | None:
+        found = await self._run(
+            f"SELECT {REQUEST} FROM code_requests WHERE ticket = %s", ticket, kind=CodeRequest
+        )
+        return found[0] if found else None
+
+    async def code_requests(self) -> list[CodeRequest]:
+        await self._forget_requests()
+        return await self._run(
+            f"SELECT {REQUEST} FROM code_requests ORDER BY number DESC", kind=CodeRequest
+        )
+
+    async def _forget_requests(self) -> None:
+        await self._run("DELETE FROM code_requests WHERE created < now() - %s", KEEP_REQUESTS)
+
+    async def answer_code_request(self, number: int, minutes: int) -> None:
+        await self._run(
+            "UPDATE code_requests SET minutes = %s WHERE number = %s AND minutes IS NULL",
+            minutes,
+            number,
+        )
+
+    async def add_admin_alert(self, push: str) -> None:
+        await self._run("INSERT INTO admin_alerts VALUES (%s) ON CONFLICT DO NOTHING", push)
+
+    async def admin_alerts(self) -> list[str]:
+        return [alert.push for alert in await self._run("TABLE admin_alerts", kind=Alert)]
+
+    async def remove_admin_alert(self, push: str) -> None:
+        await self._run("DELETE FROM admin_alerts WHERE push = %s", push)
