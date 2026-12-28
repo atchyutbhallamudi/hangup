@@ -27,6 +27,7 @@ from app.access import CLIP_SECONDS
 from app.backup import SecondOpinion
 from app.briefing import BriefingService
 from app.config import load_settings
+from app.family_voice import as_wav
 from app.practice import VOICE
 from app.radar import pattern_questions
 from app.reliable import PROBLEMS, Reliable, Times
@@ -81,17 +82,7 @@ class NeverAnswers(DetectionService):
         await asyncio.sleep(3600)
 
 
-def as_wav(sound: bytes) -> bytes:
-    file = io.BytesIO()
-    with wave.open(file, "wb") as out:
-        out.setnchannels(1)
-        out.setsampwidth(2)
-        out.setframerate(RATE)
-        out.writeframes(sound)
-    return file.getvalue()
-
-
-async def make_call(client: AsyncSarvamAI) -> tuple[bytes, list[dict]]:
+async def make_call(client: AsyncSarvamAI, script=LINES) -> tuple[bytes, list[dict]]:
     """The sound of the call, and when each line is said."""
 
     async def say(speaker: str, text: str) -> bytes:
@@ -108,7 +99,7 @@ async def make_call(client: AsyncSarvamAI) -> tuple[bytes, list[dict]]:
 
     call, lines = b"", []
     for part, (_, text) in zip(
-        await asyncio.gather(*(say(*line) for line in LINES)), LINES, strict=True
+        await asyncio.gather(*(say(*line) for line in script)), script, strict=True
     ):
         start = len(call) / 2 / RATE
         call += part
@@ -141,7 +132,7 @@ async def run(clips: list[bytes], service, second) -> list[dict]:
         await asyncio.sleep(max(0.0, began + said - time.monotonic()))
         notes.clear()
         start = time.perf_counter()
-        text, _ = await detector.transcribe(as_wav(clip), "audio/wav", transcript)
+        text, _ = await detector.transcribe(as_wav(clip, RATE), "audio/wav", transcript)
         transcript = "\n".join(part for part in (transcript, text) if part)
         risk, checked_by = await detector.judge(transcript)
         steps.append(
@@ -226,7 +217,7 @@ async def main(place: str) -> None:
         "times": measure(usual, broken),
     }
     FOLDER.mkdir(exist_ok=True)
-    (FOLDER / "call.wav").write_bytes(as_wav(call))
+    (FOLDER / "call.wav").write_bytes(as_wav(call, RATE))
     text = json.dumps(recording, ensure_ascii=False, indent=1) + "\n"
     (FOLDER / "run.json").write_text(text, encoding="utf-8", newline="\n")
     for name, calls in {"usual": usual, "without Prism": broken}.items():

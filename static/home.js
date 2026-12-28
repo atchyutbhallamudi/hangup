@@ -1,6 +1,8 @@
-import { $, LANGUAGES, browserCode, languageMenu, newsSource, readJson, setText, showLanguage, showWords } from "/site.js";
+import { $, LANGUAGES, browserCode, languageMenu, newsSource, readJson, setList, setText, showLanguage, showWords } from "/site.js";
+import { isNew, renderTour, resumeTour, startTour } from "/tour.js";
 
 const LINE_MS = 3200; // how long each line of the practice call stays on screen
+const SCAMS_AT_FIRST = 6; // the others show after a press
 const CLIP_SECONDS = 8; // the app checks a call every 8 seconds, so each line moves the call's clock this much
 
 const [site, words, scams, call, reported] = await Promise.all([
@@ -16,17 +18,24 @@ let language = "en-IN";
 let said = 0; // how many lines of the practice call the caller has said
 let showing = 0; // changes when the call starts again, so the old one stops
 let voice = ""; // the language of the warning that is playing
+let allScams = false;
 
 const player = new Audio();
+const reel = $("reel");
+const slides = [...reel.children];
+const films = slides.map((slide) => slide.querySelector("video"));
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scamName = (id, english) => scams.names[id]?.[language] ?? english;
 
 function render() {
   showLanguage(language, site);
   showWords(language, scams);
   for (const element of document.querySelectorAll("[data-text]")) setText(element, words[language][element.dataset.text]);
+  for (const list of document.querySelectorAll("[data-advice]")) setList(list, words[language][list.dataset.advice]);
   renderCall();
   renderVoices();
   renderScams();
+  renderTour(site[language]);
 }
 
 function renderCall() {
@@ -56,8 +65,9 @@ function renderVoices() {
 }
 
 function renderScams() {
+  $("all").hidden = allScams || reported.length <= SCAMS_AT_FIRST;
   $("scams").replaceChildren(
-    ...reported.map((scam) => {
+    ...reported.slice(0, allScams ? undefined : SCAMS_AT_FIRST).map((scam) => {
       const item = document.createElement("li");
       const entry = document.createElement(scam.url ? "a" : "p");
       entry.append(scamName(scam.id, scam.name));
@@ -86,6 +96,7 @@ function speak(wanted) {
   player.pause();
   voice = voice === wanted ? "" : wanted;
   if (voice) {
+    pauseFilms();
     player.src = `/practice/${voice}.mp3`;
     player.play().catch(silence);
   }
@@ -100,6 +111,11 @@ function silence() {
 player.addEventListener("ended", silence);
 $("hear").addEventListener("click", () => speak(language));
 $("replay").addEventListener("click", playCall);
+$("all").addEventListener("click", () => {
+  allScams = true;
+  renderScams();
+  $("scams").children[SCAMS_AT_FIRST].querySelector("a")?.focus({ preventScroll: true });
+});
 
 const PLAY = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M8 5.5v13l10.5-6.5z" /><path class="stop" d="M7 7h10v10H7z" /></svg>';
 for (const [code, [name]] of Object.entries(LANGUAGES)) {
@@ -110,14 +126,90 @@ for (const [code, [name]] of Object.entries(LANGUAGES)) {
   $("voices").append(button);
 }
 
+/** Plays a video from this second on. The browser can refuse, and then its own play button is there. */
+function watch(film, from = film.currentTime) {
+  film.currentTime = from;
+  film.play().catch(() => {});
+}
+
+function pauseFilms(except) {
+  for (const film of films) if (film !== except) film.pause();
+}
+
+/** Scrolls the page so that the whole first video is on the screen. */
+function showFilms() {
+  slideTo(0);
+  films[0].scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center", inline: "nearest" });
+}
+
+/** The slide at the left edge. At the end of the row it is the last one, even when it did not get that far. */
+function slideNow() {
+  if (reel.scrollLeft >= reel.scrollWidth - reel.clientWidth - 2 && reel.scrollLeft > 2) return slides.length - 1;
+  const left = (slide) => Math.abs(slide.offsetLeft - slides[0].offsetLeft - reel.scrollLeft);
+  return slides.indexOf(slides.toSorted((a, b) => left(a) - left(b))[0]);
+}
+
+function slideTo(place) {
+  reel.scrollTo({ left: slides[place].offsetLeft - slides[0].offsetLeft, behavior: calm ? "auto" : "smooth" });
+}
+
+function renderReel() {
+  const place = slideNow();
+  $("before").disabled = place === 0;
+  $("after").disabled = place === slides.length - 1;
+  // On a small screen the slides are not equally high, so the row follows the one in view.
+  const small = matchMedia("(max-width: 47.99rem)").matches;
+  const { paddingTop, paddingBottom } = getComputedStyle(reel);
+  reel.style.height = small ? `${slides[place].offsetHeight + parseFloat(paddingTop) + parseFloat(paddingBottom)}px` : "";
+}
+
+function renderFilms() {
+  document.body.toggleAttribute("data-live", films.some((film) => !film.paused)); // no button sounds over the call
+  for (const [place, film] of films.entries()) {
+    if (!film.paused) slides[place].querySelector(".play").hidden = film.controls = true;
+    const steps = [...slides[place].querySelectorAll(".steps button")];
+    const now = film.currentTime > 0 && steps.findLast((step) => film.currentTime >= Number(step.value) - 0.05);
+    for (const step of steps) step.setAttribute("aria-current", step === now ? "step" : "false");
+  }
+}
+
+for (const [place, film] of films.entries()) {
+  // One large button until the video has started. Without this script, the browser's own controls stay.
+  const play = slides[place].querySelector(".play");
+  film.controls = play.hidden = false;
+  play.addEventListener("click", () => watch(film));
+  for (const step of slides[place].querySelectorAll(".steps button")) step.addEventListener("click", () => watch(film, Number(step.value)));
+  film.addEventListener("play", () => {
+    pauseFilms(film);
+    player.pause();
+    silence();
+  });
+  for (const change of ["play", "pause", "ended", "timeupdate", "seeked"]) film.addEventListener(change, renderFilms);
+}
+films[0].addEventListener("ended", resumeTour);
+
+$("see").addEventListener("click", (event) => {
+  event.preventDefault(); // the link shows the section, but the whole video must fit on the screen
+  showFilms();
+  watch(films[0], 0);
+});
+$("before").addEventListener("click", () => slideTo(slideNow() - 1));
+$("after").addEventListener("click", () => slideTo(slideNow() + 1));
+reel.addEventListener("scroll", renderReel, { passive: true });
+new ResizeObserver(renderReel).observe(slides[0]);
+new ResizeObserver(renderReel).observe(slides[1]);
+$("around").addEventListener("click", () => startTour());
+
 language = languageMenu((choice) => {
   language = choice;
   render();
 });
 render();
+if (location.hash === "#watch") showFilms(); // the words above it have only arrived now
+else if (isNew()) setTimeout(startTour, 700); // first a look at the page, then the arrows
 
 // Without motion, show how the call ends. Otherwise play it once, when it comes into view.
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (calm) {
   said = call.length;
   render();
 } else {

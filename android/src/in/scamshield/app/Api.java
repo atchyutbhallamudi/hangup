@@ -8,6 +8,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -15,6 +16,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Talks to the HangUp server, and keeps the app's settings. */
@@ -141,9 +144,26 @@ final class Api {
         post(context, "/api/calls/" + call + "/end", new JSONObject());
     }
 
-    /** Each has "id", "name" and "alerts". */
+    /** Each has "id", "name", "alerts" and "phone", which is empty if they did not give a number. */
     static JSONArray guardians(Context context) throws IOException, JSONException {
-        return send(open(context, "/api/guardians"), null).getJSONArray("guardians");
+        JSONArray found = send(open(context, "/api/guardians"), null).getJSONArray("guardians");
+        settings(context).edit().putString("guardians", found.toString()).apply();
+        return found;
+    }
+
+    /** The guardians that this phone can call, as it last knew them, so this also works without internet. */
+    static List<JSONObject> family(Context context) {
+        List<JSONObject> people = new ArrayList<>();
+        try {
+            JSONArray known = new JSONArray(settings(context).getString("guardians", "[]"));
+            for (int i = 0; i < known.length(); i++) {
+                JSONObject person = known.getJSONObject(i);
+                if (!person.optString("phone").isEmpty()) people.add(person);
+            }
+        } catch (JSONException error) {
+            return new ArrayList<>();
+        }
+        return people;
     }
 
     /** Has "link", and "qr" as rows of 1 (dark) and 0. */
@@ -155,6 +175,12 @@ final class Api {
         HttpURLConnection connection = open(context, "/api/guardians/" + id);
         connection.setRequestMethod("DELETE");
         send(connection, null);
+        // A saved warning may be in this person's voice. The next call gets a new one.
+        File[] warnings = context.getCacheDir().listFiles((folder, name) -> name.startsWith("warning-"));
+        if (warnings == null) return;
+        for (File warning : warnings) {
+            if (!warning.delete()) throw new IOException("could not delete the saved warning");
+        }
     }
 
     private static JSONObject post(Context context, String path, JSONObject body) throws IOException, JSONException {

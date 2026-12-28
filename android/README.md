@@ -24,6 +24,11 @@ or red, so tell them first. The main README explains the rules.
 
 It sends 8-second clips to `POST /api/analyze` and gets the voice from `POST /api/warning`. The wording comes from `static/strings.json`, in 11 languages.
 
+When a scam call has ended, a red card stays for two minutes with a button for each guardian who saved a phone number,
+such as "Call Asha". It opens the phone's dialer, so the app needs no permission to make calls. The app gets the
+guardians and the spoken warning at the start of every call. If that fails, it uses the last ones it had. This part is
+new in version 0.9, and we have not tried it on a phone yet.
+
 **Status:** early version. It caught scripted scams on real calls on two phones (Xiaomi with
 Android 14, Oppo with Android 16).
 

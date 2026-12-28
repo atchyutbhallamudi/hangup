@@ -32,6 +32,7 @@ from app.access import Usage, Visitor, make_code, read_code
 from app.backup import SecondOpinion
 from app.briefing import BriefingService, MockBriefingService
 from app.config import Settings, load_settings
+from app.family_voice import MESSAGES, FamilyVoiceService, MockFamilyVoiceService
 from app.guardian_api import Family, make_router
 from app.guardians import Guardians
 from app.letter import LetterService, MockLetterService
@@ -85,7 +86,8 @@ def start_guardians(settings: Settings) -> Guardians | None:
     secret = settings.code_secret or secrets.token_urlsafe(32)
     briefing = MockBriefingService() if settings.mock else BriefingService(settings.api_key)
     wording = json.loads((STATIC / "guardian" / "strings.json").read_text("utf-8"))
-    return Guardians(store, Push(secret), briefing, secret, wording)
+    voices = MockFamilyVoiceService() if settings.mock else FamilyVoiceService(settings.api_key)
+    return Guardians(store, Push(secret), briefing, secret, wording, voices)
 
 
 guardians = start_guardians(settings)
@@ -320,14 +322,31 @@ async def analyze_text(person: AnyVisitor, script: ScriptIn) -> dict:
     return {"risk": score_risk(await detector.detect_signals(script.text))}
 
 
+async def family_warning(family: str, language: str) -> dict | None:
+    """Whatever goes wrong here, the phone must still get the usual warning."""
+    if not (guardians and family):
+        return None
+    try:
+        found = await guardians.voice(family, language)
+    except Exception as error:
+        logger.error("Family voice: %s", type(error).__name__)
+        return None
+    if not found:
+        return None
+    return {"text": MESSAGES[language], "audio": found.sound, "name": found.name}
+
+
 @app.post("/api/warning")
-async def warning(_: AnyVisitor, body: WarningIn) -> dict:
+async def warning(_: AnyVisitor, family: Family, body: WarningIn) -> dict:
     """Return the warning text and its audio (base64 WAV, or null in mock mode).
 
+    With an X-Phone-Key header, a guardian of this phone may have recorded it in their own voice.
     A valid code is enough here, because a call can turn red on the day's last minute.
     """
-    audio = await ready(voice).speak(body.language)
-    return {"text": WARNINGS[body.language][1], "audio": audio}
+    service = ready(voice)
+    if own := await family_warning(family, body.language):
+        return own
+    return {"text": WARNINGS[body.language][1], "audio": await service.speak(body.language)}
 
 
 app.include_router(make_router(guardians, visitor))

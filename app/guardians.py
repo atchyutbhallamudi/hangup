@@ -10,11 +10,14 @@ import logging
 import secrets
 import time
 from base64 import urlsafe_b64decode, urlsafe_b64encode
+from collections import Counter
 from collections.abc import AsyncIterator, Coroutine
 from dataclasses import dataclass, field
 from hashlib import sha256
 
-from app.store import Guardian
+from app.access import today_in_india
+from app.family_voice import make_warning
+from app.store import Guardian, Voice
 
 MOST_GUARDIANS = 2
 INVITE_SECONDS = 60 * 60
@@ -28,6 +31,9 @@ MOST_HELPERS = 4  # for one call at the same time, so that one family cannot hol
 MOST_PAGES = 3  # open at the same time for one guardian. A newer one closes the oldest.
 PAGE_SECONDS = 60 * 60  # then the page must connect again, so its key is checked again
 MOST_HELPERS_IN_ALL = 12  # for all calls, so that guardians never slow down the scam check
+VOICES_A_DAY = 10  # recordings of one family, because each one costs credits
+VOICES_A_DAY_IN_ALL = 100  # because one access code can start several families
+VOICE_SECONDS = 3  # to look up a family's voice. After this, the usual voice speaks.
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -94,12 +100,14 @@ class Page:
 
 
 class Guardians:
-    def __init__(self, store, push, briefing, secret: str, wording: dict[str, dict]):
+    def __init__(self, store, push, briefing, secret: str, wording: dict[str, dict], voices=None):
         self.store = store
         self.push = push
         self._briefing = briefing
         self._secret = secret.encode()
         self._wording = wording
+        self._voices = voices  # makes a warning from a recording
+        self._recorded: Counter[tuple] = Counter()  # (day, family): recordings
         self._calls: dict[str, Call] = {}  # the latest call of each family
         self._pages: dict[str, list[Page]] = {}  # open guardian pages of each family
         self._joining = asyncio.Lock()
@@ -153,6 +161,26 @@ class Guardians:
             if page.person == guardian_id:
                 page.close()
         self._tell(family)
+
+    # A warning in a guardian's own voice
+
+    async def record(self, person: Guardian, clip: bytes, language: str) -> str:
+        """Make the warning from a recording, and keep only the warning. Return its sound."""
+        today = today_in_india()
+        for day, family in list(self._recorded):
+            if day != today:
+                del self._recorded[day, family]
+        of_family, in_all = self._recorded[today, person.family], self._recorded.total()
+        if of_family >= VOICES_A_DAY or in_all >= VOICES_A_DAY_IN_ALL:
+            raise Refused("voiceMany")
+        self._recorded[today, person.family] += 1
+        sound = await make_warning(self._voices, clip, language)
+        await self.store.set_voice(person, language, sound)
+        return sound
+
+    async def voice(self, family: str, language: str) -> Voice | None:
+        async with asyncio.timeout(VOICE_SECONDS):
+            return await self.store.family_voice(family, language)
 
     # During a call
 

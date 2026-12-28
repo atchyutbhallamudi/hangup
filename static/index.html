@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#11233b" data-fixed />
     <meta name="description" content="HangUp listens to a phone call on speaker and warns an older family member, in their own language, when it sounds like a scam." />
     <title>HangUp: a warning while the scammer is still talking</title>
     <meta property="og:type" content="website" />
@@ -22,6 +22,7 @@
     <link rel="apple-touch-icon" href="/guardian/icon-192.png" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/home.css" />
+    <link rel="stylesheet" href="/tour.css" />
     <script>
       // Someone who has set up one role goes straight to it. The brand links to #home, which shows this page.
       if (!location.hash) {
@@ -45,61 +46,120 @@
     </header>
 
     <main>
-      <div class="hero">
-        <section class="pitch">
+      <section class="hero">
+        <div class="pitch">
           <h1 data-site="title"></h1>
           <p class="lead" data-site="lead"></p>
-          <h2 id="choose" data-site="chooseTitle"></h2>
-          <nav class="roles" aria-labelledby="choose">
-            <a class="main lift" href="/call/">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.6 9.4 2l2 5-2.2 1.7a12.6 12.6 0 0 0 6.1 6.1L17 12.6l5 2-.6 2.8c-.3 1.7-1.8 2.9-3.5 2.8C10.3 19.7 4.3 13.7 3.8 6.1 3.7 4.4 4.9 2.9 6.6 2.6z" /></svg>
-              <span><strong data-site="personTitle"></strong><span data-site="personText"></span></span>
-              <svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-            </a>
-            <a class="lift" href="/guardian/">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.75" /><path d="M2 20c0-3.6 3.1-6 7-6s7 2.4 7 6M16 4.6a3.6 3.6 0 0 1 0 6.8M18.5 14.6c2.1.8 3.5 2.7 3.5 5.4" /></svg>
-              <span><strong data-site="guardianTitle"></strong><span data-site="guardianText"></span></span>
-              <svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-            </a>
+          <nav class="start" aria-label="Demo">
+            <a id="see" class="lift" href="#watch"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span><strong data-site="watch"></strong> <small data-site="storyTime"></small></span></a>
+            <a id="try" class="lift" href="/family/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 9 20H4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 4 4zM15 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 20 20h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15 4zM6 17h1M17 17h1" /></svg><span><strong data-site="tryGuardian"></strong> <small data-site="noCode"></small></span></a>
           </nav>
-          <!-- These words come from scams.json (data-word). -->
-          <nav class="tools" aria-label="HangUp">
-            <a class="lift" href="/letter/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8.5 13h7M8.5 16.5h5" /></svg><span data-word="letter.title"></span></a>
-            <a class="lift" href="/story/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg><span data-word="story.title"></span></a>
-          </nav>
-        </section>
+          <button id="around" type="button" class="link" data-site="showAround"></button>
+        </div>
 
-        <!-- The saved practice call. data-view is listening, low, medium or high. -->
-        <section class="demo">
-          <figure id="call" class="lift" data-view="listening">
-            <p class="caller"><span data-site="unknown"></span><span id="time">0:00</span></p>
-            <div class="verdict">
-              <p id="headline"></p>
-              <p id="detail"></p>
-            </div>
-            <div class="words">
-              <h3 data-text="transcriptTitle"></h3>
+        <!-- The saved practice call, on a phone. data-view is listening, low, medium or high. -->
+        <div class="stage">
+          <figure id="call" data-view="listening">
+            <p class="caller"><strong data-site="unknown"></strong><span id="time">0:00</span></p>
+            <div class="panel">
+              <div class="verdict">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.2 7.5 10 4.4-1.8 7.5-5.4 7.5-10V5.6z" /><path class="calm" d="M9 12h.01M12 12h.01M15 12h.01" /><path class="alert" d="M12 8v4.5M12 15.6v.1" /></svg>
+                <p id="headline"></p>
+                <p id="detail"></p>
+              </div>
+              <h2 data-text="transcriptTitle"></h2>
               <ol id="lines" lang="en"></ol>
-            </div>
-            <div class="found">
-              <h3 data-text="reasonsTitle"></h3>
+              <h2 data-text="reasonsTitle"></h2>
               <ul id="signs"></ul>
             </div>
+            <p class="keys" aria-hidden="true"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg></span><span class="on"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" /></svg></span><span class="end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 14.8c-.9-1.5-.6-3 .8-4 4.6-3.2 11.4-3.2 16 0 1.4 1 1.7 2.5.8 4l-.4.7-4.7-1.3-.2-2.6c-2.3-.7-4.7-.7-7 0l-.2 2.6-4.7 1.3z" /></svg></span></p>
           </figure>
           <div class="controls">
             <button id="hear" type="button" class="second"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" /></svg><span data-site="hear"></span></button>
             <button id="replay" type="button" class="link" data-site="replay"></button>
+            <p data-text="practiceNote"></p>
           </div>
-          <p class="note" data-text="practiceNote"></p>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      <!-- Two videos next to each other. Each step has the second where it starts. -->
+      <section id="watch" class="watch">
+        <div class="head">
+          <div>
+            <h2 id="watch-title" data-site="watch"></h2>
+            <p data-site="twoVideos"></p>
+          </div>
+          <button id="before" type="button" class="second"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 5.5 3.5 12l6.5 6.5" /></svg><span class="sr-only" data-site="back"></span></button>
+          <button id="after" type="button" class="second"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 5.5l6.5 6.5-6.5 6.5" /></svg><span class="sr-only" data-site="next"></span></button>
+        </div>
+        <div id="reel" role="group" aria-labelledby="watch-title" tabindex="0">
+          <article class="slide wide">
+            <div class="film">
+              <video id="story" src="/demo/story.mp4" poster="/demo/story.jpg" width="1280" height="720" preload="none" controls playsinline aria-labelledby="story-title"></video>
+              <button type="button" class="play" aria-labelledby="story-title" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg></button>
+            </div>
+            <div class="guide">
+              <h3><span id="story-title" data-site="storyTitle"></span> <small data-site="storyTime"></small></h3>
+              <p data-site="storyAbout"></p>
+              <ol class="steps">
+                <li><button type="button" value="3.3"><span data-site="phoneTap"></span></button></li>
+                <li><button type="button" value="7.4" class="low"><span data-site="stepListen"></span></button></li>
+                <li><button type="button" value="15.2" class="high"><span data-text="high"></span></button></li>
+                <li><button type="button" value="18.3"><span data-site="stepAlert"></span></button></li>
+              </ol>
+            </div>
+          </article>
+          <article class="slide tall">
+            <div class="film">
+              <video id="phone" src="/demo/phone.mp4" poster="/demo/phone.jpg" width="720" height="1280" preload="none" controls playsinline aria-labelledby="phone-title"></video>
+              <button type="button" class="play" aria-labelledby="phone-title" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg></button>
+            </div>
+            <div class="guide">
+              <h3><span id="phone-title" data-site="phoneTitle"></span> <small data-site="watchTime"></small></h3>
+              <p data-site="phoneAbout"></p>
+              <ol class="steps">
+                <li><button type="button" value="7.4"><span data-site="phoneTap"></span></button></li>
+                <li><button type="button" value="20.5" class="low"><span data-text="low"></span></button></li>
+                <li><button type="button" value="28.4" class="medium"><span data-text="medium"></span></button></li>
+                <li><button type="button" value="44.5" class="high"><span data-text="high"></span></button></li>
+              </ol>
+            </div>
+          </article>
+        </div>
+        <p class="then"><strong data-site="thenTry"></strong> <a class="lift" href="/family/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 9 20H4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 4 4zM15 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 20 20h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15 4zM6 17h1M17 17h1" /></svg><span data-site="tryGuardian"></span><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a></p>
+      </section>
+
+      <section class="use">
+        <h2 id="choose" data-site="chooseTitle"></h2>
+        <nav class="roles" aria-labelledby="choose">
+          <a class="lift" href="/call/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.6 9.4 2l2 5-2.2 1.7a12.6 12.6 0 0 0 6.1 6.1L17 12.6l5 2-.6 2.8c-.3 1.7-1.8 2.9-3.5 2.8C10.3 19.7 4.3 13.7 3.8 6.1 3.7 4.4 4.9 2.9 6.6 2.6z" /></svg><span><strong data-site="personTitle"></strong><span data-site="personText"></span></span><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>
+          <a class="lift" href="/guardian/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.75" /><path d="M2 20c0-3.6 3.1-6 7-6s7 2.4 7 6M16 4.6a3.6 3.6 0 0 1 0 6.8M18.5 14.6c2.1.8 3.5 2.7 3.5 5.4" /></svg><span><strong data-site="guardianTitle"></strong><span data-site="guardianText"></span></span><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>
+        </nav>
+        <nav class="tools" aria-label="HangUp">
+          <!-- These words come from scams.json (data-word). -->
+          <a class="lift" href="/letter/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8.5 13h7M8.5 16.5h5" /></svg><span><strong data-word="letter.title"></strong><span data-site="letterText"></span></span><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>
+          <a class="lift" href="/story/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg><span><strong data-word="story.title"></strong><span data-word="story.about"></span></span><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>
+        </nav>
+      </section>
 
       <section class="signals">
         <h2 data-site="seeTitle"></h2>
         <ul>
-          <li class="low lift"><h3 data-text="low"></h3><p data-site="blueText"></p></li>
-          <li class="medium lift"><h3 data-text="medium"></h3><p data-site="yellowText"></p></li>
-          <li class="high lift"><h3 data-text="high"></h3><p data-site="redText"></p></li>
+          <li class="low">
+            <div class="screen" aria-hidden="true"><div class="panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.2 7.5 10 4.4-1.8 7.5-5.4 7.5-10V5.6z" /><path class="calm" d="M9 12h.01M12 12h.01M15 12h.01" /><path class="alert" d="M12 8v4.5M12 15.6v.1" /></svg><p data-text="low"></p><p class="small" data-text="status"></p></div></div>
+            <h3 class="sr-only" data-text="low"></h3>
+            <p data-site="blueText"></p>
+          </li>
+          <li class="medium">
+            <div class="screen" aria-hidden="true"><div class="panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.2 7.5 10 4.4-1.8 7.5-5.4 7.5-10V5.6z" /><path class="calm" d="M9 12h.01M12 12h.01M15 12h.01" /><path class="alert" d="M12 8v4.5M12 15.6v.1" /></svg><p data-text="medium"></p><ul data-advice="mediumAdvice"></ul></div></div>
+            <h3 class="sr-only" data-text="medium"></h3>
+            <p data-site="yellowText"></p>
+          </li>
+          <li class="high">
+            <div class="screen" aria-hidden="true"><div class="panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.2 7.5 10 4.4-1.8 7.5-5.4 7.5-10V5.6z" /><path class="calm" d="M9 12h.01M12 12h.01M15 12h.01" /><path class="alert" d="M12 8v4.5M12 15.6v.1" /></svg><p data-text="high"></p><ul data-advice="highAdvice"></ul></div></div>
+            <h3 class="sr-only" data-text="high"></h3>
+            <p data-site="redText"></p>
+          </li>
         </ul>
       </section>
 
@@ -127,7 +187,10 @@
           <h2 data-site="scamsTitle"></h2>
           <p data-site="scamsAbout"></p>
         </div>
-        <ul id="scams"></ul>
+        <div>
+          <ul id="scams"></ul>
+          <button id="all" type="button" class="second" aria-controls="scams" data-site="showAll"></button>
+        </div>
       </section>
     </main>
 
@@ -137,6 +200,7 @@
       <nav lang="en">
         <a href="/call/" data-site="personRole"></a>
         <a href="/guardian/" data-site="guardianRole"></a>
+        <a href="/family/" data-site="tryGuardian"></a>
         <a href="/letter/" data-word="letter.title"></a>
         <a href="/story/" data-word="story.title"></a>
         <a href="/how/">How it works</a>
@@ -144,6 +208,21 @@
         <a href="https://github.com/atchyutbhallamudi/hangup" rel="noopener">GitHub</a>
       </nav>
     </footer>
+    <!-- The tour for a first visit. tour.js moves it from one thing to the next. -->
+    <div id="tour" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text" hidden>
+      <div class="spot"></div>
+      <svg class="pointer" aria-hidden="true"><path class="line" /><path class="tip" /></svg>
+      <div class="note" tabindex="-1">
+        <h2 id="tour-title"></h2>
+        <p id="tour-text"></p>
+        <div>
+          <span id="tour-count"></span>
+          <button id="tour-skip" type="button" class="link" data-site="skipTour"></button>
+          <button id="tour-back" type="button" class="second" data-site="back"></button>
+          <button id="tour-next" type="button"></button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/home.js"></script>
   </body>
 </html>

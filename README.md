@@ -5,10 +5,19 @@
 HangUp listens to a phone call on speaker. When the call sounds like a scam, it warns an older family member in
 their own language, and brings their family into the call while it is still going on.
 
-**Try it:** open https://hangup.onrender.com. A made-up scam call plays on the home page, and you can hear
-the warning in 11 languages. The pages for [a letter](https://hangup.onrender.com/letter/) and
-[a complaint](https://hangup.onrender.com/story/) have a button "See an example". None of this needs an access code.
-The first visit can take a minute to load, because the free server sleeps when nobody uses it.
+**Watch two short videos, one of them on a real phone:** https://hangup.onrender.com/#watch
+
+**Then try it yourself, without a code or a second phone:** https://hangup.onrender.com/family/
+
+[![Two phones during a call. Amma's phone says: Be careful. Your phone shows what the caller says and asks: Is it safe? It is a scam, or it looks fine.](docs/images/family.png)](https://hangup.onrender.com/family/)
+
+You are Asha. A stranger tells your mother that you had an accident and need money. Read the call while it goes on,
+and decide. The answers come from a real run of Sarvam's models on a made-up Hindi call.
+
+The [home page](https://hangup.onrender.com) plays another made-up scam call, with the warning in 11 languages. The
+pages for [a letter](https://hangup.onrender.com/letter/) and [a complaint](https://hangup.onrender.com/story/) have a
+button "See an example". None of this needs a code either. The first visit can take a minute to load, because the free
+server sleeps when nobody uses it.
 
 | Amma's phone | Her son's phone, during the call | The same warning in Hindi |
 |---|---|---|
@@ -24,6 +33,8 @@ A parent links one or two guardians beforehand, and then:
 
 - **When the app is sure**, it tells the parent to hang up, and alerts the guardians.
 - **When it is not sure**, a guardian reads the call live in their own language, and decides if it is a scam.
+- **The warning can speak in a guardian's own voice**, because a parent trusts their child more than a machine.
+- **After a scam call**, one tap calls the guardian.
 
 It is our answer to the New Year resolution **Call Family More**, for the Sarvam Year-End Hackathon.
 
@@ -61,6 +72,7 @@ A letter without warning signs is never called genuine, and an error never looks
 7. It also alerts the person's **guardians**. **Sarvam 105B** sums up the call for them, and **Mayura**
    (`mayura:v1`) puts every new line into their language. See [Guardians](#guardians).
 8. If the call matches a known scam, the screen shows its name and the news report behind it.
+9. **Instant Voice Cloning** makes the warning in a guardian's own voice, if they recorded a few sentences.
 
 For a letter, **Document AI** reads the page, Prism looks for the signs of a scam, and 105B says in simple words
 what the letter wants. For a complaint, **Dictate** writes down the story, Prism finds out what was lost, 105B
@@ -99,6 +111,7 @@ The backups are weaker than Prism, so they can turn the screen yellow and ask th
 | Address | For | Look |
 |---|---|---|
 | `/` | Everyone. It plays the practice call and asks how you will use HangUp | |
+| `/family/` | Everyone. You are the guardian in a made-up call, and see both phones | Like the real pages |
 | `/how/` | Anyone who wants to see how a call is checked, step by step, with real times. In English only | |
 | `/call/` | The person who gets the calls | Neutral, then blue, yellow or red with the call |
 | `/guardian/` | A family member who helps to decide. The QR code opens this page | Neutral, then yellow or red with the call |
@@ -168,7 +181,8 @@ The server keeps no list of codes. Each code carries its own name, minutes and s
 
 To make the practice call again after changing its lines, the questions or a warning message, run
 `.venv\Scripts\python -m app.practice`. To make the example letter and the example story again, run
-`.venv\Scripts\python -m app.examples`. Both use a few credits. To record the run on the `/how/` page again,
+`.venv\Scripts\python -m app.examples`. For the call on the `/family/` page, run
+`.venv\Scripts\python -m app.family_call`. All three use a few credits. To record the run on the `/how/` page again,
 run `.venv\Scripts\python -m app.recording "a laptop in India"`, with the place where you are.
 
 ## Guardians
@@ -197,6 +211,36 @@ The rules behind it:
   server and the page on the same computer, a new English line was on the page after about 15 milliseconds. Over
   the internet it takes longer, and other languages first wait for the translation. If a network blocks this, the
   page asks every 2 to 5 seconds instead.
+
+### In your own voice
+
+A guardian can record the warning on their page. They read a few sentences aloud, choose the parent's language, and
+hear the result. The parent's phone then plays it when a call turns red, in Hindi for example, even if the guardian
+read the sentences in English.
+
+A copied voice is also what some scammers use, so there are strict rules:
+
+- **The sentences contain the consent:** "This is my own voice. I agree that HangUp may use it to warn my family".
+  Saaras writes down what was said, and Prism checks that the person agreed. Otherwise no voice is copied. In our
+  test with computer voices, recordings with consent scored 0.90 or more, 0.71 or more when read very slowly, and
+  eight without it 0.18 or less. The limit is 0.6. This cannot prove whose voice it is.
+- **The voice can only say one fixed message**, which is in [app/family_voice.py](app/family_voice.py). Nobody can
+  type another text.
+- **The recording is not kept.** The database holds the finished warning until the guardian deletes it, records it
+  again or stops being a guardian. Only the phones of the same family can get it.
+- A family can make 10 recordings a day, and all families together 100. Only someone with an access code can start a
+  family. A guardian can still record after that code is switched off.
+- If anything goes wrong, the phone plays the usual voice.
+
+We tested this with computer voices only. In all 11 languages, Saaras understood the finished warnings as well as the
+usual ones. Nobody has checked yet how much a real person's copy sounds like them.
+
+### One tap to call
+
+A guardian can also save their phone number. After a call turns red, the web page shows a button such as "Call Asha".
+The Android app shows it when the call has ended. The button opens the phone's dialer, and the person starts the call.
+
+### iPhone and database
 
 On an iPhone, alerts only work after the page is added to the Home Screen. We have not tested an iPhone.
 
@@ -246,7 +290,8 @@ the clip, the server answers `502`. The `Server-Timing` header holds the millise
 `GET /api/timings` has the times since the server started, as numbers only.
 
 `level` is `low`, `medium` or `high`. `POST /api/analyze-text` takes `{"text": "..."}` and returns only
-`risk`. `POST /api/warning` takes `{"language": "hi-IN"}` and returns `text` and `audio`.
+`risk`. `POST /api/warning` takes `{"language": "hi-IN"}` and returns `text` and `audio`. With an `X-Phone-Key` header
+(see below), it returns the warning in a guardian's voice if there is one in that language, and the guardian's `name`.
 
 `match` is the scam that the call looks like: `id`, English `name`, `publisher`, `date` and `url`. The last
 three are `null` if the scam has no news report. Below `high` it is only a guess, so the screens say "It
@@ -277,7 +322,10 @@ counts as one clip. [docs/letters.md](docs/letters.md) and [docs/stories.md](doc
 - When a call turns yellow or red, linked guardians can read a summary and what is said from then on. The
   server keeps this in memory only and wipes it when the call ends.
 - The database holds the names people typed, the guardian's language, where to send their alerts, and
-  fingerprints of the secret keys. It holds nothing about calls.
+  fingerprints of the secret keys. If a guardian adds them, it also holds their phone number and the warning in their
+  voice. It holds nothing about calls.
+- A guardian's recording goes to Sarvam AI, which copies the voice for that one request. This app does not keep the
+  recording, and does not save the voice in Sarvam's voice library.
 - Test with scripted calls. Do not record real people without their consent.
 - Phones generally do not let apps listen to calls, so the call must be on speaker near the device.
 - It can miss scams and raise false alarms. It is an aid, not a guarantee.

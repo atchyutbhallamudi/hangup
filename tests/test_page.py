@@ -4,6 +4,8 @@ import wave
 from pathlib import Path
 
 from app.examples import STORY_LANGUAGE
+from app.family_call import FEWEST_YELLOW, until_red
+from app.family_call import LINES as FAMILY_LINES
 from app.letter import QUESTIONS as LETTER_QUESTIONS
 from app.letter import WORDS as LETTER_WORDS
 from app.letter import score_letter, spoken_warning
@@ -26,6 +28,7 @@ STATIC = Path(__file__).parent.parent / "static"
 STRINGS = json.loads((STATIC / "strings.json").read_text(encoding="utf-8"))
 ENGLISH = STRINGS["en-IN"]
 GUARDIAN = json.loads((STATIC / "guardian" / "strings.json").read_text(encoding="utf-8"))
+FAMILY = json.loads((STATIC / "family" / "strings.json").read_text(encoding="utf-8"))
 SITE = json.loads((STATIC / "site.json").read_text(encoding="utf-8"))
 SCAMS = json.loads((STATIC / "scams.json").read_text(encoding="utf-8"))
 SCREENS = {"letter": LETTER_WORDS, "story": STORY_WORDS}
@@ -46,6 +49,7 @@ def test_pages_only_use_wording_that_exists():
         "index.html": ENGLISH,
         "call/index.html": ENGLISH,
         "guardian/index.html": GUARDIAN["en-IN"],
+        "family/index.html": FAMILY["en-IN"],
         "letter/index.html": ENGLISH,
         "story/index.html": ENGLISH,
         "how/index.html": {},
@@ -101,7 +105,7 @@ def test_people_see_the_privacy_line_and_1930_first():
 def test_every_page_chooses_its_colours_before_it_is_drawn():
     """Without this, a dark page would flash white, or stay white."""
     pages = list(STATIC.rglob("*.html"))
-    assert len(pages) == 8
+    assert len(pages) == 9
     for page in pages:
         head = page.read_text(encoding="utf-8").split("</head>")[0]
         script = head.index("/theme.js")
@@ -178,6 +182,77 @@ def test_the_recorded_run_is_up_to_date():
                 assert step["risk"]["level"] != "high", name
 
 
+def test_the_steps_of_the_demo_videos_are_in_order():
+    """If a video changes, look up in which second each step starts."""
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    for name, seconds in {"story": 25, "phone": 59}.items():
+        slide = page.split(f'<video id="{name}"')[1].split("</article>")[0]
+        steps = [
+            float(second)
+            for second in re.findall(r'<li><button type="button" value="([\d.]+)"', slide)
+        ]
+        assert len(steps) == 4 and steps == sorted(steps) and steps[-1] < seconds, name
+        video = STATIC / "demo" / f"{name}.mp4"
+        assert video.stat().st_size < 8_000_000, name  # people watch it on mobile data
+        assert video.read_bytes()[:4096].count(b"moov") == 1, (
+            name
+        )  # so it plays before it is loaded
+
+
+def test_the_tour_has_its_words_and_things_to_point_at():
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    steps = re.findall(
+        r'^  \["([#.])(\w+)", "(\w+)"\],$', (STATIC / "tour.js").read_text(encoding="utf-8"), re.M
+    )
+    assert len(steps) == 5
+    for kind, name, words in steps:
+        assert re.search(rf'id="{name}"' if kind == "#" else rf'class="[^"]*\b{name}\b', page), name
+        assert {words, f"{words}Text"} <= SITE["en-IN"].keys()
+    assert {"next", "back", "done"} <= SITE["en-IN"].keys()
+
+
+def test_the_call_for_visitors_is_up_to_date():
+    """If this fails, run: python -m app.family_call"""
+    folder = STATIC / "family"
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    assert [line["text"] for line in run["lines"]] == [text for _, text in FAMILY_LINES]
+    assert {line["who"] for line in run["lines"]} == {"caller", "mother"}
+    steps = run["steps"]
+    assert until_red(steps) == steps and steps[run["asked"]]["risk"]["level"] == "medium"
+    for step in steps:  # with today's weights and limits it would look the same
+        again = score_risk(step["risk"]["signals"])["score"]
+        assert again <= step["risk"]["score"] + 0.002  # the saved signs are rounded
+        assert (
+            step["risk"]["level"]
+            == ("low", "medium", "high")[
+                (step["risk"]["score"] >= MEDIUM) + (step["risk"]["score"] >= HIGH)
+            ]
+        )
+        assert set(step["risk"]["reasons"]) <= ENGLISH["reasons"].keys()
+    assert all(step["risk"]["ask"]["id"] in SCAMS["questions"] for step in steps[run["asked"] : -1])
+    assert run["guardian"].keys() == STRINGS.keys()
+    for language, given in run["guardian"].items():
+        assert given["summary"] and len(given["lines"]) == len(steps) - run["asked"], language
+    assert {file.stem for file in folder.glob("*.mp3")} == STRINGS.keys() | {"asha"}
+    with wave.open(str(folder / "call.wav")) as sound:
+        assert round(sound.getnframes() / sound.getframerate(), 2) == run["seconds"]
+
+
+def test_a_visitor_gets_time_to_decide():
+    def call(*levels):
+        return [{"risk": {"level": level}} for level in levels]
+
+    yellow = ["medium"] * FEWEST_YELLOW
+    assert until_red(call("low", *yellow, "high", "high")) == call("low", *yellow, "high")
+    for levels in (
+        ["low", *yellow],  # never red
+        [*yellow, "high"],  # never calm
+        ["low", *yellow[1:], "high"],
+        ["low", *yellow, "low", "high"],
+    ):
+        assert until_red(call(*levels)) is None, levels
+
+
 def test_the_how_page_knows_every_sign_and_the_real_time_limits():
     script = (STATIC / "how" / "how.js").read_text(encoding="utf-8")
     page = (STATIC / "how" / "index.html").read_text(encoding="utf-8")
@@ -205,7 +280,7 @@ def test_every_language_has_all_the_wording():
 
 def test_the_other_pages_have_all_the_wording():
     """A missing sentence for guardians would silently stop an alert."""
-    for wording in (GUARDIAN, SITE):
+    for wording in (GUARDIAN, FAMILY, SITE):
         assert wording.keys() == STRINGS.keys()
         for language, words in wording.items():
             assert words.keys() == wording["en-IN"].keys(), language
@@ -213,7 +288,7 @@ def test_the_other_pages_have_all_the_wording():
 
 
 def test_names_stay_in_every_translation():
-    for wording in (STRINGS, GUARDIAN, SITE):
+    for wording in (STRINGS, GUARDIAN, FAMILY, SITE):
         for language, words in wording.items():
             for key, english in wording["en-IN"].items():
                 if isinstance(english, str):

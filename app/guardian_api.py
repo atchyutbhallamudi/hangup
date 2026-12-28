@@ -1,14 +1,16 @@
 """Web addresses for the protected person's phone and for the guardian page."""
 
+import re
 from collections.abc import AsyncIterator, Callable
 from typing import Annotated, Literal
 
 import segno
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.briefing import LANGUAGES
+from app.family_voice import MAX_CLIP_BYTES, Unusable
 from app.guardians import INVITE_SECONDS, Guardians, Refused, fingerprint
 from app.push import is_push_service
 from app.store import Guardian
@@ -43,9 +45,19 @@ class AlertsIn(BaseModel):
     subscription: Subscription | None = None  # None switches alerts off
 
 
+class PhoneIn(BaseModel):
+    phone: str = Field(max_length=30)  # empty deletes it
+
+
 class DecisionIn(BaseModel):
     call: CallId
     scam: bool
+
+
+def read_phone(typed: str) -> str | None:
+    """Only the digits, and a plus in front if there was one. None if it is not a phone number."""
+    phone = re.sub(r"[\s().-]", "", typed)
+    return phone if re.fullmatch(r"(\+?[0-9]{8,15})?", phone, re.ASCII) else None
 
 
 def family_of(x_phone_key: Annotated[str, Header(max_length=100)] = "") -> str:
@@ -100,7 +112,19 @@ def make_router(guardians: Guardians | None, visitor: Callable) -> APIRouter:
     @router.get("/api/guardians")
     async def linked(on: On, family: Phone) -> dict:
         people = await on.store.family(family)
-        return {"guardians": [{"id": p.id, "name": p.name, "alerts": bool(p.push)} for p in people]}
+        voices = {voice.guardian: voice.language for voice in await on.store.voices(family)}
+        return {
+            "guardians": [
+                {
+                    "id": person.id,
+                    "name": person.name,
+                    "alerts": bool(person.push),
+                    "phone": person.phone,
+                    "voice": voices.get(person.id, ""),
+                }
+                for person in people
+            ]
+        }
 
     @router.delete("/api/guardians/{guardian_id}")
     async def unlink(on: On, family: Phone, guardian_id: str) -> dict:
@@ -133,6 +157,7 @@ def make_router(guardians: Guardians | None, visitor: Callable) -> APIRouter:
             "ward": person.ward,
             "alerts": bool(person.push),
             "push_key": on.push.public_key,
+            "phone": person.phone,
             "call": await on.read(person, language),
         }
 
@@ -154,6 +179,41 @@ def make_router(guardians: Guardians | None, visitor: Callable) -> APIRouter:
             push = body.subscription.model_dump_json()
         await on.store.set_alerts(person, push, body.language)
         return {"alerts": bool(push)}
+
+    @router.put("/api/guardian/phone")
+    async def phone_number(on: On, person: Person, body: PhoneIn) -> dict:
+        """The number that the protected phone calls after a scam call."""
+        number = read_phone(body.phone)
+        if number is None:
+            raise HTTPException(422, "numberWrong")
+        await on.store.set_phone(person, number)
+        return {"phone": number}
+
+    @router.get("/api/guardian/voice")
+    async def own_voice(on: On, person: Person) -> dict:
+        voice = await on.store.voice(person)
+        return {"language": voice.language, "audio": voice.sound} if voice else {"language": ""}
+
+    @router.post("/api/guardian/voice")
+    async def record(
+        on: On,
+        person: Person,
+        file: Annotated[UploadFile, File()],
+        language: Annotated[Language, Form()],
+    ) -> dict:
+        """Turn a recording of the guardian (WAV) into the warning. The recording is not kept."""
+        clip = await file.read(MAX_CLIP_BYTES + 1)
+        try:
+            return {"language": language, "audio": await on.record(person, clip, language)}
+        except Unusable as reason:
+            raise HTTPException(422, str(reason)) from reason
+        except Refused as reason:
+            raise HTTPException(429, str(reason)) from reason
+
+    @router.delete("/api/guardian/voice")
+    async def forget_voice(on: On, person: Person) -> dict:
+        await on.store.set_voice(person, "", "")
+        return {}
 
     @router.post("/api/guardian/test")
     async def test_alert(on: On, person: Person) -> dict:

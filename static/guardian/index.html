@@ -108,6 +108,38 @@
         <button id="alerts-test" type="button" class="second" data-text="testButton"></button>
         <p id="alerts-note" role="status"></p>
       </section>
+
+      <section id="number" class="paper" hidden>
+        <h2 id="number-title"></h2>
+        <p id="number-about"></p>
+        <form id="number-form">
+          <label for="phone" data-text="numberLabel"></label>
+          <div class="row">
+            <input id="phone" type="tel" maxlength="30" autocomplete="tel" />
+            <button type="submit" class="second" data-site="save"></button>
+          </div>
+        </form>
+        <p id="number-note" role="status"></p>
+      </section>
+
+      <!-- data-step is idle, recording, making or ready. -->
+      <section id="voice" class="paper" data-step="idle" hidden>
+        <h2 id="voice-title"></h2>
+        <p id="voice-about"></p>
+        <blockquote id="voice-text" data-text="voiceText"></blockquote>
+        <div id="voice-choice">
+          <label for="voice-language" data-text="voiceLanguage"></label>
+          <select id="voice-language"></select>
+        </div>
+        <p id="voice-note" role="status"></p>
+        <div class="row">
+          <button id="voice-record" type="button"></button>
+          <button id="voice-hear" type="button" data-text="voiceHear"></button>
+          <button id="voice-again" type="button" class="second" data-text="voiceAgain"></button>
+          <button id="voice-delete" type="button" class="link" data-text="voiceDelete"></button>
+        </div>
+        <p id="voice-kept" class="small" data-text="voiceKept"></p>
+      </section>
       <button id="leave" class="link" type="button" data-text="leave" hidden></button>
     </main>
     <script type="module" src="guardian.js"></script>

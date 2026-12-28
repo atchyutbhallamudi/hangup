@@ -22,10 +22,11 @@ from requests import TooManyRedirects
 from app import guardians as rules
 from app import main, push, reliable
 from app.briefing import MockBriefingService
+from app.family_voice import MESSAGES, MockFamilyVoiceService, as_wav
 from app.guardian_api import make_router
 from app.guardians import Guardians, Refused, fingerprint
 from app.push import Push, is_push_service
-from app.store import COLUMNS, Guardian, MemoryStore, PostgresStore
+from app.store import COLUMNS, Guardian, MemoryStore, PostgresStore, Voice
 
 SECRET = "a-test-secret-that-is-long-enough-0001"
 PHONE = {"X-Phone-Key": "p" * 64}
@@ -60,11 +61,17 @@ class FakePush:
 def server(monkeypatch):
     """The real app with an empty store, fake alerts, and one event loop for the whole test."""
     service = Guardians(
-        MemoryStore(), FakePush(), MockBriefingService(), SECRET, main.guardians._wording
+        MemoryStore(),
+        FakePush(),
+        MockBriefingService(),
+        SECRET,
+        main.guardians._wording,
+        MockFamilyVoiceService(),
     )
     api = FastAPI()
     api.include_router(make_router(service, main.visitor))
     api.add_api_route("/api/analyze", main.analyze, methods=["POST"])
+    api.add_api_route("/api/warning", main.warning, methods=["POST"])
     monkeypatch.setattr(main, "guardians", service)
     with TestClient(api) as client:
         yield SimpleNamespace(client=client, service=service, push=service.push)
@@ -121,7 +128,8 @@ def decide(client, key, scam, call=CALL):
 def test_a_guardian_joins_with_an_invitation(server):
     key = join(server.client)
     page = server.client.get("/api/guardian", headers=key).json()
-    assert page == {"ward": "Amma", "alerts": True, "push_key": "public", "call": None}
+    nothing = {"phone": "", "call": None}
+    assert page == {"ward": "Amma", "alerts": True, "push_key": "public", **nothing}
     [person] = server.client.get("/api/guardians", headers=PHONE).json()["guardians"]
     assert (person["name"], person["alerts"]) == ("Ravi", True)
     assert server.client.get("/api/guardians", headers=OTHER_PHONE).json() == {"guardians": []}
@@ -438,7 +446,7 @@ def test_old_news_about_a_guardian_changes_nothing():
         await store.remove("family", "1")
         await store.set_alerts(old, "new phone", "te-IN")  # was already on its way
         assert await store.by_key("key") is None and await store.family("family") == []
-        assert "phone" not in repr(store._people)
+        assert "new phone" not in repr(store._people)
 
     asyncio.run(use())
 
@@ -748,6 +756,138 @@ def test_the_news_says_when_to_look_and_nothing_else(server, monkeypatch):
     assert server.client.get("/api/guardian/news").status_code == 401
 
 
+# A guardian's phone number, and the warning in their own voice
+
+RECORDING = as_wav(bytes(9 * 16_000 * 2), 16_000)
+
+
+def record(client, key, language="hi-IN", clip=RECORDING):
+    files = {"file": ("voice.wav", clip, "audio/wav")}
+    data = {"language": language}
+    return client.post("/api/guardian/voice", files=files, data=data, headers=key)
+
+
+def spoken(client, language="hi-IN", phone=PHONE):
+    return client.post("/api/warning", json={"language": language}, headers=phone).json()
+
+
+def test_the_phone_learns_whom_to_call(server):
+    key = join(server.client)
+
+    def save(number):
+        return server.client.put("/api/guardian/phone", json={"phone": number}, headers=key)
+
+    def shown():
+        [person] = server.client.get("/api/guardians", headers=PHONE).json()["guardians"]
+        return person["phone"]
+
+    assert shown() == ""
+    assert save("+91 98765-43210").json() == {"phone": "+919876543210"}
+    assert shown() == "+919876543210"
+    assert server.client.get("/api/guardian", headers=key).json()["phone"] == "+919876543210"
+    for wrong in ("hello", "12345", "98765 43210 ext 5", "tel:9876543210", "*#06#", "९८७६५४३२१०"):
+        refused = save(wrong)
+        assert (refused.status_code, refused.json()["detail"]) == (422, "numberWrong"), wrong
+    assert shown() == "+919876543210"
+    assert save("").json() == {"phone": ""} and shown() == ""
+
+
+def test_the_warning_speaks_in_the_guardians_voice(server):
+    client = server.client
+    key = join(client)
+    usual = spoken(client)
+    assert "name" not in usual
+    made = record(client, key).json()
+    assert made["language"] == "hi-IN" and made["audio"]
+    assert client.get("/api/guardian/voice", headers=key).json() == made
+    own = {"text": MESSAGES["hi-IN"], "audio": made["audio"], "name": "Ravi"}
+    assert spoken(client) == own
+    [person] = client.get("/api/guardians", headers=PHONE).json()["guardians"]
+    assert person["voice"] == "hi-IN" and made["audio"] not in str(person)
+    # Another language, another family and a phone without a key get the usual voice.
+    assert "name" not in spoken(client, "te-IN")
+    assert spoken(client, phone=OTHER_PHONE) == usual == spoken(client, phone={})
+
+
+def test_a_new_recording_replaces_the_old_one(server):
+    client = server.client
+    key = join(client)
+    record(client, key, "hi-IN")
+    record(client, key, "te-IN")
+    assert "name" not in spoken(client, "hi-IN") and spoken(client, "te-IN")["name"] == "Ravi"
+
+
+def test_a_deleted_voice_is_gone_at_once(server):
+    client = server.client
+    for goodbye in (
+        lambda key: client.delete("/api/guardian", headers=key),
+        lambda key: remove(server, "Ravi"),
+        lambda key: client.delete("/api/guardian/voice", headers=key),
+    ):
+        key = join(client)
+        record(client, key)
+        assert spoken(client)["name"] == "Ravi"
+        goodbye(key)
+        assert "name" not in spoken(client)
+        assert server.service.store._voices == {}
+
+
+def test_only_a_guardian_can_record(server):
+    assert record(server.client, {}).status_code == 401
+    assert record(server.client, PHONE).status_code == 401
+    assert server.service.store._voices == {}
+
+
+def test_a_bad_recording_says_why(server, monkeypatch):
+    client = server.client
+    key = join(client)
+    refused = record(client, key, clip=b"not a sound")
+    assert (refused.status_code, refused.json()["detail"]) == (422, "voiceShort")
+
+    async def refuses(_):
+        return 0.1
+
+    monkeypatch.setattr(server.service._voices, "agrees", refuses)
+    refused = record(client, key)
+    assert (refused.status_code, refused.json()["detail"]) == (422, "voiceDisagree")
+    assert server.service.store._voices == {}
+
+
+def test_a_family_cannot_record_all_day(server, monkeypatch):
+    client = server.client
+    ravi, priya = join(client, "Ravi"), join(client, "Priya")
+    monkeypatch.setattr(rules, "VOICES_A_DAY", 2)
+    assert record(client, ravi).status_code == record(client, priya).status_code == 200
+    refused = record(client, ravi)
+    assert (refused.status_code, refused.json()["detail"]) == (429, "voiceMany")
+    other = join(client, phone=OTHER_PHONE)
+    assert record(client, other).status_code == 200
+    monkeypatch.setattr(rules, "today_in_india", lambda: "tomorrow")
+    assert record(client, ravi).status_code == 200
+    assert len(server.service._recorded) == 1  # yesterday is forgotten
+
+
+def test_many_families_cannot_record_all_day(server, monkeypatch):
+    client = server.client
+    ravi, other = join(client, "Ravi"), join(client, phone=OTHER_PHONE)
+    monkeypatch.setattr(rules, "VOICES_A_DAY_IN_ALL", 1)
+    assert record(client, ravi).status_code == 200
+    refused = record(client, other)
+    assert (refused.status_code, refused.json()["detail"]) == (429, "voiceMany")
+
+
+@pytest.mark.parametrize("seconds", [None, 60])
+def test_a_broken_or_slow_database_still_gives_a_warning(server, monkeypatch, seconds):
+    async def broken(*_):
+        if seconds:
+            await asyncio.sleep(seconds)
+        raise OSError
+
+    monkeypatch.setattr(rules, "VOICE_SECONDS", 0.05)
+    monkeypatch.setattr(server.service.store, "family_voice", broken)
+    assert spoken(server.client)["text"]
+
+
 # The database. Runs only when TEST_DATABASE_URL is set.
 
 
@@ -772,14 +912,30 @@ def test_the_database_keeps_guardians():
         assert await again.by_key(ravi.key) == saved
         await again.stop_alerts(saved)
         assert (await again.by_key(ravi.key)).push == ""
+        await again.set_phone(ravi, "+919876543210")
+        assert (await again.by_key(ravi.key)).phone == "+919876543210"
+        assert await again.voice(ravi) is None and await again.voices(mark) == []
+        for language, sound in (("hi-IN", "old"), ("te-IN", "new")):
+            await again.set_voice(ravi, language, sound)
+        await again.set_voice(priya, "hi-IN", "hers")
+        assert await again.voice(ravi) == Voice(ravi.id, "Ravi", "te-IN", "new")
+        listed = [Voice(ravi.id, "Ravi", "te-IN"), Voice(priya.id, "Priya", "hi-IN")]
+        assert await again.voices(mark) == listed
+        assert (await again.family_voice(mark, "hi-IN")).sound == "hers"
+        assert await again.family_voice(mark, "ta-IN") is None
+        await again.set_voice(priya, "", "")
+        assert await again.voices(mark) == listed[:1]
         await again.remove("another family", ravi.id)
-        assert len(await again.family(mark)) == 2
+        assert len(await again.family(mark)) == 2 and await again.voices(mark) == listed[:1]
         await again.remove(mark, ravi.id)
         await again.remove(mark, priya.id)
         assert await again.family(mark) == [] and await again.by_key(ravi.key) is None
         await again.set_alerts(ravi, "{}", "hi-IN")  # was already on its way
+        await again.set_phone(ravi, "+919876543210")
+        await again.set_voice(ravi, "hi-IN", "too late")
         [emptied] = await again._run(f"SELECT {COLUMNS} FROM guardians WHERE id = %s", ravi.id)
-        assert (emptied.push, emptied.language) == ("", "")
+        assert (emptied.push, emptied.language, emptied.phone) == ("", "", "")
+        assert await again.voice(ravi) is None
         assert not await again.add(replace(ravi, id="4" + mark))  # the link stays used
 
     asyncio.run(use())
@@ -787,5 +943,6 @@ def test_the_database_keeps_guardians():
 
 def test_refused_shows_a_known_message():
     words = main.guardians._wording["en-IN"]
-    for key in ("inviteWrong", "inviteOld", "inviteUsed", "inviteFull", "callOver"):
+    for key in ("inviteWrong", "inviteOld", "inviteUsed", "inviteFull", "callOver", "voiceMany"):
         assert words[str(Refused(key))]
+    assert all(words[key] for key in ("voiceShort", "voiceDisagree", "numberWrong"))
