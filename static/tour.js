@@ -12,6 +12,7 @@ const STEPS = [
   ["#try", "tourTry"],
   [".roles", "tourUse"],
   [".tools", "tourMore"],
+  ["#app", "tourApp"],
   [".language", "tourLanguage"],
 ];
 

@@ -117,6 +117,8 @@ The backups are weaker than Prism, so they can turn the screen yellow and ask th
 | `/guardian/` | A family member who helps to decide. The QR code opens this page | Neutral, then yellow or red with the call |
 | `/letter/` | Anyone with a letter that worries them | Neutral, then pale blue, yellow or red with the letter |
 | `/story/` | Someone who was called by a scammer, or their family | Red if a call to 1930 or the bank cannot wait |
+| `/app/` | Anyone who wants the Android app. The download, and how to set it up step by step | Neutral, with drawings of a phone |
+| `/code/` | Anyone who needs an access code | Neutral |
 | `/admin/` | Whoever runs the server | Neutral, with a navy top bar |
 
 Each page names your role at the top. Someone who has set up one role goes straight to that page.
@@ -126,14 +128,17 @@ you choose. Buttons are always silent during a call, because the microphone woul
 
 ## Get the Android app
 
-The app runs on the phone by itself. It only needs the internet, because it uses the server above. There is
-no download yet, so [build it](android/README.md#build-it) and
-[copy it from a computer](android/README.md#install-it), with a cable or over Wi-Fi.
+Open https://hangup.onrender.com/app/ on an Android phone (Android 8 or newer) and press **Download the app**.
+The page shows every step with a drawing, in 11 languages: install it, allow the microphone, turn on the shield in
+Accessibility, enter your access code, add a guardian, and try it without a call. HangUp needs Accessibility to hear
+a call, and cannot read the screen. The app only needs the internet, because it uses the server above.
 
-Then open HangUp and follow its steps: allow the microphone, turn on the shield in Accessibility, and enter
-your access code. HangUp needs Accessibility to hear a call, and cannot read the screen.
+- **Android may say "Restricted setting"** when you turn on the shield. The page shows where to allow it.
+- **In India, Google Play Protect may block the app**, because it comes from a website and uses Accessibility.
+  Scammers use such apps too, so please leave this protection on. Open the web page on a second phone instead,
+  which needs no app. That also works next to an iPhone.
 
-No Android phone? Open the web page on a second phone, which needs no app.
+You can also [build the app yourself](android/README.md#build-it).
 
 ## Run it on Windows
 
@@ -168,16 +173,28 @@ example with saved answers too.
 2. Open `/admin`, enter the admin password, and type a name and how many minutes a day that person gets.
 3. Send them the code. The web page and the Android app ask for it once and remember it.
 
+People can also ask for a code. The button **Request access code** is on the home page, the app page and
+wherever a code is needed. The Android app has it too, as "Request a code". It asks for a name, and who they are if
+they want to say so. Their request shows up on the admin page, where you choose the minutes and press **Give a code**
+or **Say no**. The code then appears on the page where they asked, so nobody has to share an email address or a phone
+number.
+
+- **Get an alert:** press **Alert me on this device** on the admin page. Without it, look at the page now and then.
+- Requests need the database (`DATABASE_URL`), like guardians do. At most 50 can wait at once.
+- Each request gets its own number in the code, such as `RAVI101`, so two people with the same name have separate
+  minutes.
+
 - **Switch someone off:** add their name to `BLOCKED_CODES`, with commas between names, and restart the
   server. The admin page lists the names that are switched off.
-- **Cancel every code:** change `CODE_SECRET`. Guardians must then turn on their alerts again.
+- **Cancel every code:** change `CODE_SECRET`. Guardians and the admin must then turn on their alerts again.
 - **Lost a code?** The same name and minutes always give the same code.
 - **The daily limit is approximate.** It starts again at midnight in India, and also whenever the server
   restarts. On a free host that sleeps when nobody uses it, that can be several times a day. Every clip
   counts as 8 seconds, but Sarvam accepts up to 30. Someone with a code who writes their own program could
   get almost 4 times their minutes.
 
-The server keeps no list of codes. Each code carries its own name, minutes and signature.
+The server keeps no list of codes. Each code carries its own name, minutes and signature. For a request, the database
+only keeps the name and the minutes, and the server makes the code again from those.
 
 To make the practice call again after changing its lines, the questions or a warning message, run
 `.venv\Scripts\python -m app.practice`. To make the example letter and the example story again, run
@@ -324,6 +341,9 @@ counts as one clip. [docs/letters.md](docs/letters.md) and [docs/stories.md](doc
 - The database holds the names people typed, the guardian's language, where to send their alerts, and
   fingerprints of the secret keys. If a guardian adds them, it also holds their phone number and the warning in their
   voice. It holds nothing about calls.
+- When someone asks for an access code, the database keeps their name, what they wrote and your answer. It deletes
+  them when they are 30 days old and someone asks again or opens the admin page. It also holds where to send the
+  admin's alerts.
 - A guardian's recording goes to Sarvam AI, which copies the voice for that one request. This app does not keep the
   recording, and does not save the voice in Sarvam's voice library.
 - Test with scripted calls. Do not record real people without their consent.

@@ -36,7 +36,8 @@ html:not(:lang(en)) h1 { font-size: var(--long-words, clamp(1.75rem, 1.2rem + 1.
 #see:hover { background: #e6edf6; }
 #see small { color: #4a5a6e; }
 #see .icon { fill: currentColor; }
-#around { justify-self: start; min-height: 2.75rem; }
+.also { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.also > * { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
 
 /* The practice call, on a phone. Only HangUp's own panel changes colour. */
 .stage { justify-items: center; gap: 1.25rem; }
@@ -142,11 +143,11 @@ main > section.watch { padding-inline: 0; } /* the row of videos goes to the edg
 .roles, .tools { gap: 1rem; }
 .roles { margin-top: 2rem; }
 .tools { margin-top: 1rem; }
-.use a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.125rem; align-items: center; padding: 1.25rem 1.375rem; border: 1px solid var(--edge); border-radius: 0.875rem; text-decoration: none; }
-.use a:hover { border-color: var(--ink); }
+.use :where(nav) a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.125rem; align-items: center; padding: 1.25rem 1.375rem; border: 1px solid var(--edge); border-radius: 0.875rem; text-decoration: none; }
+.use :where(nav) a:hover { border-color: var(--ink); }
 .use strong { display: block; font-size: 1.1875rem; font-weight: 600; line-height: 1.35; }
 .use span span { display: block; margin-top: 0.25rem; color: var(--muted); line-height: 1.5; }
-.use a > .icon:first-child { width: 1.75rem; height: 1.75rem; color: var(--accent); }
+.use :where(nav) a > .icon:first-child { width: 1.75rem; height: 1.75rem; color: var(--accent); }
 .go { width: 1.125rem; height: 1.125rem; }
 .roles a { padding-block: 1.75rem; background: var(--calm); border-color: transparent; color: var(--on-calm); }
 .roles a:hover { border-color: var(--on-calm); }
@@ -155,10 +156,19 @@ main > section.watch { padding-inline: 0; } /* the row of videos goes to the edg
 .roles strong { font-size: 1.375rem; }
 .tools a { border-color: var(--line); }
 @media (max-width: 26rem) {
-  .use a { gap: 0.875rem; padding-inline: 1rem; }
+  .use :where(nav) a { gap: 0.875rem; padding-inline: 1rem; }
   .roles strong { font-size: 1.1875rem; }
   .roles a > .icon:first-child { width: 1.75rem; height: 1.75rem; }
 }
+/* The Android app, and the code it needs. */
+#app { --ink: #fff; --muted: #b7c6d9; --paper: transparent; --edge: #ffffff70; --ground: #ffffff14; --focus: #fff; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; margin-top: 1rem; padding: 1.5rem 1.375rem; border-radius: 0.875rem; background: var(--deep); color: #fff; }
+#app > .icon { width: 2.25rem; height: 2.25rem; }
+#app h3 { font-size: 1.375rem; }
+#app h3 + p { margin-top: 0.25rem; color: var(--muted); }
+#app .buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+#app .button { flex: 1 1 auto; }
+#app .button:not(.second) { background: #fff; color: #11233b; }
+#app .button:not(.second):hover { background: #e6edf6; }
 
 /* The three colours, as they look on the phone. */
 .signals, .voices { background: var(--ground); }
@@ -216,6 +226,7 @@ footer a { padding: 0.6rem 0; }
   .how li:nth-child(2n)::after { display: none; }
 }
 @media (min-width: 62rem) {
+  #app { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: 1.75rem; }
   .wide .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tall video { height: calc(var(--film) * 9 / 16 + 9.25rem); }
   .hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 4rem; }

@@ -1,0 +1,84 @@
+/* Get the Android app. The drawings are the colourful part, so everything around them is quiet. */
+main > section { padding: clamp(2.25rem, 5vw, 4rem) max(var(--side), (100% - var(--wide)) / 2 + var(--side)); }
+h1 { font-size: var(--long-words, clamp(2rem, 1.4rem + 2.2vw, 3rem)); }
+h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); }
+h2 + p { margin-top: 0.6rem; color: var(--muted); }
+
+.get, .pitch, .how ol, .help ul, .help li { display: grid; grid-template-columns: minmax(0, 1fr); }
+.get { gap: 1.75rem; }
+.pitch { gap: 1.125rem; align-content: start; }
+.lead { max-width: 38rem; color: var(--muted); font-size: 1.1875rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+.buttons .button { min-height: 3.5rem; padding-inline: 1.5rem; font-size: 1.125rem; }
+.file { color: var(--muted); font-size: 0.9375rem; }
+.scan { display: none; } /* a phone cannot scan its own screen */
+
+.how { background: var(--ground); }
+.how ol { gap: 2.75rem 1.5rem; margin-top: 2rem; counter-reset: step; }
+.how ol > li { counter-increment: step; }
+.how h3 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; margin-top: 1.25rem; font-size: 1.1875rem; }
+.how h3::before { content: counter(step); display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--navy); color: #fff; font-size: 0.9375rem; line-height: 1; letter-spacing: 0; }
+.how h3 { align-items: center; }
+.how ol > li > p { margin-top: 0.6rem; color: var(--muted); }
+.how .button { margin-top: 1rem; }
+
+/* The drawings: the top of a phone, with HangUp or Android on it. They look the same in the dark. */
+.phone { height: 15.5rem; padding: 0.4375rem 0.4375rem 0; border-radius: 1.75rem 1.75rem 0 0; background: #050b13; -webkit-mask: linear-gradient(#000 82%, #0000); mask: linear-gradient(#000 82%, #0000); }
+.screen { position: relative; display: grid; align-content: start; gap: 0.75rem; height: 100%; padding: 1.25rem 0.9rem 0; border-radius: 1.35rem 1.35rem 0 0; background: #f1f3f6; color: #16202e; font-size: 0.9375rem; line-height: 1.35; overflow: hidden; }
+.screen strong { font-weight: 600; }
+.address { padding: 0.45rem 0.9rem; border-radius: 1rem; background: #fff; color: #536071; font-size: 0.8125rem; }
+.sheet { display: grid; gap: 0.6rem; margin-top: 0.75rem; padding: 1.1rem; border-radius: 1.1rem; background: #fff; box-shadow: 0 10px 26px -12px #16202e80; }
+.sheet > strong { font-size: 1.0625rem; }
+.sheet > p:not([class]) { color: #536071; }
+.address + .sheet { margin-top: 0; }
+.answers { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; font-weight: 600; font-size: 0.875rem; }
+.answers span { padding: 0.45rem 0.7rem; border-radius: 0.5rem; }
+.name { display: flex; align-items: center; gap: 0.6rem; font-size: 1.125rem; }
+.name img, .rows img { width: 1.75rem; height: 1.75rem; border-radius: 0.4rem; }
+.name.middle { justify-content: center; margin-top: 0.5rem; }
+.name.middle img { width: 2.25rem; height: 2.25rem; }
+.state { padding: 0.75rem 0.9rem; border-radius: 0.75rem; background: #fff; font-size: 0.8125rem; }
+.state.calm { background: #dfe8f3; }
+.state strong { display: block; font-size: 1.0625rem; }
+.rows { border-radius: 0.75rem; background: #fff; }
+.rows li { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.4rem 0.9rem; border-radius: 0.75rem; }
+.rows b { margin-left: auto; color: #536071; font-size: 0.875rem; font-weight: 500; }
+.rows i { width: 1rem; height: 1rem; border: 1.5px solid #7d8998; border-radius: 50%; }
+.title { display: flex; align-items: center; font-size: 1.25rem; font-weight: 600; }
+.small { margin-bottom: -0.35rem; color: #536071; font-size: 0.8125rem; }
+.toggle { width: 2.6rem; height: 1.5rem; margin-left: auto; padding: 0.2rem; border-radius: 1rem; background: #1d3a5f; }
+.toggle::before { content: ""; display: block; width: 1.1rem; height: 1.1rem; margin-left: auto; border-radius: 50%; background: #fff; }
+.dots { width: 0.25rem; height: 0.25rem; margin: 0 0.5rem 0 auto; border-radius: 50%; background: currentColor; box-shadow: 0 -0.4rem, 0 0.4rem; }
+.menu { justify-self: end; padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: #fff; font-weight: 500; box-shadow: 0 10px 26px -12px #16202e80; }
+.typed { padding: 0.5rem 0.75rem; border: 1px solid #7d8998; border-radius: 0.5rem; }
+.main { padding: 0.8rem; border-radius: 0.6rem; background: #16202e; color: #fff; font-weight: 600; text-align: center; }
+.calling { justify-items: center; background: linear-gradient(#35506f, #1d324c); color: #fff; }
+.caller { margin-top: 0.5rem; color: #c9d6e6; font-size: 0.875rem; text-align: center; }
+.caller strong { display: block; color: #fff; font-size: 1.1875rem; font-weight: 500; }
+.check { position: absolute; top: 6.25rem; right: 0; display: grid; justify-items: center; width: 4.25rem; padding: 0.7rem 0.5rem; border-radius: 1.1rem 0 0 1.1rem; background: #16202e; font-size: 0.8125rem; font-weight: 600; text-align: center; line-height: 1.25; }
+.check .icon { width: 2rem; height: 2rem; margin-bottom: 0.3rem; }
+/* What to press */
+.tap { outline: 3px solid #3f7fce; outline-offset: 2px; }
+.check.tap { outline-color: #fff; }
+
+.help ul { gap: 1rem; margin-top: 1.75rem; }
+.help li { align-content: start; justify-items: start; gap: 0.6rem; padding: 1.375rem; border: 1px solid var(--line); border-radius: 0.875rem; }
+.help h3 { font-size: 1.125rem; }
+.help p { color: var(--muted); }
+.help .button { margin-top: 0.4rem; }
+footer { padding: 1.5rem max(var(--side), (100% - var(--wide)) / 2 + var(--side)) 2.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
+
+@media (max-width: 47.99rem) {
+  .phone { max-width: 20rem; }
+  .buttons .button { flex: 1 1 auto; }
+}
+@media (min-width: 40rem) {
+  .how ol, .help ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 62rem) {
+  .get { grid-template-columns: minmax(0, 1fr) 15rem; gap: 2rem 4rem; }
+  .get .notice { grid-column: 1 / -1; }
+  .scan { display: grid; justify-items: center; align-content: center; gap: 0.75rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); font-size: 0.9375rem; text-align: center; }
+  .scan img { border-radius: 0.5rem; }
+  .how ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem 2rem; }
+}

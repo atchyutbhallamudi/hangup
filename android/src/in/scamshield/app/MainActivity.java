@@ -270,10 +270,11 @@ public class MainActivity extends Activity {
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "Save", typed -> {
             Api.saveCode(this, typed);
             checkServer();
-        });
+        }).setNeutralButton("Request a code", (dialog, which) -> startActivity(
+                new Intent(Intent.ACTION_VIEW, Uri.parse(Api.server(this) + "/code/")))).show();
     }
 
-    private void ask(String title, String now, int keyboard, String button, Consumer<String> use) {
+    private AlertDialog.Builder ask(String title, String now, int keyboard, String button, Consumer<String> use) {
         EditText box = new EditText(this);
         box.setInputType(InputType.TYPE_CLASS_TEXT | keyboard);
         box.setSingleLine();
@@ -283,8 +284,8 @@ public class MainActivity extends Activity {
         LinearLayout space = column();
         space.setPadding(dp(20), dp(8), dp(20), 0);
         space.addView(box, below(0));
-        new AlertDialog.Builder(this).setTitle(title).setView(space).setNegativeButton("Cancel", null)
-                .setPositiveButton(button, (dialog, which) -> use.accept(box.getText().toString().trim())).show();
+        return new AlertDialog.Builder(this).setTitle(title).setView(space).setNegativeButton("Cancel", null)
+                .setPositiveButton(button, (dialog, which) -> use.accept(box.getText().toString().trim()));
     }
 
     // Guardians: one or two family members who help when the app is not sure about a call.
@@ -344,7 +345,7 @@ public class MainActivity extends Activity {
                 JSONObject invite = Api.invite(this, name);
                 return () -> showInvitation(invite);
             });
-        });
+        }).show();
     }
 
     private void showInvitation(JSONObject invite) {

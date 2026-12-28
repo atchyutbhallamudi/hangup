@@ -33,6 +33,13 @@ def test_browsers_check_for_a_newer_page():
     assert again.status_code == 304
 
 
+def test_phones_get_the_android_app_as_an_app():
+    """Sent as another type, some phones save it as a text or a zip file."""
+    app = client.get("/app/HangUp.apk")
+    assert app.headers["content-type"] == "application/vnd.android.package-archive"
+    assert app.content.startswith(b"PK")
+
+
 def test_a_wrong_address_gets_a_page_people_can_read():
     page = client.get("/no/such/page")
     assert page.status_code == 404
