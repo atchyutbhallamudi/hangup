@@ -8,6 +8,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -174,6 +175,12 @@ final class Api {
         HttpURLConnection connection = open(context, "/api/guardians/" + id);
         connection.setRequestMethod("DELETE");
         send(connection, null);
+        // A saved warning may be in this person's voice. The next call gets a new one.
+        File[] warnings = context.getCacheDir().listFiles((folder, name) -> name.startsWith("warning-"));
+        if (warnings == null) return;
+        for (File warning : warnings) {
+            if (!warning.delete()) throw new IOException("could not delete the saved warning");
+        }
     }
 
     private static JSONObject post(Context context, String path, JSONObject body) throws IOException, JSONException {

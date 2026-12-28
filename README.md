@@ -226,8 +226,8 @@ A copied voice is also what some scammers use, so there are strict rules:
   type another text.
 - **The recording is not kept.** The database holds the finished warning until the guardian deletes it, records it
   again or stops being a guardian. Only the phones of the same family can get it.
-- A family can make 10 recordings a day. Only someone with an access code can start a family, but they could start
-  several. A guardian can still record after that code is switched off.
+- A family can make 10 recordings a day, and all families together 100. Only someone with an access code can start a
+  family. A guardian can still record after that code is switched off.
 - If anything goes wrong, the phone plays the usual voice.
 
 We tested this with computer voices only. In all 11 languages, Saaras understood the finished warnings as well as the

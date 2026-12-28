@@ -6,8 +6,10 @@ the finished warning from app/family_voice.py. It goes when the guardian deletes
 
 import asyncio
 import threading
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
 
+from psycopg import Connection
 from psycopg.rows import class_row
 from psycopg_pool import ConnectionPool
 
@@ -141,16 +143,19 @@ class PostgresStore:
             },
         )
 
+    def _connection(self) -> AbstractContextManager[Connection]:
+        with self._first:
+            if not self._ready:
+                self._pool.open()
+                with self._pool.connection() as connection:
+                    connection.execute(TABLE)
+                self._ready = True
+        return self._pool.connection()
+
     async def _run[T](self, sql: str, *values: str, kind: type[T] = Guardian) -> list[T]:
         def work() -> list[T]:
-            with self._first:
-                if not self._ready:
-                    self._pool.open()
-                    with self._pool.connection() as connection:
-                        connection.execute(TABLE)
-                    self._ready = True
             with (
-                self._pool.connection() as connection,
+                self._connection() as connection,
                 connection.cursor(row_factory=class_row(kind)) as cursor,
             ):
                 cursor.execute(sql, values)
@@ -235,12 +240,16 @@ class PostgresStore:
         return found[0] if found else None
 
     async def remove(self, family: str, guardian_id: str) -> None:
-        # First the person, so that no new voice can arrive after the old one is deleted.
-        removed = await self._run(
-            "UPDATE guardians SET family = '', ward = '', name = '', language = '', push = '', "
-            f"phone = '', key = 'removed-' || id WHERE family = %s AND id = %s RETURNING {COLUMNS}",
-            family,
-            guardian_id,
-        )
-        if removed:
-            await self._run("DELETE FROM voices WHERE guardian = %s", guardian_id)
+        def work() -> None:
+            # Both or neither, so that a lost connection cannot leave the voice behind.
+            with self._connection() as connection, connection.transaction():
+                # First the person, so that no new voice can arrive after the old one is deleted.
+                removed = connection.execute(
+                    "UPDATE guardians SET family = '', ward = '', name = '', language = '', "
+                    "push = '', phone = '', key = 'removed-' || id WHERE family = %s AND id = %s",
+                    (family, guardian_id),
+                )
+                if removed.rowcount:
+                    connection.execute("DELETE FROM voices WHERE guardian = %s", (guardian_id,))
+
+        await asyncio.to_thread(work)

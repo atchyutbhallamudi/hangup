@@ -867,6 +867,15 @@ def test_a_family_cannot_record_all_day(server, monkeypatch):
     assert len(server.service._recorded) == 1  # yesterday is forgotten
 
 
+def test_many_families_cannot_record_all_day(server, monkeypatch):
+    client = server.client
+    ravi, other = join(client, "Ravi"), join(client, phone=OTHER_PHONE)
+    monkeypatch.setattr(rules, "VOICES_A_DAY_IN_ALL", 1)
+    assert record(client, ravi).status_code == 200
+    refused = record(client, other)
+    assert (refused.status_code, refused.json()["detail"]) == (429, "voiceMany")
+
+
 @pytest.mark.parametrize("seconds", [None, 60])
 def test_a_broken_or_slow_database_still_gives_a_warning(server, monkeypatch, seconds):
     async def broken(*_):

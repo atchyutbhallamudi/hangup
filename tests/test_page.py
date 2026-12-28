@@ -191,7 +191,8 @@ def test_the_call_for_visitors_is_up_to_date():
     steps = run["steps"]
     assert until_red(steps) == steps and steps[run["asked"]]["risk"]["level"] == "medium"
     for step in steps:  # with today's weights and limits it would look the same
-        assert score_risk(step["risk"]["signals"])["score"] <= step["risk"]["score"]
+        again = score_risk(step["risk"]["signals"])["score"]
+        assert again <= step["risk"]["score"] + 0.002  # the saved signs are rounded
         assert (
             step["risk"]["level"]
             == ("low", "medium", "high")[

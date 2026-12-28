@@ -32,6 +32,7 @@ MOST_PAGES = 3  # open at the same time for one guardian. A newer one closes the
 PAGE_SECONDS = 60 * 60  # then the page must connect again, so its key is checked again
 MOST_HELPERS_IN_ALL = 12  # for all calls, so that guardians never slow down the scam check
 VOICES_A_DAY = 10  # recordings of one family, because each one costs credits
+VOICES_A_DAY_IN_ALL = 100  # because one access code can start several families
 VOICE_SECONDS = 3  # to look up a family's voice. After this, the usual voice speaks.
 
 logger = logging.getLogger("uvicorn.error")
@@ -169,7 +170,8 @@ class Guardians:
         for day, family in list(self._recorded):
             if day != today:
                 del self._recorded[day, family]
-        if self._recorded[today, person.family] >= VOICES_A_DAY:
+        of_family, in_all = self._recorded[today, person.family], self._recorded.total()
+        if of_family >= VOICES_A_DAY or in_all >= VOICES_A_DAY_IN_ALL:
             raise Refused("voiceMany")
         self._recorded[today, person.family] += 1
         sound = await make_warning(self._voices, clip, language)
