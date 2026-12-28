@@ -1,0 +1,18 @@
+/* The tour: everything goes dim except one thing, and an arrow points at it. */
+#tour { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.spot { position: absolute; border-radius: 0.9rem; box-shadow: 0 0 0 3px #fff, 0 0 0 200vmax #06101cc7; }
+.pointer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.note { position: absolute; display: grid; gap: 0.5rem; width: min(22rem, 100vw - 1.5rem); padding: 1.125rem 1.25rem; border-radius: 0.875rem; background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px #0008; pointer-events: auto; outline: none; }
+.note h2 { font-size: 1.1875rem; }
+.note p { color: var(--muted); }
+.note > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.5rem; }
+#tour-count { margin-right: auto; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.note button:not(.link) { padding-inline: 0.85rem; }
+@media (max-width: 26rem) {
+  .note { padding: 1rem; font-size: 0.9375rem; }
+  .note > div { gap: 0.5rem; }
+}
+/* The arrow is drawn once for each step. It does not keep moving. */
+.pointer.new { animation: appear 0.3s ease-out; }
+.pointer.new .line { stroke-dasharray: 1; animation: draw 0.45s ease-out; }
+@keyframes draw { from { stroke-dashoffset: 1; } }

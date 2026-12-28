@@ -89,12 +89,20 @@ and `dodged`.
 
 Each page has its own HTML, CSS and script. They share `static/style.css` (colours for light and dark, buttons,
 top bar), `static/theme.js` (chooses light or dark before the page is drawn), `static/site.js` (language menu,
-fonts, dark mode and sound buttons) and `static/site.json` (words for the home page and the top bar).
+fonts, dark mode and sound buttons) and `static/site.json` (words for the home page, its tour and the top bar).
 The letter and story pages also share `static/tool.js` (access code and requests) and `static/tool.css`, and use
 the call page's `call.css`, so red and yellow look the same everywhere. Their words are in `static/scams.json`. An
 error has its own look with a warning sign, so nobody takes it for a calm result. The story page sends its
 recording in clips that end when the person takes a breath, so no number is cut in two. It leaves out clips
 without speech, because Dictate can hear words in silence, and those would end up in the complaint.
+
+The home page has two videos in `static/demo/`. In `story.mp4` the phones and the call are recreated, and HangUp's
+answers are real. `phone.mp4` is our own acted call, filmed on a real phone. The second where each of their steps
+starts is in `static/index.html`.
+
+On a first visit `static/tour.js` points an arrow at five things, one after the other, and says what to click. It
+does not come back after that, and people who have set up the app never see it. The button "Show me around" starts it.
+
 `static/404.html` is sent for every address that does not exist. `static/preview.png` is the picture that
 WhatsApp and other apps show with a link.
 The pages are neutral, so blue, yellow and red always say something about a call, a letter or what to do now. The type is Instrument Sans,

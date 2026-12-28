@@ -182,6 +182,35 @@ def test_the_recorded_run_is_up_to_date():
                 assert step["risk"]["level"] != "high", name
 
 
+def test_the_steps_of_the_demo_videos_are_in_order():
+    """If a video changes, look up in which second each step starts."""
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    for name, seconds in {"story": 25, "phone": 59}.items():
+        slide = page.split(f'<video id="{name}"')[1].split("</article>")[0]
+        steps = [
+            float(second)
+            for second in re.findall(r'<li><button type="button" value="([\d.]+)"', slide)
+        ]
+        assert len(steps) == 4 and steps == sorted(steps) and steps[-1] < seconds, name
+        video = STATIC / "demo" / f"{name}.mp4"
+        assert video.stat().st_size < 8_000_000, name  # people watch it on mobile data
+        assert video.read_bytes()[:4096].count(b"moov") == 1, (
+            name
+        )  # so it plays before it is loaded
+
+
+def test_the_tour_has_its_words_and_things_to_point_at():
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    steps = re.findall(
+        r'^  \["([#.])(\w+)", "(\w+)"\],$', (STATIC / "tour.js").read_text(encoding="utf-8"), re.M
+    )
+    assert len(steps) == 5
+    for kind, name, words in steps:
+        assert re.search(rf'id="{name}"' if kind == "#" else rf'class="[^"]*\b{name}\b', page), name
+        assert {words, f"{words}Text"} <= SITE["en-IN"].keys()
+    assert {"next", "back", "done"} <= SITE["en-IN"].keys()
+
+
 def test_the_call_for_visitors_is_up_to_date():
     """If this fails, run: python -m app.family_call"""
     folder = STATIC / "family"

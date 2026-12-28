@@ -4,7 +4,7 @@
   const show = () => {
     const theme = localStorage.getItem("theme") ?? (system.matches ? "dark" : "light");
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#18212d" : "#ffffff");
+    document.querySelector('meta[name="theme-color"]:not([data-fixed])')?.setAttribute("content", theme === "dark" ? "#18212d" : "#ffffff");
   };
   show();
   system.addEventListener("change", show);
