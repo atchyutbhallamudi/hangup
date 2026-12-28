@@ -20,7 +20,8 @@ flowchart LR
         signs --> risk[Risk score]
         signs -. no answer in time .-> backup[Backup<br/>Sarvam 105B, then word rules]
         backup -- yellow at most --> risk
-        risk -.-> accuracy[Accuracy tests<br/>planned]
+        reported[21 reported scams<br/>app/patterns.json] --> signs
+        risk -.-> accuracy[Accuracy tests<br/>docs/accuracy.md]
     end
     server -- audio clip --> speech
     risk -- risk result --> server
@@ -34,14 +35,14 @@ flowchart LR
 | | `app/letter.py`, `app/letter_api.py` (checking a letter) |
 | | `app/story.py`, `app/story_api.py` (from a story to a complaint) |
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
-| `app/warning.py` (Bulbul) | `tests/test_detection.py` |
-| `app/access.py` (access codes and daily limit), `app/code_requests.py` (people who ask for one) | `tests/test_risk.py` |
-| `app/guardians.py` (guardians during a call), `app/guardian_api.py` (their web addresses) | |
-| `app/store.py` (database), `app/push.py` (alerts), `app/briefing.py` (summary, translation) | |
+| `app/warning.py` (Bulbul) | `app/radar.py`, `app/patterns.json` (reported scams), `app/trap.py` (questions for the caller) |
+| `app/access.py` (access codes and daily limit), `app/code_requests.py` (people who ask for one) | `app/news.py` (finds new scams in the news), `app/wording.py` (translates their names) |
+| `app/guardians.py` (guardians during a call), `app/guardian_api.py` (their web addresses) | `tests/test_detection.py`, `tests/test_risk.py`, `tests/test_radar.py`, `tests/test_trap.py` |
+| `app/store.py` (database), `app/push.py` (alerts), `app/briefing.py` (summary, translation) | `tests/test_letter.py`, `tests/test_story.py`, `tests/test_news.py` |
 | `app/reliable.py` (time limits, rests, times), `app/backup.py` (what stands in for Prism) | |
 | `app/family_voice.py` (the warning in a guardian's voice) | |
 | `app/recording.py` (records the run on the `how/` page), `app/family_call.py` (makes the call on the `family/` page) | |
-| `app/practice.py` (makes the practice call), `app/examples.py` (makes the example letter and story) | Accuracy test script (planned) |
+| `app/practice.py` (makes the practice call), `app/examples.py` (makes the example letter and story) | `tests/accuracy.py`, `tests/letter_accuracy.py` (accuracy tests) |
 | `tests/test_api.py`, `tests/test_access.py`, `tests/test_guardians.py` | |
 | `tests/test_warning.py`, `tests/test_family_voice.py`, `tests/test_reliable.py`, `tests/test_backup.py` | |
 | `tests/test_page.py`, `tests/test_code_requests.py` | |

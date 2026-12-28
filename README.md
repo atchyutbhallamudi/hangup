@@ -38,9 +38,9 @@ A parent links one or two guardians beforehand, and then:
 
 It is our answer to the New Year resolution **Call Family More**, for the Sarvam Year-End Hackathon.
 
-**Status:** working prototype, with a web page and an Android app in 11 languages. On our 20 written test
-scripts it caught all 10 scams, with no false alarms on the 10 normal calls. We tuned it on those scripts,
-so expect worse results on real calls.
+**Status:** working prototype, with a web page and an Android app in 11 languages. On 200 calls that it had never
+seen, it gave a warning for 95 of the 100 scams, and 81 of them turned red. Of the 100 ordinary calls, 5 turned red.
+These calls were written, not real. See [How well it works](#how-well-it-works).
 
 ## Before and after a call
 
@@ -85,6 +85,31 @@ See [docs/architecture.md](docs/architecture.md) for the design, who owns which 
 https://hangup.onrender.com/how/ plays a real run of a made-up Hindi call and shows what each model answered
 and how long it took. Half of the clips were checked within 0.92 seconds, and 95 of 100 within 1.02 seconds.
 We measured that on December 28, 2026 with 40 clips, from a laptop in India.
+
+## How well it works
+
+We measured this on December 28, 2026, on calls that were never used to build HangUp. Nothing was changed
+afterwards. As in the app, each call was checked again after every line or two, and the highest colour counts.
+
+| Calls | Red | Yellow | No warning |
+|---|---|---|---|
+| 100 scams from the ICFD-31k dataset | 81 | 14 | 5 |
+| 100 ordinary calls from ICFD-31k, 50 of which sound like a scam on purpose | 5 | 16 | 79 |
+| 50 short scams of 2 to 5 sentences | 46 | 2 | 2 |
+| 50 short ordinary calls that share words with a scam, such as OTP or police | 1 | 2 | 47 |
+
+- **Usually before the middle of the call:** half of the dataset scams that turned red did so in the first 43% of
+  the call.
+- **What it misses:** kinds of scam that it does not know, and requests that sound harmless, such as "install the
+  support app and tell me the number". The 5 dataset scams without a warning were all of new kinds.
+- **What it gets wrong:** genuine callers who push hard or come from an authority. The false alarms were two travel
+  agents, a bank, an election office, an email provider and a constable who had to verify a passport.
+- **Spoken calls:** 34 of our own scripts, read by computer voices in 4 languages with the sound of a phone line. All 10
+  scams turned red, and so did 2 of the 24 ordinary calls. We had tuned on these scripts.
+
+All of these calls were written by a computer or by us. We have acted scam calls on two real phones, but we have not
+measured real calls, so expect worse results there. [docs/accuracy.md](docs/accuracy.md) explains how we tested, what
+we changed because of it and what we tried and dropped.
 
 ## When Sarvam is slow or down
 
@@ -354,7 +379,10 @@ counts as one clip. [docs/letters.md](docs/letters.md) and [docs/stories.md](doc
 
 We tuned the scoring on our own scripts in `tests/calls` and on calls from
 [ICFD-31k](https://github.com/SPELLAILab/ICFD-31k), an Indian fraud call dataset released for defensive
-research. Its data is not in this repo.
+research. Its data is not in this repo. The calls we tuned on are not the ones we measured with.
+
+> Rishi Ahuja, Kumar Prateek and Simranjit Singh. ICFD-31k: A Large-Scale Dataset and Benchmark for Real-Time
+> Conversational Fraud Detection. IJCAI-ECAI 2026.
 
 ## Put it online
 
