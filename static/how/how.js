@@ -181,7 +181,11 @@ function explain({ risk, checked_by }) {
     if (risk.score > sum) return `${start} But Sarvam 105B called it a scam, and that always means yellow, so it is ${risk.score.toFixed(2)}.`;
     return `${start} A backup never turns the screen red, so it stays at ${risk.score.toFixed(2)}.`;
   }
-  return `${start} The call also fits a scam from the news, which raises it to ${risk.score.toFixed(2)}.`;
+  // app/risk.py then uses the chance of a trick itself as the score, or just enough for yellow.
+  const { trick } = risk.signals;
+  const isTrick = trick >= 0.9 && (Math.abs(risk.score - trick) < 0.002 || risk.score === recording.levels.medium);
+  const why = isTrick ? "Prism is also almost sure that the whole call is a trick" : "The call also fits a scam from the news";
+  return `${start} ${why}, which raises it to ${risk.score.toFixed(2)}.`;
 }
 
 async function play() {

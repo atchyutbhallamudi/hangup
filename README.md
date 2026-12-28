@@ -61,8 +61,9 @@ A letter without warning signs is never called genuine, and an error never looks
 1. The browser records the call in 8-second clips.
 2. **Saaras** (`saaras:v4`) turns speech in Indian languages into English text.
 3. **Prism** (`sarvam-prism`) gives a probability for six yes/no questions, such as "Does someone
-   demand secrecy?" It also compares the call with 20 kinds of scam, most of them from news reports.
-4. `app/risk.py` combines the answers into one risk score, with reasons.
+   demand secrecy?" It also compares the call with 21 kinds of scam, most of them from news reports.
+4. `app/risk.py` combines the answers into one risk score, with reasons. If Prism is almost sure that the
+   whole call is a trick, that alone is enough for a warning.
 5. When the risk is high, **Bulbul** (`bulbul:v4-flash`) speaks a warning.
 6. When the app is not sure, it suggests something safe to say, such as "I will come to your office or
    branch tomorrow and do it there."
@@ -80,8 +81,8 @@ See [docs/architecture.md](docs/architecture.md) for the design, who owns which 
 [![A timeline of a call: speech to English, scam signs, and what the phone shows](docs/images/how.png)](https://hangup.onrender.com/how/)
 
 https://hangup.onrender.com/how/ plays a real run of a made-up Hindi call and shows what each model answered
-and how long it took. Half of the clips were checked within 0.50 seconds, and 95 of 100 within 0.89 seconds.
-We measured that on December 26, 2026 with 40 clips, from a laptop in India.
+and how long it took. Half of the clips were checked within 0.92 seconds, and 95 of 100 within 1.02 seconds.
+We measured that on December 28, 2026 with 40 clips, from a laptop in India.
 
 ## When Sarvam is slow or down
 

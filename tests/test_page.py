@@ -176,7 +176,8 @@ def test_the_recorded_run_is_up_to_date():
     for name, steps in run["runs"].items():
         for step in steps:
             if step["checked_by"] == "prism":  # the page works the sum out again
-                assert score_risk(step["risk"]["signals"])["score"] <= step["risk"]["score"]
+                again = score_risk(step["risk"]["signals"])["score"]
+                assert again <= step["risk"]["score"] + 0.002  # the saved signs are rounded
             else:
                 assert step["risk"]["level"] != "high", name
 
