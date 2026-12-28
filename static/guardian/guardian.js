@@ -1,4 +1,5 @@
-import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage } from "/site.js";
+import { $, LANGUAGES, languageMenu, newsSource, readJson, setList, setText, showLanguage } from "/site.js";
+import { record } from "./voice.js";
 
 // The server tells this page when to look again. The page also looks by itself, in case it missed something.
 const CALL_MS = 10000; // how often during a call
@@ -9,6 +10,7 @@ const DEAF_QUIET_MS = 5000;
 const SILENT_MS = 40000; // the server says something every 15 seconds, or the connection is broken
 const FIRST_WAIT_MS = 1000; // before connecting again. It doubles with each failure, up to the longest.
 const LONGEST_WAIT_MS = 30000;
+const SHORTEST_MS = 6000; // a shorter recording is not enough to copy a voice
 
 const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
 let site = {}; // words that several pages share, from site.json
@@ -23,6 +25,10 @@ let states = []; // the server's latest answer for each of them
 let invite = "";
 let error = ""; // a key in strings.json
 let note = ""; // the same, under the alert buttons
+let numberNote = ""; // a key in strings.json, about the phone number
+let voice = { step: "idle", note: "" }; // the warning in the guardian's own voice. The steps are in index.html.
+let recording = null;
+const player = new Audio();
 let timer = null;
 let looking = null; // the look that is going on
 let again = false; // something changed since it began
@@ -30,8 +36,9 @@ let connections = new AbortController(); // stops the open connections to the se
 const hearing = new Set(); // the keys of the links whose connection works
 
 async function api(path, key, options = {}) {
-  const headers = { "X-Guardian-Key": key, "Content-Type": "application/json" };
-  const body = options.body && JSON.stringify(options.body);
+  const isFile = options.body instanceof FormData; // the browser then sets the type
+  const headers = { "X-Guardian-Key": key, ...(isFile ? {} : { "Content-Type": "application/json" }) };
+  const body = isFile ? options.body : options.body && JSON.stringify(options.body);
   const response = await fetch(path, { ...options, headers, body }).catch(() => {
     throw new Error("offline");
   });
@@ -123,6 +130,100 @@ function render() {
   $("alerts-on").hidden = on || !canAlert || isIphone;
   $("alerts-test").hidden = !on || isIphone;
   setText($("alerts-note"), note && words(note));
+  renderExtras(guarded);
+}
+
+/** What a guardian can add when there is no call: a phone number, and the warning in their own voice. */
+function renderExtras(ward) {
+  const call = currentCall()?.call;
+  const free = !invite && links.length > 0 && states.length > 0 && !(call && !call.over);
+  $("number").hidden = $("voice").hidden = !free;
+  document.body.toggleAttribute("data-live", voice.step === "recording"); // no button sounds in the recording
+  if (!free) return;
+  setText($("number-title"), words("numberTitle", { ward }));
+  setText($("number-about"), words("numberAbout", { ward }));
+  setText($("number-note"), numberNote && words(numberNote));
+
+  const { step } = voice;
+  $("voice").dataset.step = step;
+  setText($("voice-title"), words("voiceTitle", { ward }));
+  setText($("voice-about"), words(step === "ready" ? "voiceReady" : "voiceAbout", { ward }));
+  $("voice-text").hidden = $("voice-choice").hidden = step === "ready";
+  $("voice-language").disabled = step !== "idle";
+  const problem = voice.note === "micBlocked" ? page[language].micBlocked : voice.note && words(voice.note);
+  setText($("voice-note"), step === "making" ? words("voiceMaking") : problem);
+  $("voice-record").hidden = step === "ready" || step === "making";
+  $("voice-record").disabled = step === "recording" && !voice.enough;
+  setText($("voice-record"), words(step === "recording" ? "voiceStop" : "voiceRecord"));
+  for (const id of ["voice-hear", "voice-again", "voice-delete"]) $(id).hidden = step !== "ready";
+}
+
+async function startRecording() {
+  try {
+    recording = await record(stopRecording);
+  } catch {
+    voice = { step: "idle", note: "micBlocked" };
+    return;
+  }
+  const call = currentCall()?.call;
+  if (call && !call.over) { // it came while the browser asked for the microphone
+    recording.cancel();
+    recording = null;
+    return;
+  }
+  const mine = (voice = { step: "recording", note: "" });
+  setTimeout(() => {
+    mine.enough = true;
+    render();
+  }, SHORTEST_MS);
+}
+
+async function stopRecording() {
+  if (voice.step !== "recording") return;
+  const done = recording;
+  recording = null;
+  voice = { step: "making", note: "" };
+  render();
+  try {
+    const clip = await done.finish();
+    const answers = await Promise.all(
+      links.map((link) => {
+        const form = new FormData();
+        form.append("file", clip, "voice.wav");
+        form.append("language", $("voice-language").value);
+        return api("/api/guardian/voice", link.key, { method: "POST", body: form });
+      }),
+    );
+    voice = { step: "ready", note: "", audio: answers[0].audio };
+    render();
+    if (document.activeElement === document.body) $("voice-hear").focus(); // the button they pressed is gone
+    hearVoice();
+  } catch (problem) {
+    voice = { step: "idle", note: problem.message in strings[language] ? problem.message : "voiceShort" };
+  }
+  render();
+}
+
+function cancelRecording() {
+  recording?.cancel();
+  recording = null;
+  if (voice.step === "recording") voice = { step: "idle", note: "" };
+}
+
+function hearVoice() {
+  player.src = `data:audio/wav;base64,${voice.audio}`;
+  player.play().catch(() => {}); // some browsers only play it after another tap
+}
+
+/** The number and the voice that this guardian saved before. Each person they guard has their own copy. */
+async function loadExtras() {
+  if (!links.length) return;
+  const saved = await Promise.all(links.map((link) => api("/api/guardian/voice", link.key).catch(() => ({}))));
+  if (voice.step === "idle" || voice.step === "ready") {
+    voice = saved.every(({ audio }) => audio) ? { step: "ready", note: "", audio: saved[0].audio } : { step: "idle", note: "" };
+  }
+  if (document.activeElement !== $("phone")) $("phone").value = states.every(({ phone }) => phone) ? states[0]?.phone ?? "" : "";
+  render();
 }
 
 /** The reported scam that the call looks like, with the news story about it. */
@@ -173,7 +274,11 @@ async function lookOnce() {
     }
   }
   const call = currentCall()?.call;
-  if (call && !call.over && call.id !== before) navigator.vibrate?.([500, 200, 500]);
+  if (call && !call.over && call.id !== before) {
+    cancelRecording(); // the call is more important
+    player.pause();
+    navigator.vibrate?.([500, 200, 500]);
+  }
   render();
   schedule();
 }
@@ -300,6 +405,7 @@ $("join-form").addEventListener("submit", async (event) => {
   invite = "";
   history.replaceState(null, "", location.pathname);
   await look();
+  await loadExtras();
   window.scrollTo(0, 0);
 });
 
@@ -323,11 +429,56 @@ $("alerts-test").addEventListener("click", async () => {
   render();
 });
 
+$("number-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const body = { phone: $("phone").value };
+  try {
+    const saved = await Promise.all(links.map((link) => api("/api/guardian/phone", link.key, { method: "PUT", body })));
+    $("phone").value = saved[0].phone;
+    numberNote = saved[0].phone ? "numberSaved" : "";
+  } catch (problem) {
+    numberNote = problem.message;
+  }
+  render();
+});
+$("phone").addEventListener("input", () => {
+  numberNote = "";
+  render();
+});
+
+$("voice-record").addEventListener("click", async () => {
+  if (voice.step === "recording") return stopRecording();
+  $("voice-record").disabled = true;
+  player.pause();
+  await startRecording();
+  render();
+});
+$("voice-hear").addEventListener("click", hearVoice);
+$("voice-again").addEventListener("click", () => {
+  player.pause();
+  voice = { step: "idle", note: "" };
+  render();
+});
+$("voice-delete").addEventListener("click", async () => {
+  player.pause();
+  try {
+    await Promise.all(links.map((link) => api("/api/guardian/voice", link.key, { method: "DELETE" })));
+    voice = { step: "idle", note: "" };
+  } catch (problem) {
+    error = problem.message;
+  }
+  render();
+});
+
 $("leave").addEventListener("click", async () => {
   if (!confirm(words("leaveSure", { ward: links.map((link) => link.ward).join(", ") }))) return;
   await Promise.all(links.map((link) => api("/api/guardian", link.key, { method: "DELETE" }).catch(() => {})));
   saveLinks([]);
   states = [];
+  cancelRecording();
+  player.pause();
+  voice = { step: "idle", note: "" };
+  numberNote = $("phone").value = "";
   render();
 });
 
@@ -358,8 +509,11 @@ async function load() {
     if (!document.hidden) look();
   });
   navigator.serviceWorker?.register("worker.js").catch(() => {});
+  $("voice-language").replaceChildren(...Object.entries(LANGUAGES).map(([code, [name]]) => new Option(name, code)));
+  $("voice-language").value = language;
   connect();
   await look();
+  await loadExtras();
 }
 
 load().catch(() => ($("error").textContent = "Cannot reach the server."));

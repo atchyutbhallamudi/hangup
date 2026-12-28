@@ -1,4 +1,8 @@
-"""Who guards whom. This is all that is saved: never what was said, and never any sound."""
+"""Who guards whom, and what guardians chose to add: a phone number and a warning in their voice.
+
+This is all that is saved: never what was said in a call, and never a recording. The only sound is
+the finished warning from app/family_voice.py. It goes when the guardian deletes it or leaves.
+"""
 
 import asyncio
 import threading
@@ -17,11 +21,19 @@ CREATE TABLE IF NOT EXISTS guardians (
     key text NOT NULL UNIQUE,
     invite text NOT NULL UNIQUE,
     push text NOT NULL DEFAULT '',
+    phone text NOT NULL DEFAULT '',
     created timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS guardians_family ON guardians (family);
+CREATE TABLE IF NOT EXISTS voices (
+    guardian text PRIMARY KEY REFERENCES guardians (id) ON DELETE CASCADE,
+    language text NOT NULL,
+    sound text NOT NULL
+);
 """
-COLUMNS = "id, family, ward, name, language, key, invite, push"
+COLUMNS = "id, family, ward, name, language, key, invite, push, phone"
+VOICES = "FROM voices JOIN guardians ON guardians.id = voices.guardian"
 
 
 @dataclass(frozen=True)
@@ -34,6 +46,17 @@ class Guardian:
     key: str  # fingerprint of the guardian's secret key
     invite: str  # unique, so each invitation works only once
     push: str = ""  # where to send alerts, as JSON. Empty means alerts are off.
+    phone: str = ""  # so that the protected person can call them with one tap
+
+
+@dataclass(frozen=True)
+class Voice:
+    """The warning in a guardian's own voice."""
+
+    guardian: str
+    name: str
+    language: str
+    sound: str = ""  # base64 WAV. Empty in a list, because it is large.
 
 
 class MemoryStore:
@@ -41,6 +64,7 @@ class MemoryStore:
 
     def __init__(self):
         self._people: dict[str, Guardian] = {}
+        self._voices: dict[str, Voice] = {}
 
     async def add(self, guardian: Guardian) -> bool:
         if any(person.invite == guardian.invite for person in self._people.values()):
@@ -63,9 +87,35 @@ class MemoryStore:
         if (now := self._people.get(guardian.id)) and now.push == guardian.push:
             self._people[guardian.id] = replace(now, push="")
 
+    async def set_phone(self, guardian: Guardian, phone: str) -> None:
+        if (now := self._people.get(guardian.id)) and now.key == guardian.key:
+            self._people[guardian.id] = replace(now, phone=phone)
+
+    async def set_voice(self, guardian: Guardian, language: str, sound: str) -> None:
+        """An empty sound deletes it."""
+        self._voices.pop(guardian.id, None)
+        if sound and (now := self._people.get(guardian.id)) and now.key == guardian.key:
+            self._voices[guardian.id] = Voice(guardian.id, now.name, language, sound)
+
+    async def voice(self, guardian: Guardian) -> Voice | None:
+        return self._voices.get(guardian.id)
+
+    async def voices(self, family: str) -> list[Voice]:
+        """Which guardians have one, and in which language. Without the sounds."""
+        people = await self.family(family)
+        return [replace(self._voices[p.id], sound="") for p in people if p.id in self._voices]
+
+    async def family_voice(self, family: str, language: str) -> Voice | None:
+        """The first guardian's voice in this language, with its sound."""
+        for listed in await self.voices(family):
+            if listed.language == language:
+                return self._voices[listed.guardian]
+        return None
+
     async def remove(self, family: str, guardian_id: str) -> None:
         """Forget the person, but not their invitation, or the same link would let them back in."""
         if (person := self._people.get(guardian_id)) and person.family == family:
+            self._voices.pop(guardian_id, None)
             self._people[guardian_id] = Guardian(
                 guardian_id, "", "", "", "", f"removed-{guardian_id}", person.invite
             )
@@ -88,27 +138,29 @@ class PostgresStore:
                 "autocommit": True,
                 "connect_timeout": 10,
                 "prepare_threshold": None,  # works with a connection pooler too
-                "row_factory": class_row(Guardian),
             },
         )
 
-    async def _run(self, sql: str, *values: str) -> list[Guardian]:
-        def work() -> list[Guardian]:
+    async def _run[T](self, sql: str, *values: str, kind: type[T] = Guardian) -> list[T]:
+        def work() -> list[T]:
             with self._first:
                 if not self._ready:
                     self._pool.open()
                     with self._pool.connection() as connection:
                         connection.execute(TABLE)
                     self._ready = True
-            with self._pool.connection() as connection:
-                result = connection.execute(sql, values)
-                return result.fetchall() if result.description else []
+            with (
+                self._pool.connection() as connection,
+                connection.cursor(row_factory=class_row(kind)) as cursor,
+            ):
+                cursor.execute(sql, values)
+                return cursor.fetchall() if cursor.description else []
 
         return await asyncio.to_thread(work)
 
     async def add(self, guardian: Guardian) -> bool:
         added = await self._run(
-            f"INSERT INTO guardians ({COLUMNS}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) "
+            f"INSERT INTO guardians ({COLUMNS}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
             f"ON CONFLICT (invite) DO NOTHING RETURNING {COLUMNS}",
             *(getattr(guardian, column) for column in COLUMNS.split(", ")),
         )
@@ -139,10 +191,56 @@ class PostgresStore:
             guardian.push,
         )
 
-    async def remove(self, family: str, guardian_id: str) -> None:
+    async def set_phone(self, guardian: Guardian, phone: str) -> None:
         await self._run(
+            "UPDATE guardians SET phone = %s WHERE id = %s AND key = %s",
+            phone,
+            guardian.id,
+            guardian.key,
+        )
+
+    async def set_voice(self, guardian: Guardian, language: str, sound: str) -> None:
+        if not sound:
+            await self._run("DELETE FROM voices WHERE guardian = %s", guardian.id)
+            return
+        # The row is locked until this is done, so a removal at the same time cannot miss the sound.
+        await self._run(
+            "INSERT INTO voices (guardian, language, sound) "
+            "SELECT id, %s, %s FROM guardians WHERE id = %s AND key = %s FOR UPDATE "
+            "ON CONFLICT (guardian) DO UPDATE "
+            "SET language = excluded.language, sound = excluded.sound",
+            language,
+            sound,
+            guardian.id,
+            guardian.key,
+        )
+
+    async def voice(self, guardian: Guardian) -> Voice | None:
+        sql = f"SELECT guardian, name, voices.language, sound {VOICES} WHERE guardian = %s"
+        found = await self._run(sql, guardian.id, kind=Voice)
+        return found[0] if found else None
+
+    async def voices(self, family: str) -> list[Voice]:
+        sql = f"SELECT guardian, name, voices.language {VOICES} WHERE family = %s ORDER BY created"
+        return await self._run(sql, family, kind=Voice)
+
+    async def family_voice(self, family: str, language: str) -> Voice | None:
+        found = await self._run(
+            f"SELECT guardian, name, voices.language, sound {VOICES} "
+            "WHERE family = %s AND voices.language = %s ORDER BY created LIMIT 1",
+            family,
+            language,
+            kind=Voice,
+        )
+        return found[0] if found else None
+
+    async def remove(self, family: str, guardian_id: str) -> None:
+        # First the person, so that no new voice can arrive after the old one is deleted.
+        removed = await self._run(
             "UPDATE guardians SET family = '', ward = '', name = '', language = '', push = '', "
-            "key = 'removed-' || id WHERE family = %s AND id = %s",
+            f"phone = '', key = 'removed-' || id WHERE family = %s AND id = %s RETURNING {COLUMNS}",
             family,
             guardian_id,
         )
+        if removed:
+            await self._run("DELETE FROM voices WHERE guardian = %s", guardian_id)

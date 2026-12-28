@@ -8,7 +8,7 @@ import hmac
 import re
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"  # without 0, O, 1, I and L, which are easy to mix up
 SIGNATURE_LENGTH = 8  # about 850 billion possibilities, too many to guess over the internet
@@ -53,6 +53,10 @@ def read_code(secret: str, typed: str) -> Visitor | None:
     return visitor if hmac.compare_digest(real.encode(), code.encode()) else None
 
 
+def today_in_india() -> date:
+    return datetime.now(INDIA).date()
+
+
 class Usage:
     """Time used today. It starts again at midnight in India, or when the server restarts."""
 
@@ -61,7 +65,7 @@ class Usage:
         self._seconds: Counter[Visitor] = Counter()
 
     def today(self) -> Counter[Visitor]:
-        day = datetime.now(INDIA).date()
+        day = today_in_india()
         if day != self._day:
             self._day = day
             self._seconds.clear()

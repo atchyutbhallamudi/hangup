@@ -38,6 +38,7 @@ let recorder = null;
 let player = null;
 let wakeLock = null;
 let warned = false;
+let prepared = null; // { language, sound }: the warning, fetched before it is needed
 let speaking = false; // a warning is on its way, so do not ask for a second one
 let callId = ""; // tells the guardians' phones which call this is
 let session = 0; // changes on every start and stop, so late replies are ignored
@@ -139,6 +140,7 @@ function render() {
 
   const lastLine = transcript && `\n“${transcript.split("\n").at(-1)}”`; // so visitors can follow the practice call
   setText($("hint"), practising ? words.practiceNote + lastLine : cannotHear ? words.cannotHear : "");
+  renderFamily(words, view);
   setText($("error"), error ? [words[error.key], error.detail].filter(Boolean).join(" ") : "");
   setText($("toggle"), stream ? words.stop : words.start);
   $("toggle").disabled = false;
@@ -158,6 +160,22 @@ function render() {
     $("transcript").textContent = transcript || words.transcriptEmpty;
     $("transcript").scrollTop = $("transcript").scrollHeight;
   }
+}
+
+/** After a scam call, the most important thing is to talk to somebody you trust. So that is one tap away. */
+function renderFamily(words, view) {
+  const people = view === "high" && !practising ? (guardians ?? []).filter(({ phone }) => phone) : [];
+  const shown = JSON.stringify([language, people]);
+  if ($("family").dataset.shown === shown) return;
+  $("family").dataset.shown = shown;
+  $("family").replaceChildren(
+    ...people.map(({ name, phone }) => {
+      const link = Object.assign(document.createElement("a"), { className: "lift", href: `tel:${phone}` });
+      link.innerHTML = $("phone-icon").innerHTML;
+      link.append(words.callName.replace("{name}", name));
+      return link;
+    }),
+  );
 }
 
 /** Words from scams.json. A scam that is newer than this page only has its English name. */
@@ -265,12 +283,23 @@ async function watchGuardians(clipSession) {
   }
 }
 
+/** Fetches the warning at the start of a call. It may be in a guardian's own voice, so ask every time. */
+function prepareWarning() {
+  const sound = postJson("/api/warning", { language }).then(({ audio }) => audio);
+  const mine = (prepared = { language, sound });
+  sound.catch(() => {
+    if (prepared === mine) prepared = null; // so it is fetched again when it is needed
+  });
+}
+
 async function speakWarning(clipSession) {
   const mute = (muted) => stream?.getAudioTracks().forEach((track) => (track.enabled = !muted));
   if (speaking) return;
   speaking = true;
   try {
-    const { audio } = await postJson("/api/warning", { language }); // if this fails, the next clip tries again
+    // The language can change during a call. If this fails, the next clip tries again.
+    if (prepared?.language !== language) prepareWarning();
+    const audio = await prepared.sound;
     if (clipSession !== session) return;
     warned = true;
     if (!audio) return; // practice mode has no sound
@@ -391,6 +420,7 @@ async function start() {
   quietClips = 0;
   error = null;
   warned = false;
+  prepareWarning();
   recordClip();
   listenToLoudness();
   watchGuardians(session);

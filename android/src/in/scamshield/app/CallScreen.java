@@ -37,6 +37,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 /**
  * Everything drawn over a call: a shield on the right edge, and a panel that opens out of it.
@@ -50,6 +51,7 @@ final class CallScreen {
         CALM(Style.CALM, Style.INK, Style.INK, Style.CALM, ShieldView.Mark.BARS),
         CAREFUL(Style.CAREFUL, Style.CAREFUL_INK, Style.CAREFUL_INK, Style.CAREFUL_DEEP, ShieldView.Mark.BANG),
         SCAM(Style.SCAM, Color.WHITE, Style.SCAM_DEEP, Style.SCAM_DEEP, ShieldView.Mark.BANG),
+        ENDED(Style.SCAM, Color.WHITE, Color.WHITE, Style.SCAM_DEEP, ShieldView.Mark.BANG),
         OFF(Style.CAREFUL, Style.CAREFUL_INK, Style.CAREFUL_INK, Style.CAREFUL_DEEP, ShieldView.Mark.BANG);
 
         final int back;
@@ -119,6 +121,7 @@ final class CallScreen {
     private final LinearLayout advice;
     private final LinearLayout signs;
     private final Button act;
+    private final LinearLayout calls; // to the family, after a scam call
 
     private final Runnable flash = this::flash;
     private List<Object> shown;
@@ -195,6 +198,8 @@ final class CallScreen {
         signs.setBackground(Style.round(context, Style.CAREFUL_DEEP, 10));
         act = Style.wideButton(context, v -> tapButton.run());
         act.setTag(new float[] {20, 1.2f});
+        calls = column();
+        calls.setVisibility(View.GONE);
 
         panel = column();
         // The chevron needs a full 48dp to touch, so the top row takes 6dp from the space around it.
@@ -212,6 +217,7 @@ final class CallScreen {
         panel.addView(advice, below(12));
         panel.addView(signs, below(14));
         panel.addView(act, below(16));
+        panel.addView(calls, below(8));
         panelWindow = new FrameLayout(context);
         panelWindow.addView(panel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -256,13 +262,17 @@ final class CallScreen {
         fade(tab, next.back);
         if (next == Look.IDLE) return; // the panel is closed or closing, so leave its words alone
 
+        boolean red = next == Look.SCAM || next == Look.ENDED;
         List<String> steps = next == Look.CAREFUL ? list("mediumAdvice")
-                : next == Look.SCAM ? list("highAdvice") : new ArrayList<>();
+                : red ? list("highAdvice") : new ArrayList<>();
+        String hangUp = red ? steps.remove(0) : "";
         String big = next == Look.WAITING ? word("listening") : next == Look.CAREFUL ? word("medium")
-                : next == Look.SCAM ? steps.remove(0) : next == Look.OFF ? word("notProtected") : word("low");
+                : next == Look.SCAM ? hangUp : next == Look.ENDED ? word("high")
+                : next == Look.OFF ? word("notProtected") : word("low");
         // A yellow call can have a lot to say, so its title then moves up next to the shield.
         boolean busy = next == Look.CAREFUL && !(scam.get(1).isEmpty() && scam.get(3).isEmpty());
-        status.setText(busy ? big : next == Look.SCAM ? word("high") : next == Look.OFF ? "HangUp" : word("status"));
+        status.setText(busy ? big : next == Look.SCAM ? word("high") : next == Look.OFF
+                || next == Look.ENDED ? "HangUp" : word("status"));
         status.setTypeface(busy ? Typeface.DEFAULT_BOLD : Style.MEDIUM);
         status.setTag(new float[] {busy ? 22 : 16, 1.25f});
         title.setText(big);
@@ -285,7 +295,7 @@ final class CallScreen {
 
         advice.removeAllViews();
         for (String step : steps) {
-            TextView line = next == Look.SCAM ? text(21, 1.35f, Style.MEDIUM) : text(19, 1.35f, Typeface.DEFAULT);
+            TextView line = red ? text(21, 1.35f, Style.MEDIUM) : text(19, 1.35f, Typeface.DEFAULT);
             line.setText(step);
             line.setTextColor(next.ink);
             advice.addView(line, below(advice.getChildCount() == 0 ? 0 : 8));
@@ -301,6 +311,23 @@ final class CallScreen {
         fit();
         if (open && next == Look.SCAM && before != Look.SCAM) panel.postDelayed(flash, FLASH_DELAY_MS);
         Log.i(ShieldService.TAG, "panel shows: " + big); // our own wording, never the call
+    }
+
+    /** When a scam call is over: what to remember, and a button to call each guardian. It can be closed. */
+    void after(List<String> buttons, IntConsumer tapped, Runnable close) {
+        show(Look.ENDED, "", NO_SCAM, new ArrayList<>(), null);
+        chevron.setOnClickListener(v -> close.run());
+        for (int i = 0; i < buttons.size(); i++) {
+            int chosen = i;
+            Button button = Style.wideButton(context, v -> tapped.accept(chosen));
+            button.setTag(new float[] {20, 1.2f});
+            button.setText(buttons.get(i));
+            Style.paintButton(button, look.button);
+            calls.addView(button, below(8));
+        }
+        calls.setVisibility(View.VISIBLE);
+        fit();
+        open();
     }
 
     /** One real loudness per bar, about ten times a second. */

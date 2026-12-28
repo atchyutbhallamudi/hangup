@@ -5,6 +5,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
 import android.media.AudioAttributes;
@@ -13,6 +14,7 @@ import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -54,7 +56,7 @@ public class ShieldService extends AccessibilityService {
     private static final int GUARDIAN_MS = 2500; // how often to ask what the guardians said
     private static final int WAKE_AGAIN_MS = 3000;
     private static final int QUESTION_MS = 30_000; // time to read a question to the caller before it may change
-    private static final long DAY = 24L * 60 * 60 * 1000;
+    private static final int AFTER_MS = 120_000; // how long the card stays after a scam call
     // Loudness in decibels, where 0 is the loudest possible sound. The shield's bars are flat at the
     // first and full at the second. The scale is fixed, so a silent call always looks silent.
     private static final double FLAT_BAR = -55;
@@ -111,10 +113,38 @@ public class ShieldService extends AccessibilityService {
             showScreen();
             new Thread(this::wakeServer).start();
         } else if (!now && inCall) {
-            closeScreen();
+            afterCall();
         }
         inCall = now;
         ui.postDelayed(this::watchForCalls, 1000);
+    }
+
+    /** After a scam call, the person should talk to somebody they trust, so that is one tap away. */
+    private void afterCall() {
+        List<JSONObject> family = alarmed ? Api.family(this) : new ArrayList<>();
+        if (family.isEmpty()) {
+            closeScreen();
+            return;
+        }
+        if (listening) stop();
+        int mine = ++session;
+        List<String> buttons = new ArrayList<>();
+        for (JSONObject person : family) buttons.add(word("callName").replace("{name}", person.optString("name")));
+        screen.after(buttons, chosen -> dial(family.get(chosen).optString("phone")), this::closeScreen);
+        ui.postDelayed(() -> {
+            if (mine == session) closeScreen();
+        }, AFTER_MS);
+    }
+
+    /** Opens the phone's dialer with the number. The person starts the call. */
+    private void dial(String number) {
+        closeScreen();
+        try {
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException error) {
+            Log.w(TAG, "cannot open the dialer: " + error.getClass().getSimpleName());
+        }
     }
 
     /** The free server sleeps when nobody uses it, so wake it before the person taps the shield. No sound is sent. */
@@ -238,7 +268,7 @@ public class ShieldService extends AccessibilityService {
         }
     }
 
-    /** Checks the server and the access code, and gets the spoken warning before it is needed. */
+    /** Checks the server and the access code, and gets what a red call needs before it is needed. */
     private void prepare(int mine) {
         try {
             JSONObject health = Api.health(this);
@@ -249,11 +279,20 @@ public class ShieldService extends AccessibilityService {
             showNotProtected(mine, error);
             return;
         }
+        new Thread(this::refresh).start(); // the first clip does not wait for this
+    }
+
+    /** A guardian may have recorded or deleted their voice, or changed their number, since the last call. */
+    private void refresh() {
         try {
-            File file = warningFile();
-            if (file.lastModified() < System.currentTimeMillis() - DAY) fetchWarning(file);
+            fetchWarning(warningFile());
         } catch (IOException | JSONException error) {
-            Log.w(TAG, "spoken warning not ready yet: " + error.getClass().getSimpleName());
+            Log.w(TAG, "using the last spoken warning: " + error.getClass().getSimpleName());
+        }
+        try {
+            Api.guardians(this);
+        } catch (IOException | JSONException error) {
+            Log.w(TAG, "using the last known guardians: " + error.getClass().getSimpleName());
         }
     }
 
@@ -436,7 +475,7 @@ public class ShieldService extends AccessibilityService {
     }
 
     /** Returns false if the server has no voice, which is normal in practice mode. */
-    private boolean fetchWarning(File file) throws IOException, JSONException {
+    private synchronized boolean fetchWarning(File file) throws IOException, JSONException {
         String sound = Api.warning(this).optString("audio", "");
         if (sound.isEmpty() || sound.equals("null")) return false;
         File part = new File(file.getPath() + ".part");
@@ -495,6 +534,7 @@ public class ShieldService extends AccessibilityService {
     private void closeScreen() {
         if (listening) stop();
         session++; // late answers must not reach a closed screen
+        alarmed = false;
         if (screen != null) screen.close();
         screen = null;
     }

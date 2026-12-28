@@ -34,6 +34,9 @@ html:not(:lang(en)) h1 { font-size: var(--long-words, clamp(1.75rem, 1.2rem + 1.
 .tools a { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.6rem 1.125rem; border: 1px solid var(--line); border-radius: 0.75rem; font-weight: 600; line-height: 1.35; text-decoration: none; }
 .tools a:hover { background: var(--ground); border-color: var(--edge); }
 .tools span { min-width: 0; }
+.tools .try { grid-column: 1 / -1; }
+.tools strong { font-weight: 600; }
+.tools small { color: var(--muted); font-size: 0.9375rem; font-weight: 400; white-space: nowrap; }
 .tools .icon { width: 1.25rem; height: 1.25rem; color: var(--accent); }
 
 /* The practice call. Only the verdict changes colour. */

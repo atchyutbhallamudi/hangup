@@ -12,6 +12,8 @@ flowchart LR
         guardian -- scam or fine --> server
         server --> helper[Summary and translation<br/>Sarvam 105B, Mayura]
         server --> database[(Who guards whom<br/>Postgres)]
+        guardian -- recording --> own[Warning in their voice<br/>Voice Cloning]
+        own --> database
     end
     subgraph Detection
         speech[Speech to English<br/>Saaras] --> signs[Scam signs<br/>Prism]
@@ -28,7 +30,7 @@ flowchart LR
 
 | Application | Detection |
 |---|---|
-| `static/` (the web pages: home, `how/`, `call/`, `guardian/`, `letter/`, `story/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
+| `static/` (the web pages: home, `family/`, `how/`, `call/`, `guardian/`, `letter/`, `story/`, `admin/`) | `app/sarvam.py` (Saaras and Prism) |
 | | `app/letter.py`, `app/letter_api.py` (checking a letter) |
 | | `app/story.py`, `app/story_api.py` (from a story to a complaint) |
 | `app/main.py` (web server) | `app/risk.py` (questions, weights, risk levels) |
@@ -37,10 +39,11 @@ flowchart LR
 | `app/guardians.py` (guardians during a call), `app/guardian_api.py` (their web addresses) | |
 | `app/store.py` (database), `app/push.py` (alerts), `app/briefing.py` (summary, translation) | |
 | `app/reliable.py` (time limits, rests, times), `app/backup.py` (what stands in for Prism) | |
-| `app/recording.py` (records the run on the `how/` page) | |
+| `app/family_voice.py` (the warning in a guardian's voice) | |
+| `app/recording.py` (records the run on the `how/` page), `app/family_call.py` (makes the call on the `family/` page) | |
 | `app/practice.py` (makes the practice call), `app/examples.py` (makes the example letter and story) | Accuracy test script (planned) |
 | `tests/test_api.py`, `tests/test_access.py`, `tests/test_guardians.py` | |
-| `tests/test_warning.py`, `tests/test_reliable.py`, `tests/test_backup.py` | |
+| `tests/test_warning.py`, `tests/test_family_voice.py`, `tests/test_reliable.py`, `tests/test_backup.py` | |
 | `tests/test_page.py` | |
 | `.github/workflows/tests.yml` (runs all checks on every push) | |
 | Call scripts in `tests/calls/` | |
@@ -77,7 +80,8 @@ The page shows each reason in all 11 languages. After changing a reason in `app/
 wording to `static/strings.json`. A test fails until it is there. The practice call holds saved results,
 so also run `python -m app.practice` after changing the questions, weights or limits. The example letter and
 story hold saved results too: run `python -m app.examples` after changing the questions or instructions in
-`app/letter.py` and `app/story.py`, or the spoken warning about a letter.
+`app/letter.py` and `app/story.py`, or the spoken warning about a letter. The call on the `family/` page is made by
+`python -m app.family_call`.
 
 The names of scams and the questions to ask are in `static/scams.json`. The page, the guardian page and the
 Android app all load it from the server, so a new scam needs no new app. The README explains `match`, `ask`
@@ -123,6 +127,23 @@ The application can be built in practice mode (`MOCK_SARVAM=true`) without waiti
   sends alerts to the real push services of Google, Mozilla, Apple and Microsoft.
 - **A caller's words are not instructions.** The summary request marks the call as text to describe, and
   the summary never says if the call is safe. Only a guardian or the score can change the colour.
+
+## The warning in a guardian's voice
+
+- **Why it is worth the risk.** A frightened person may not listen to a machine. But a copied voice can also be
+  misused, so the voice never says anything except one fixed message per language.
+- **The words are the consent.** The guardian reads "I agree" aloud, and Saaras and Prism check it before any voice is
+  copied. One question covers both that it is their own voice and that they agree. Our first question let a recording
+  through that stopped before "I agree", so we replaced it with a stricter one.
+- **The browser makes the WAV file.** Each browser records in another format, and voice cloning does not take all of
+  them. The page turns the sound into one channel of 16-bit samples, and the server refuses anything else.
+- **Nothing is stored at Sarvam.** Each request sends the first 15 seconds of the recording along with the text
+  (one-shot cloning), and creates no saved voice.
+- **The finished warning is made once**, when the guardian records it. During a call the phone only downloads it, so
+  the warning is not slower than the usual one.
+- **It must never cost a warning.** Looking it up may take 3 seconds. After that, or after any error, the usual voice
+  speaks. The phones ask for it at the start of each call, so a new or deleted voice counts from the next call.
+- **Nobody else can get it.** The lookup uses the family's id, which is a fingerprint of the phone's secret key.
 
 ## When Sarvam is slow or down
 

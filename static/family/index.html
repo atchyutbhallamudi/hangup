@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="A stranger tells your mother that you had an accident. Read the call on your phone, and decide." />
+    <title>HangUp: be the guardian in a made-up call</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HangUp" />
+    <meta property="og:title" content="Your mother is on the phone with a stranger" />
+    <meta property="og:description" content="He says that you had an accident. HangUp is not sure, but you know. Read the call on your phone, and decide." />
+    <meta property="og:url" content="https://hangup.onrender.com/family/" />
+    <meta property="og:image" content="https://hangup.onrender.com/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="family.css" />
+  </head>
+  <!-- Wording comes from this folder's strings.json (data-text) and site.json (data-site). The two phones also use the words
+       of the real pages. data-stage is intro, call, warned or end. -->
+  <body data-stage="intro">
+    <noscript><p class="notice">HangUp needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <header class="top">
+      <a class="brand" href="/#home" lang="en"><img src="/logo.svg" alt="" />HangUp</a>
+      <div class="switches"></div>
+      <label class="language"><span class="sr-only" data-site="language"></span><select id="language"></select></label>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1 data-text="title"></h1>
+        <p class="about" data-text="about"></p>
+        <div class="begin">
+          <button id="start" type="button" disabled></button>
+          <p class="note" data-text="computer"></p>
+        </div>
+        <p id="error" class="notice" role="alert"></p>
+      </section>
+
+      <div class="phones">
+        <section id="hers" class="phone" data-view="listening" aria-labelledby="hers-name">
+          <div class="bar">
+            <h2 id="hers-name" data-text="herPhone"></h2>
+            <label><span class="sr-only" data-text="herLanguage"></span><select id="her-language"></select></label>
+          </div>
+          <div class="screen">
+            <p class="caller"><span id="caller"></span><span id="time">0:00</span></p>
+            <h3 id="headline"></h3>
+            <p id="guardian-says" class="says"></p>
+            <div id="ask">
+              <p id="say-this"></p>
+              <p id="question"></p>
+            </div>
+            <ul id="advice"></ul>
+            <button id="call-you" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.6 9.4 2l2 5-2.2 1.7a12.6 12.6 0 0 0 6.1 6.1L17 12.6l5 2-.6 2.8c-.3 1.7-1.8 2.9-3.5 2.8C10.3 19.7 4.3 13.7 3.8 6.1 3.7 4.4 4.9 2.9 6.6 2.6z" /></svg><span></span></button>
+          </div>
+          <p id="saying" lang="hi"></p>
+        </section>
+
+        <section id="yours" class="phone" data-view="idle" aria-labelledby="yours-name">
+          <div class="bar">
+            <h2 id="yours-name" data-text="yourPhone"></h2>
+          </div>
+          <div id="quiet" class="screen">
+            <p class="person" aria-hidden="true"></p>
+            <h3 id="quiet-title"></h3>
+            <p id="quiet-about"></p>
+          </div>
+          <div id="alert" class="screen" hidden>
+            <h3 id="alert-title" role="alert"></h3>
+            <p id="said" role="status"></p>
+            <h4 id="decide"></h4>
+            <div id="choices">
+              <button id="scam" type="button"></button>
+              <button id="fine" type="button" class="second"></button>
+            </div>
+          </div>
+          <div id="read" hidden>
+            <div>
+              <h4 id="so-far"></h4>
+              <p id="summary"></p>
+            </div>
+            <div>
+              <h4 id="script"></h4>
+              <ol id="lines" tabindex="0"></ol>
+            </div>
+            <div id="signs-box">
+              <h4 id="signs-title"></h4>
+              <ul id="signs"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section id="end" class="paper" tabindex="-1" hidden>
+        <h2 data-text="safe"></h2>
+        <p id="result"></p>
+        <p data-text="voiceNote"></p>
+        <div class="row">
+          <button id="again" type="button" data-site="replay"></button>
+          <button id="hear-recording" type="button" class="second" data-site="hearRecording"></button>
+          <button id="hear-warning" type="button" class="second" data-site="hear"></button>
+        </div>
+        <p class="more" lang="en"><a href="/call/">Set up HangUp</a> <a href="/how/">How it works</a></p>
+      </section>
+    </main>
+    <script type="module" src="family.js"></script>
+  </body>
+</html>

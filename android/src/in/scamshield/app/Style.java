@@ -70,9 +70,12 @@ final class Style {
         return view;
     }
 
+    /** A white button is only used on red. */
     static void paintButton(Button view, int colour) {
-        view.setTextColor(Color.WHITE);
-        view.setBackground(new RippleDrawable(ColorStateList.valueOf(Color.argb(60, 255, 255, 255)),
+        boolean white = colour == Color.WHITE;
+        view.setTextColor(white ? SCAM_DEEP : Color.WHITE);
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(white ? Color.argb(40, 0, 0, 0)
+                : Color.argb(60, 255, 255, 255)),
                 round(view.getContext(), colour, 10), null));
     }
 }

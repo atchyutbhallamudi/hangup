@@ -41,6 +41,11 @@ body:is([data-view="medium"], [data-view="high"]) .now .notice { background: #fb
 
 .actions { gap: 0.75rem; }
 .actions button:not(.link) { min-height: 3.5rem; font-size: 1.125rem; }
+/* Calls to the family. They are the main thing to press after a scam call. */
+#family:empty { display: none; }
+#family { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+#family a { flex: 1 1 14rem; display: flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 4rem; padding: 0.6rem 1.15rem; border-radius: 0.5rem; background: #fff; color: #8c1d14; font-size: 1.25rem; font-weight: 600; line-height: 1.3; text-align: center; text-decoration: none; }
+.now:has(#family a) #toggle { background: transparent; border-color: currentColor; color: inherit; }
 #change-code { justify-self: start; font-size: 1rem; }
 body[data-view="medium"] #toggle { background: var(--dark); }
 body[data-view="high"] #toggle { background: #fff; color: var(--dark); }

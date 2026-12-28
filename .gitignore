@@ -22,6 +22,8 @@ recordings/
 # These computer-made voices are not recordings of a person
 !static/practice/*.mp3
 !static/examples/*.mp3
+!static/family/*.mp3
+!static/family/call.wav
 !static/how/call.wav
 
 # Editor / OS
