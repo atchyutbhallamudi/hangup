@@ -97,9 +97,9 @@ error has its own look with a warning sign, so nobody takes it for a calm result
 recording in clips that end when the person takes a breath, so no number is cut in two. It leaves out clips
 without speech, because Dictate can hear words in silence, and those would end up in the complaint.
 
-The home page has two videos in `static/demo/`. In `story.mp4` the phones and the call are recreated, and HangUp's
-answers are real. `phone.mp4` is our own acted call, filmed on a real phone. The second where each of their steps
-starts is in `static/index.html`.
+The home page has three videos in `static/demo/`. In `story.mp4` the phones and the call are recreated, and HangUp's
+answers are real. `phone.mp4` is our own acted call, filmed on a real phone. `full.mp4` is our whole project video: how
+to use HangUp, and how it is built. The second where each of their steps starts is in `static/index.html`.
 
 `app/` offers the Android app, with drawings made of HTML and CSS, so they stay sharp and need no pictures. Its words
 are in `static/app/strings.json`, which `code/` uses too. The names of the app's buttons stay in English there, because

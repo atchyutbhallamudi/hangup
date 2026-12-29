@@ -137,10 +137,12 @@ function pauseFilms(except) {
   for (const film of films) if (film !== except) film.pause();
 }
 
-/** Scrolls the page so that the whole first video is on the screen. */
-function showFilms() {
-  slideTo(0);
-  films[0].scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center", inline: "nearest" });
+/** Scrolls the page so that the whole of this video is on the screen. */
+function showFilms(place = 0) {
+  slideTo(place);
+  const { top, height } = films[place].getBoundingClientRect(); // only up and down: slideTo moves the row
+  const header = document.querySelector(".top").offsetHeight;
+  scrollBy({ top: top + height / 2 - (innerHeight + header) / 2, behavior: calm ? "auto" : "smooth" });
 }
 
 /** The slide at the left edge. At the end of the row it is the last one, even when it did not get that far. */
@@ -189,16 +191,17 @@ for (const [place, film] of films.entries()) {
 }
 films[0].addEventListener("ended", resumeTour);
 
-$("see").addEventListener("click", (event) => {
-  event.preventDefault(); // the link shows the section, but the whole video must fit on the screen
-  showFilms();
-  watch(films[0], 0);
-});
+for (const [place, link] of [$("see"), $("see-full")].entries()) {
+  link.addEventListener("click", (event) => {
+    event.preventDefault(); // the link shows the section, but the whole video must fit on the screen
+    showFilms(place);
+    watch(films[place], 0);
+  });
+}
 $("before").addEventListener("click", () => slideTo(slideNow() - 1));
 $("after").addEventListener("click", () => slideTo(slideNow() + 1));
 reel.addEventListener("scroll", renderReel, { passive: true });
-new ResizeObserver(renderReel).observe(slides[0]);
-new ResizeObserver(renderReel).observe(slides[1]);
+for (const slide of slides) new ResizeObserver(renderReel).observe(slide);
 $("around").addEventListener("click", () => startTour());
 
 language = languageMenu((choice) => {

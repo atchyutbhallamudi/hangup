@@ -5,7 +5,7 @@
 HangUp listens to a phone call on speaker. When the call sounds like a scam, it warns an older family member in
 their own language, and brings their family into the call while it is still going on.
 
-**Watch two short videos, one of them on a real phone:** https://hangup.onrender.com/#watch
+**Watch the full video (4 minutes) and two short ones, one of them on a real phone:** https://hangup.onrender.com/#watch
 
 **Then try it yourself, without a code or a second phone:** https://hangup.onrender.com/family/
 

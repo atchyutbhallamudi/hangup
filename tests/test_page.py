@@ -189,7 +189,7 @@ def test_the_recorded_run_is_up_to_date():
 def test_the_steps_of_the_demo_videos_are_in_order():
     """If a video changes, look up in which second each step starts."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    for name, seconds in {"story": 25, "phone": 59}.items():
+    for name, seconds, most in (("story", 25, 8), ("phone", 59, 8), ("full", 237, 45)):
         slide = page.split(f'<video id="{name}"')[1].split("</article>")[0]
         steps = [
             float(second)
@@ -197,7 +197,7 @@ def test_the_steps_of_the_demo_videos_are_in_order():
         ]
         assert len(steps) == 4 and steps == sorted(steps) and steps[-1] < seconds, name
         video = STATIC / "demo" / f"{name}.mp4"
-        assert video.stat().st_size < 8_000_000, name  # people watch it on mobile data
+        assert video.stat().st_size < most * 1_000_000, name  # people watch it on mobile data
         assert video.read_bytes()[:4096].count(b"moov") == 1, (
             name
         )  # so it plays before it is loaded
