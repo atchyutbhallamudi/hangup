@@ -1,16 +1,17 @@
-import { $, LANGUAGES, browserCode, languageMenu, newsSource, readJson, setList, setText, showLanguage, showWords } from "/site.js";
+import { $, LANGUAGES, browserCode, languageMenu, newsSource, readJson, setList, setText, showLanguage, showOpenCode, showWords } from "/site.js";
 import { isNew, renderTour, resumeTour, startTour } from "/tour.js";
 
 const LINE_MS = 3200; // how long each line of the practice call stays on screen
 const SCAMS_AT_FIRST = 6; // the others show after a press
 const CLIP_SECONDS = 8; // the app checks a call every 8 seconds, so each line moves the call's clock this much
 
-const [site, words, scams, call, reported] = await Promise.all([
+const [site, words, scams, call, reported, health] = await Promise.all([
   readJson("/site.json"),
   readJson("/strings.json"),
   readJson("/scams.json"),
   readJson("/practice/call.json"), // a made-up call with the app's real answers
   readJson("/api/scams").catch(() => []),
+  readJson("/api/health").catch(() => ({})),
 ]);
 
 // What the page shows. Change these values, then call render().
@@ -204,6 +205,7 @@ language = languageMenu((choice) => {
   language = choice;
   render();
 });
+showOpenCode(health.open_code);
 render();
 if (location.hash === "#watch") showFilms(); // the words above it have only arrived now
 else if (isNew()) setTimeout(startTour, 700); // first a look at the page, then the arrows

@@ -29,7 +29,7 @@ from httpx import HTTPError
 from pydantic import BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
-from app.access import Usage, Visitor, make_code, read_code
+from app.access import OPEN_CODE, Usage, Visitor, make_code, read_code, read_open_code
 from app.backup import SecondOpinion
 from app.briefing import BriefingService, MockBriefingService
 from app.code_requests import AdminIn
@@ -118,10 +118,22 @@ def visitor(x_access_code: Annotated[str, Header()] = "") -> Visitor | None:
             503,
             "CODE_SECRET is missing. On your own computer, you can set OPEN_ACCESS=true instead.",
         )
-    person = read_code(settings.code_secret, x_access_code)
+    person = read_open_code(x_access_code) or read_code(settings.code_secret, x_access_code)
     if person is None or person.name in settings.blocked:
         raise HTTPException(401, "This access code does not work.")
     return person
+
+
+def open_code() -> str:
+    """The code that the pages show to every visitor, or nothing if it would not work."""
+    person = read_open_code(OPEN_CODE)
+    works = (
+        settings.needs_code
+        and settings.code_secret
+        and person
+        and person.name not in settings.blocked
+    )
+    return OPEN_CODE if works else ""
 
 
 AnyVisitor = Annotated[Visitor | None, Depends(visitor)]
@@ -185,6 +197,7 @@ async def health() -> dict:
         "status": "ok",
         "mode": mode,
         "needs_code": settings.needs_code,
+        "open_code": open_code(),
         "guardians": guardians is not None,
     }
 

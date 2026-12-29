@@ -54,6 +54,13 @@
             <a id="see" class="lift" href="#watch"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span><strong data-site="watch"></strong> <small data-site="storyTime"></small></span></a>
             <a id="try" class="lift" href="/family/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 9 20H4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 4 4zM15 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 20 20h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15 4zM6 17h1M17 17h1" /></svg><span><strong data-site="tryGuardian"></strong> <small data-site="noCode"></small></span></a>
           </nav>
+          <!-- One code for every visitor, while the server has one. site.js shows it. -->
+          <div id="open-code" class="open-code" hidden>
+            <h2 data-site="openCode"></h2>
+            <p><b></b><button type="button" class="second" data-copy><span data-site="copyCode"></span><span data-site="copied" hidden></span></button></p>
+            <p data-site="openCodeText"></p>
+            <a class="button second" href="/call/" data-use data-site="useHere"></a>
+          </div>
           <p class="also"><button id="around" type="button" class="link" data-site="showAround"></button><a href="/app/" data-site="getApp"></a></p>
         </div>
 

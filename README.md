@@ -11,6 +11,9 @@ their own language, and brings their family into the call while it is still goin
 
 [![Two phones during a call. Amma's phone says: Be careful. Your phone shows what the caller says and asks: Is it safe? It is a scam, or it looks fine.](docs/images/family.png)](https://hangup.onrender.com/family/)
 
+**To check a real call or a letter, use the access code `HANGUP-DEMO`.** The home page shows it too. It works for
+everyone until the end of 30 December 2026.
+
 You are Asha. A stranger tells your mother that you had an accident and need money. Read the call while it goes on,
 and decide. The answers come from a real run of Sarvam's models on a made-up Hindi call.
 
@@ -209,6 +212,9 @@ number.
 - Each request gets its own number in the code, such as `RAVI101`, so two people with the same name have separate
   minutes.
 
+- **A code for everyone:** `OPEN_CODE` in [app/access.py](app/access.py) is for the days when the hackathon is judged.
+  The home page, the tour, the app page and every page that needs a code show it. All visitors share its 180 minutes
+  a day. It ends by itself on the date in `OPEN_CODE_ENDS`. To stop it sooner, add `HANGUP` to `BLOCKED_CODES`.
 - **Switch someone off:** add their name to `BLOCKED_CODES`, with commas between names, and restart the
   server. The admin page lists the names that are switched off.
 - **Cancel every code:** change `CODE_SECRET`. Guardians and the admin must then turn on their alerts again.

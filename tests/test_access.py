@@ -114,6 +114,54 @@ def test_blocking_works_however_the_name_is_typed(locked, monkeypatch, name):
     assert client.get("/api/code", headers=header("Judge")).status_code == 200
 
 
+def hour(day: int) -> datetime:
+    return datetime(2026, 12, day, 23, 59, tzinfo=INDIA)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Sets the time for the open code."""
+
+    def use(moment: datetime):
+        monkeypatch.setattr(access, "datetime", SimpleNamespace(now=lambda zone: moment))
+
+    use(hour(30))
+    return use
+
+
+def test_everyone_can_use_the_open_code_until_it_ends(locked, clock):
+    code = client.get("/api/health").json()["open_code"]
+    assert code == access.OPEN_CODE
+    for typed in (code, f" {code.lower()} "):
+        assert client.get("/api/code", headers={"X-Access-Code": typed}).json() == {
+            "name": "HANGUP"
+        }
+    assert client.get("/api/code", headers={"X-Access-Code": code + "S"}).status_code == 401
+    clock(hour(31))
+    assert client.get("/api/health").json()["open_code"] == ""
+    assert client.get("/api/code", headers={"X-Access-Code": code}).status_code == 401
+
+
+def test_the_open_code_can_be_switched_off(locked, clock):
+    locked(blocked=frozenset({"HANGUP"}))
+    assert client.get("/api/health").json()["open_code"] == ""
+    assert client.get("/api/code", headers={"X-Access-Code": access.OPEN_CODE}).status_code == 401
+
+
+def test_the_open_code_has_a_daily_limit(locked, clock):
+    used = access.OPEN_VISITOR.minutes * 60 // access.CLIP_SECONDS
+    main.usage.today()[access.OPEN_VISITOR] = used * access.CLIP_SECONDS
+    answer = client.post(
+        "/api/analyze-text", headers={"X-Access-Code": access.OPEN_CODE}, json={"text": "Hi"}
+    )
+    assert answer.status_code == 429
+
+
+def test_a_closed_server_shows_no_open_code(locked, clock):
+    locked(code_secret="")  # it refuses every code, so the pages must not offer one
+    assert client.get("/api/health").json()["open_code"] == ""
+
+
 def test_minutes_run_out_but_the_warning_still_speaks(locked):
     amma = header(minutes=1)
     for _ in range(CLIPS_IN_A_MINUTE):

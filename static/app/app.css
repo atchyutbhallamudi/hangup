@@ -20,6 +20,7 @@ h2 + p { margin-top: 0.6rem; color: var(--muted); }
 .how h3::before { content: counter(step); display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--navy); color: #fff; font-size: 0.9375rem; line-height: 1; letter-spacing: 0; }
 .how h3 { align-items: center; }
 .how ol > li > p { margin-top: 0.6rem; color: var(--muted); }
+.how .open-code { margin-top: 0.9rem; }
 .how .button { margin-top: 1rem; }
 
 /* The drawings: the top of a phone, with HangUp or Android on it. They look the same in the dark. */
