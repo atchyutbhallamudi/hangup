@@ -206,9 +206,11 @@ def test_the_steps_of_the_demo_videos_are_in_order():
 def test_the_tour_has_its_words_and_things_to_point_at():
     page = (STATIC / "index.html").read_text(encoding="utf-8")
     steps = re.findall(
-        r'^  \["([#.])(\w+)", "(\w+)"\],$', (STATIC / "tour.js").read_text(encoding="utf-8"), re.M
+        r'^  \["([#.])([\w-]+)", "(\w+)"\],$',
+        (STATIC / "tour.js").read_text(encoding="utf-8"),
+        re.M,
     )
-    assert len(steps) == 6
+    assert len(steps) == 7
     for kind, name, words in steps:
         assert re.search(rf'id="{name}"' if kind == "#" else rf'class="[^"]*\b{name}\b', page), name
         assert {words, f"{words}Text"} <= SITE["en-IN"].keys()

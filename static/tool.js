@@ -1,5 +1,5 @@
 // Shared by "Check a letter" and "Tell us what happened": the words, the access code and requests to the server.
-import { $, languageMenu, readJson, setText, showLanguage, showWords } from "/site.js";
+import { $, languageMenu, readJson, setText, showLanguage, showOpenCode, showWords } from "/site.js";
 
 const WAIT_MS = 75_000; // the server gives up after about 40 seconds, but the free one may have to wake up first
 
@@ -95,6 +95,7 @@ export async function startTool(name, render) {
     strings = words;
     scams = names;
     needsCode = health.needs_code;
+    showOpenCode(health.open_code);
     site = shared;
     const notes = {
       mock: "Practice mode: answers are fake and no credits are used.",

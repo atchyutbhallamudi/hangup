@@ -10,19 +10,21 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const STEPS = [
   ["#see", "tourDemo"],
   ["#try", "tourTry"],
+  ["#open-code", "openCode"],
   [".roles", "tourUse"],
   [".tools", "tourMore"],
   ["#app", "tourApp"],
   [".language", "tourLanguage"],
 ];
 
+let steps = []; // without the things that this page does not show now
 let words = {};
 let at = -1; // the step that shows, or -1
 let next = 0; // where the tour goes on after the video
 
 const tour = $("tour");
 const note = tour.querySelector(".note");
-const target = () => document.querySelector(STEPS[at][0]);
+const target = () => document.querySelector(steps[at][0]);
 
 /** The part of it that is in the light. When all of it is too high for the screen, that is its first link or title. */
 function lit() {
@@ -38,6 +40,7 @@ export function isNew() {
 }
 
 export function startTour(from = 0) {
+  steps = STEPS.filter(([thing]) => !document.querySelector(thing).hidden);
   at = from;
   next = 0;
   show();
@@ -61,11 +64,11 @@ function stop() {
 }
 
 function render() {
-  const key = STEPS[at][1];
+  const key = steps[at][1];
   setText($("tour-title"), words[key]);
   setText($("tour-text"), words[`${key}Text`]);
-  setText($("tour-count"), `${at + 1} / ${STEPS.length}`);
-  setText($("tour-next"), at === STEPS.length - 1 ? words.done : words.next);
+  setText($("tour-count"), `${at + 1} / ${steps.length}`);
+  setText($("tour-next"), at === steps.length - 1 ? words.done : words.next);
   $("tour-back").hidden = at === 0;
   place();
 }
@@ -109,7 +112,7 @@ function place() {
 
 function go(step) {
   if (step < 0) return;
-  if (step >= STEPS.length) {
+  if (step >= steps.length) {
     stop();
     scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); // back to the two buttons to start with
     return;
@@ -133,7 +136,8 @@ document.addEventListener("click", (event) => {
     event.stopPropagation();
     return;
   }
-  if (target().matches(".language")) return; // the note follows into the new language
+  // The note follows into the new language, and the tour goes on after copying the code.
+  if (target().matches(".language") || event.target.closest("[data-copy]")) return;
   const seen = at;
   stop();
   if (seen === 0) next = 1;

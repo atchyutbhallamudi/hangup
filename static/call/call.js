@@ -1,4 +1,4 @@
-import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage, showWords } from "/site.js";
+import { $, languageMenu, newsSource, readJson, setList, setText, showLanguage, showOpenCode, showWords } from "/site.js";
 
 const CLIP_MS = 8000; // Sarvam accepts clips of up to 30 seconds
 const QUIET_CLIPS = 2; // this many clips in a row without words means we cannot hear the call
@@ -584,6 +584,7 @@ async function load() {
   strings = words;
   scams = names;
   needsCode = health.needs_code;
+  showOpenCode(health.open_code);
   guardians = health.guardians ? [] : null;
   render();
 

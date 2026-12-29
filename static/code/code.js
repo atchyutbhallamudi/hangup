@@ -19,7 +19,8 @@ function draw() {
   for (const element of document.querySelectorAll("[data-text]")) setText(element, words[language][element.dataset.text]);
   for (const element of document.querySelectorAll("[data-part]")) element.hidden = !element.dataset.part.split(" ").includes(part);
   setText($("code"), answer.code ?? "");
-  setText($("minutes"), answer.minutes ? words[language].minutes.replace("{minutes}", answer.minutes) : "");
+  const minutes = answer.minutes ? words[language].minutes.replace("{minutes}", answer.minutes) : "";
+  setText($("minutes"), answer.forEveryone ? site[language].openCodeText : minutes);
   setText($("error"), problem ? words[language].problem : "");
 }
 
@@ -101,10 +102,10 @@ draw();
 if (ticket) {
   await look();
 } else {
-  show("ask");
-  // A server of your own may work without codes.
+  // The server may have one code for every visitor, and a server of your own may work without codes.
   const health = await readJson("/api/health").catch(() => null);
-  if (health && !health.needs_code && !ticket) show("free");
+  if (health?.open_code) answer = { code: health.open_code, forEveryone: true };
+  show(answer.code ? "ready" : health && !health.needs_code ? "free" : "ask");
 }
 setInterval(() => part === "waiting" && look(), LOOK_EVERY_MS);
 document.addEventListener("visibilitychange", () => part === "waiting" && look());

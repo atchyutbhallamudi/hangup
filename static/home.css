@@ -36,6 +36,7 @@ html:not(:lang(en)) h1 { font-size: var(--long-words, clamp(1.75rem, 1.2rem + 1.
 #see:hover { background: #e6edf6; }
 #see small { color: #4a5a6e; }
 #see .icon { fill: currentColor; }
+.pitch .open-code { max-width: 29rem; }
 .also { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
 .also > * { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
 
@@ -76,8 +77,8 @@ html:not(:lang(en)) h1 { font-size: var(--long-words, clamp(1.75rem, 1.2rem + 1.
 .keys .end .icon { fill: currentColor; stroke: none; }
 [data-view="high"] .keys .end { box-shadow: 0 0 0 4px #ffffff59; }
 .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem 1.25rem; }
-.controls .second { background: none; color: #fff; }
-.controls .second:hover:not(:disabled) { background: var(--ground); border-color: #fff; }
+:is(.controls, .open-code) .second { background: none; color: #fff; }
+:is(.controls, .open-code) .second:hover:not(:disabled) { background: var(--ground); border-color: #fff; }
 .controls .icon { width: 1.25rem; height: 1.25rem; }
 .controls p { flex-basis: 100%; color: var(--muted); font-size: 0.875rem; text-align: center; }
 

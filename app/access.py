@@ -16,11 +16,19 @@ MAX_NAME_LENGTH = 12
 CLIP_SECONDS = 8  # what the page and the Android app send each time
 INDIA = timezone(timedelta(hours=5, minutes=30))
 
+# One code for every visitor while the hackathon is judged. It is no secret: the website shows it.
+# It stops by itself. To stop it sooner, add HANGUP to BLOCKED_CODES.
+OPEN_CODE = "HANGUP-DEMO"
+OPEN_CODE_ENDS = datetime(2026, 12, 31, tzinfo=INDIA)  # 30 December is its last day
+
 
 @dataclass(frozen=True)
 class Visitor:
     name: str
     minutes: int  # allowed each day
+
+
+OPEN_VISITOR = Visitor("HANGUP", 180)  # everyone with the open code shares these minutes
 
 
 def short_name(name: str) -> str:
@@ -51,6 +59,12 @@ def read_code(secret: str, typed: str) -> Visitor | None:
     visitor = Visitor(parts[1], int(parts[2]))
     real = make_code(secret, visitor.name, visitor.minutes)
     return visitor if hmac.compare_digest(real.encode(), code.encode()) else None
+
+
+def read_open_code(typed: str) -> Visitor | None:
+    """Everyone with the open code is the same visitor. None if it is another code or has ended."""
+    same = re.sub(r"\s", "", typed.upper()) == OPEN_CODE
+    return OPEN_VISITOR if same and datetime.now(INDIA) < OPEN_CODE_ENDS else None
 
 
 def today_in_india() -> date:

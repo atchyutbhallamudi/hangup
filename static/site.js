@@ -156,6 +156,34 @@ skip.addEventListener("click", (event) => {
 });
 document.body.prepend(skip);
 
+/**
+ * The server can have one access code for every visitor (open_code in /api/health). Shows it in each .open-code.
+ * There, [data-copy] copies it, [data-use] keeps it for this browser, and in a code form one press fills it in.
+ */
+export function showOpenCode(code) {
+  if (!code) return;
+  for (const box of document.querySelectorAll(".open-code")) {
+    box.hidden = false;
+    setText(box.querySelector("b"), code);
+    const form = box.closest("form");
+    if (form) {
+      box.addEventListener("click", () => {
+        form.querySelector("input").value = code;
+        form.requestSubmit();
+      });
+      continue;
+    }
+    box.querySelector("[data-use]")?.addEventListener("click", () => localStorage.setItem("code", code));
+    const copy = box.querySelector("[data-copy]");
+    copy.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(code);
+      const [label, done] = copy.children; // "Copy the code" and "Copied"
+      label.hidden = true;
+      done.hidden = false;
+    });
+  }
+}
+
 /** "The Tribune, 16 December 2026" */
 export function newsSource({ publisher, date }, language) {
   const day = new Date(date).toLocaleDateString(browserCode(language), { dateStyle: "long", timeZone: "UTC" });
