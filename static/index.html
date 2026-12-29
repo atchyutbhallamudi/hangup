@@ -52,6 +52,7 @@
           <p class="lead" data-site="lead"></p>
           <nav class="start" aria-label="Demo">
             <a id="see" class="lift" href="#watch"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span><strong data-site="watch"></strong> <small data-site="storyTime"></small></span></a>
+            <a id="see-full" class="lift" href="#watch"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span><strong data-site="fullTitle"></strong> <small data-site="fullTime"></small></span></a>
             <a id="try" class="lift" href="/family/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 9 20H4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 4 4zM15 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 20 20h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15 4zM6 17h1M17 17h1" /></svg><span><strong data-site="tryGuardian"></strong> <small data-site="noCode"></small></span></a>
           </nav>
           <!-- One code for every visitor, while the server has one. site.js shows it. -->
@@ -89,12 +90,12 @@
         </div>
       </section>
 
-      <!-- Two videos next to each other. Each step has the second where it starts. -->
+      <!-- Three videos next to each other. Each step has the second where it starts. -->
       <section id="watch" class="watch">
         <div class="head">
           <div>
             <h2 id="watch-title" data-site="watch"></h2>
-            <p data-site="twoVideos"></p>
+            <p data-site="videosText"></p>
           </div>
           <button id="before" type="button" class="second"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 5.5 3.5 12l6.5 6.5" /></svg><span class="sr-only" data-site="back"></span></button>
           <button id="after" type="button" class="second"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 5.5l6.5 6.5-6.5 6.5" /></svg><span class="sr-only" data-site="next"></span></button>
@@ -113,6 +114,22 @@
                 <li><button type="button" value="7.4" class="low"><span data-site="stepListen"></span></button></li>
                 <li><button type="button" value="15.2" class="high"><span data-text="high"></span></button></li>
                 <li><button type="button" value="18.3"><span data-site="stepAlert"></span></button></li>
+              </ol>
+            </div>
+          </article>
+          <article class="slide wide">
+            <div class="film">
+              <video id="full" src="/demo/full.mp4" poster="/demo/full.jpg" width="1920" height="1080" preload="none" controls playsinline aria-labelledby="full-title"></video>
+              <button type="button" class="play" aria-labelledby="full-title" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg></button>
+            </div>
+            <div class="guide">
+              <h3><span id="full-title" data-site="fullTitle"></span> <small data-site="fullTime"></small></h3>
+              <p data-site="fullAbout"></p>
+              <ol class="steps">
+                <li><button type="button" value="25.1"><span data-site="stepSite"></span></button></li>
+                <li><button type="button" value="46.7"><span data-site="stepFamily"></span></button></li>
+                <li><button type="button" value="79.5"><span data-site="phoneTitle"></span></button></li>
+                <li><button type="button" value="136.7"><span data-site="stepBuilt"></span></button></li>
               </ol>
             </div>
           </article>
